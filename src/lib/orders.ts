@@ -162,6 +162,14 @@ export async function releaseUnpaid(tenantId: string, now = new Date()) {
   });
 }
 
+/** Drops a checkout at once when the payment page could not be opened. */
+export async function abandonOrder(tenantId: string, orderId: string) {
+  await withTenant(tenantId, async (tx) => {
+    const done = await tx.order.updateMany({ where: { id: orderId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED', updatedAt: new Date() } });
+    if (done.count) await giveBack(tx, tenantId, orderId);
+  });
+}
+
 async function giveBack(tx: Tx, tenantId: string, orderId: string) {
   await tx.voucherUse.deleteMany({ where: { orderId } });
   const net = await tx.loyaltyEntry.groupBy({ by: ['customerId'], where: { orderId }, _sum: { points: true } });

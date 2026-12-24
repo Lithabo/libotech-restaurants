@@ -1,0 +1,20 @@
+import { db } from '@/lib/db';
+import { sameText } from '@/lib/crypto';
+import { processOutbox } from '@/lib/notify';
+import { releaseUnpaid } from '@/lib/orders';
+import { receiptPdf } from '@/lib/receipt';
+
+/** Run every minute: retries messages and releases checkouts nobody paid for. */
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || !sameText(req.headers.get('authorization') ?? '', `Bearer ${secret}`)) return new Response(null, { status: 401 });
+  let sent = 0;
+  const failed: string[] = [];
+  for (const { id, slug } of await db.tenant.findMany({ select: { id: true, slug: true } })) {
+    try {
+      await releaseUnpaid(id);
+      sent += await processOutbox(id, (t) => receiptPdf(id, t));
+    } catch (e) { console.error(slug, e); failed.push(slug); }
+  }
+  return Response.json({ sent, failed }, { status: failed.length ? 500 : 200 });
+}

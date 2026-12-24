@@ -4,11 +4,13 @@ import sharp from 'sharp';
 import { hashPassword, token } from '@/lib/crypto';
 import { local, instant } from '@/lib/hours';
 import { orderTotals, priceLine } from '@/lib/pricing';
+import type { Prisma } from '@/generated/prisma/client';
 import { owner as db } from './owner';
 
 if (process.env.DEMO_MODE !== '1') throw new Error('Seeding is only allowed with DEMO_MODE=1');
 
 type Group = [name: string, min: number, max: number, options: [string, number][]];
+type SavedMeal = Prisma.MenuItemGetPayload<{ include: { groups: { include: { options: true } } } }>;
 type Meal = { cat: string; name: string; desc: string; price: number; photo?: string; groups?: Group[]; weight?: number };
 const heat = (...o: string[]): Group => ['Heat', 1, 1, o.map((x) => [x, 0])];
 const drink: Group = ['Add a drink', 0, 2, [['Cola 330 ml', 2200], ['Ginger beer 330 ml', 2400], ['Still water 500 ml', 1600]]];
@@ -87,7 +89,7 @@ for (const shop of shops) {
   const cats = [...new Set(shop.meals.map((m) => m.cat))];
   const catId = new Map<string, string>();
   for (const [sort, name] of cats.entries()) catId.set(name, (await db.category.create({ data: { tenantId, name, sort } })).id);
-  const menu = [];
+  const menu: SavedMeal[] = [];
   for (const [sort, m] of shop.meals.entries()) {
     const item = await db.menuItem.create({
       data: {

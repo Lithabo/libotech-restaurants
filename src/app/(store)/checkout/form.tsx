@@ -1,0 +1,131 @@
+'use client';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { useCart } from '@/components/cart';
+import { DocketLines, ModePicker } from '@/components/docket';
+import { rand } from '@/lib/format';
+import { orderTotals } from '@/lib/pricing';
+import { checkout, tryVoucher } from '../actions';
+
+type Time = { iso: string; day: string; time: string };
+type Props = {
+  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; vatRateBp: number; minOrderCents: number; openNow: boolean };
+  zones: { id: string; name: string; feeCents: number; minutes: number; times: Time[] }[];
+  collectTimes: Time[];
+  me: { name: string; email: string; phone: string; points: number; address: string; zone: string } | null;
+};
+const Row = ({ a, b }: { a: string; b: string }) => <div className="flex justify-between gap-4"><span>{a}</span><span>{b}</span></div>;
+
+export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
+  const cart = useCart();
+  const delivery = cart.mode === 'DELIVERY';
+  const [f, setF] = useState({ name: me?.name ?? '', phone: me?.phone ?? '', email: me?.email ?? '', address: me?.address ?? '', zone: me?.zone || (zones.length === 1 ? zones[0]!.id : ''), notes: '', when: shop.openNow ? '' : 'later', day: '', iso: '', code: '' });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const [opt, setOpt] = useState({ whatsapp: true, marketing: false, points: false });
+  const [voucher, setVoucher] = useState<{ code: string; discountCents: number } | null>(null);
+  const [voucherNote, setVoucherNote] = useState('');
+  const [problem, setProblem] = useState<{ error: string; field?: string } | null>(null);
+  const [busy, start] = useTransition();
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (problem) alertRef.current?.focus(); }, [problem]);
+  // A changed docket can change what the voucher is worth, so it is checked again.
+  useEffect(() => { setVoucher(null); setVoucherNote(''); }, [cart.subtotalCents]);
+
+  const zone = zones.find((z) => z.id === f.zone);
+  const times = delivery ? (zone?.times ?? []) : collectTimes;
+  const days = [...new Set(times.map((t) => t.day))];
+  const day = days.includes(f.day) ? f.day : (days[0] ?? '');
+  const dayTimes = times.filter((t) => t.day === day);
+  const iso = dayTimes.some((t) => t.iso === f.iso) ? f.iso : (dayTimes[0]?.iso ?? '');
+  const totals = orderTotals({
+    subtotalCents: cart.subtotalCents, voucher: voucher ? { code: voucher.code, kind: 'AMOUNT', value: voucher.discountCents, minSpendCents: 0 } : null,
+    points: opt.points ? (me?.points ?? 0) : 0, pointValueCents: shop.pointValueCents, deliveryCents: delivery ? (zone?.feeCents ?? 0) : 0, vatRateBp: shop.vatRateBp,
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProblem(null);
+    start(async () => {
+      try {
+        const r = await checkout({
+          lines: cart.lines.map((l) => ({ itemId: l.itemId, optionIds: l.optionIds, qty: l.qty, note: l.note })), type: cart.mode,
+          name: f.name, phone: f.phone, email: f.email, zoneId: delivery ? f.zone : undefined, address: delivery ? f.address : undefined, notes: f.notes,
+          scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
+        });
+        if ('url' in r) window.location.assign(r.url);
+        else setProblem(r);
+      } catch { setProblem({ error: 'We could not reach the kitchen. Check your connection and try again. Nothing was charged.' }); }
+    });
+  };
+  const applyVoucher = () => start(async () => {
+    const r = await tryVoucher(f.code, f.email, cart.subtotalCents);
+    if ('error' in r) { setVoucher(null); setVoucherNote(r.error); } else { setVoucher(r); setVoucherNote(`${r.code} takes ${rand(r.discountCents)} off`); }
+  });
+  const invalid = (k: string) => ({ 'aria-invalid': problem?.field === k || undefined });
+
+  if (cart.ready && !cart.lines.length)
+    return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><a href="/#menu" className="btn btn-main self-start">Open the menu</a></div>;
+
+  return (
+    <form onSubmit={submit} className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+      <div className="flex flex-col gap-6">
+        <h1 className="title text-5xl">Checkout</h1>
+        <section className="flex flex-col gap-5 bg-surface p-5 text-ink sm:p-7">
+          <h2 className="text-2xl font-extrabold">Where and when</h2>
+          <ModePicker delivery={shop.delivery} collection={shop.collection} />
+          {delivery ? (
+            <>
+              <label className="label">Your area<select required className="field" value={f.zone} onChange={set('zone')}><option value="">Choose your area</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}, {rand(z.feeCents)}</option>)}</select></label>
+              <label className="label">Street address<input required className="field" autoComplete="street-address" maxLength={200} value={f.address} onChange={set('address')} {...invalid('address')} /></label>
+            </>
+          ) : <p className="text-lg">Collect from {shop.address}</p>}
+          <fieldset className="flex flex-col gap-1">
+            <legend className="font-bold">Time</legend>
+            <label className={`flex min-h-11 items-center gap-3 ${shop.openNow ? '' : 'text-muted'}`}><input type="radio" name="when" className="size-5" disabled={!shop.openNow} checked={f.when === ''} onChange={() => setF({ ...f, when: '' })} />{shop.openNow ? `As soon as possible, about ${shop.prep + (delivery ? (zone?.minutes ?? 0) : 0)} minutes` : 'As soon as possible is off while we are closed'}</label>
+            <label className="flex min-h-11 items-center gap-3"><input type="radio" name="when" className="size-5" checked={f.when === 'later'} onChange={() => setF({ ...f, when: 'later' })} />Schedule for later</label>
+          </fieldset>
+          {f.when === 'later' && (times.length ? (
+            <div className="grid grid-cols-2 gap-4">
+              <label className="label">Day<select className="field" value={day} onChange={set('day')}>{days.map((d) => <option key={d}>{d}</option>)}</select></label>
+              <label className="label">Time<select className="field" value={iso} onChange={set('iso')}>{dayTimes.map((t) => <option key={t.iso} value={t.iso}>{t.time}</option>)}</select></label>
+            </div>
+          ) : <p>{delivery && !zone ? 'Choose your area to see delivery times.' : 'No times are open in the next three days.'}</p>)}
+        </section>
+        <section className="flex flex-col gap-5 bg-surface p-5 text-ink sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-2xl font-extrabold">Your details</h2>{!me && <a href="/account" className="font-bold underline">Sign in to use points</a>}</div>
+          <label className="label">Name<input required className="field" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} {...invalid('name')} /></label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="label">Cell number<input required className="field" type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} {...invalid('phone')} /></label>
+            <label className="label">Email for your receipt<input required className="field" type="email" autoComplete="email" readOnly={!!me} value={f.email} onChange={set('email')} {...invalid('email')} /></label>
+          </div>
+          <label className="label">Note for the kitchen or driver<input className="field" maxLength={300} value={f.notes} onChange={set('notes')} /></label>
+          <div>
+            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.whatsapp} onChange={(e) => setOpt({ ...opt, whatsapp: e.target.checked })} />Send order updates to my WhatsApp</label>
+            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.marketing} onChange={(e) => setOpt({ ...opt, marketing: e.target.checked })} />Tell me about specials and vouchers</label>
+          </div>
+        </section>
+      </div>
+      <aside aria-label="Order summary" className="lg:sticky lg:top-[90px]">
+        <div className="rail -mx-2" />
+        <div className="slip narrow px-6 py-5">
+          <h2 className="title tight text-3xl">Your docket</h2>
+          <DocketLines />
+          <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Voucher code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
+          <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
+          {me && me.points > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.points} onChange={(e) => setOpt({ ...opt, points: e.target.checked })} />Use my {me.points} points, worth {rand(me.points * shop.pointValueCents)}</label>}
+          <div className="tab-nums flex flex-col gap-1.5 border-t-2 border-dashed border-muted/60 pt-3 text-lg">
+            <Row a="Meals" b={rand(cart.subtotalCents)} />
+            {totals.discountCents > 0 && <Row a={`Voucher ${voucher!.code}`} b={rand(-totals.discountCents)} />}
+            {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
+            {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
+            <div className="mt-1 flex items-baseline justify-between border-t-2 border-ink pt-2" aria-live="polite"><span className="text-xl font-extrabold">Total</span><span className="title tight text-4xl">{rand(totals.totalCents)}</span></div>
+            <p className="text-[15px] text-muted">VAT is included. You earn {totals.pointsEarned} points.</p>
+          </div>
+          {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
+          <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : `Pay ${rand(totals.totalCents)}`}</button>
+          <p className="pt-3 text-[15px] text-muted">You pay on Paystack&apos;s secure page. We never see your card number.</p>
+        </div>
+        <div className="torn" aria-hidden />
+      </aside>
+    </form>
+  );
+}
