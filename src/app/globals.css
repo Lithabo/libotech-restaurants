@@ -40,6 +40,7 @@
   body { background: var(--page); color: var(--onpage); font-family: var(--body); }
   button, [role='button'], label, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.55; }
+  fieldset[data-wait]:disabled :disabled { opacity: 1; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
   input, select, textarea { accent-color: var(--action); }
   dialog { color: inherit; }
@@ -60,7 +61,7 @@
   .torn { height: 12px; background: radial-gradient(circle at 10px 12px, transparent 7px, var(--surface) 7.5px) 0 0 / 20px 12px; }
   .rail { height: 32px; background: var(--rail); border-bottom: 6px solid var(--railedge); }
   .narrow { font-stretch: 85%; }
-  .tight { font-stretch: 72%; }
+  .tight { font-stretch: 72%; word-spacing: 0.1em; }
   .tab-nums { font-variant-numeric: tabular-nums; }
 }
 

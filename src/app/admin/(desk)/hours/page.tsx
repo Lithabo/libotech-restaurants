@@ -18,7 +18,7 @@ export default async function HoursPage() {
         <ActionForm action={saveHours} button="Save hours">
           {[1, 2, 3, 4, 5, 6, 0].map((w) => { const h = d.week.find((x) => x.weekday === w); return (
             <fieldset key={w} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3"><legend className="sr-only">{names[w]}</legend>
-              <label className="flex min-h-11 w-36 items-center gap-3 font-bold"><input type="checkbox" name={`open-${w}`} defaultChecked={!!h && !h.closed} className="size-5" />{names[w]}</label>
+              <label className="flex min-h-11 w-full items-center gap-3 font-bold sm:w-36"><input type="checkbox" name={`open-${w}`} defaultChecked={!!h && !h.closed} className="size-5" />{names[w]}</label>
               <input type="time" aria-label={`${names[w]} opens`} name={`from-${w}`} defaultValue={hhmm(h?.opens ?? 600)} className="field max-w-32" /><span>to</span><input type="time" aria-label={`${names[w]} closes`} name={`to-${w}`} defaultValue={hhmm(h?.closes ?? 1260)} className="field max-w-32" />
             </fieldset>); })}
         </ActionForm>

@@ -8,6 +8,7 @@ import { receiptPdf } from '@/lib/receipt';
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || !sameText(req.headers.get('authorization') ?? '', `Bearer ${secret}`)) return new Response(null, { status: 401 });
+  await db.rateLimit.deleteMany({ where: { resetAt: { lt: new Date() } } });
   let sent = 0;
   const failed: string[] = [];
   for (const { id, slug } of await db.tenant.findMany({ select: { id: true, slug: true } })) {

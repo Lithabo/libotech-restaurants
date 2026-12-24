@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import { requireStaff, signInStaff, signOut, visitorIp } from '@/lib/auth';
 import { checkPassword, encrypt, hashPassword, token } from '@/lib/crypto';
-import { allow, audit, withTenant } from '@/lib/db';
+import { allow, audit, forgive, withTenant } from '@/lib/db';
 import { parseRand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
 import { advanceOrder, declineOrder } from '@/lib/orders';
@@ -37,11 +37,13 @@ async function form(fn: () => Promise<string>): Promise<Result> {
 export async function login(_: Result, f: FormData): Promise<Result> {
   const t = await getTenant();
   const email = text(f, 'email').toLowerCase();
-  if (!(await allow(`login:${t.id}:${email}`, 8, 900)) || !(await allow(`login-ip:${await visitorIp()}`, 40, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
+  const limits = [`login:${t.id}:${email}`, `login-ip:${await visitorIp()}`] as const;
+  if (!(await allow(limits[0], 8, 900)) || !(await allow(limits[1], 40, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
   const staff = await withTenant(t.id, (tx) => tx.staffUser.findUnique({ where: { tenantId_email: { tenantId: t.id, email } } }));
   // Checking a dummy hash keeps the timing the same for unknown emails.
   const ok = await checkPassword(String(f.get('password') ?? ''), staff?.passwordHash ?? DUMMY);
   if (!staff || !ok || !staff.active) return { error: 'That email and password do not match.' };
+  await forgive(...limits);
   await signInStaff(t.id, staff.id);
   redirect('/admin');
 }

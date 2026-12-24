@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { currentCustomer, signInCustomer, signOut, visitorIp } from '@/lib/auth';
 import { sha256, sameText, sixDigits } from '@/lib/crypto';
-import { allow, withTenant } from '@/lib/db';
+import { allow, uncount, withTenant } from '@/lib/db';
 import { demoKeys, paystackKeys } from '@/lib/keys';
 import { sendSoon } from '@/lib/after-order';
 import { abandonOrder, checkVoucher, confirmPayment, placeOrder } from '@/lib/orders';
@@ -36,7 +36,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   const t = await getTenant();
   const parsed = Order.safeParse(input);
   if (!parsed.success) { const i = parsed.error.issues[0]!; return { error: i.message, field: String(i.path[0]) }; }
-  if (!(await allow(`checkout:${t.id}:${await visitorIp()}`, 20, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
+  if (!(await allow(`checkout:${t.id}:${await visitorIp()}`, 60, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
   try {
     const keys = await paystackKeys(t.id);
     if (!keys && !demoMode()) return { error: `Online payment is not set up yet. Call ${t.phone} to order.` };
@@ -69,9 +69,11 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
 
 export async function tryVoucher(code: string, who: string, subtotalCents: number): Promise<{ code: string; discountCents: number } | { error: string }> {
   const t = await getTenant();
-  if (!(await allow(`voucher:${t.id}:${await visitorIp()}`, 15, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
+  const limit = `voucher:${t.id}:${await visitorIp()}`;
+  if (!(await allow(limit, 30, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
   try {
     const v = await withTenant(t.id, (tx) => checkVoucher(tx, String(code), String(who).trim().toLowerCase(), Number(subtotalCents) || 0, new Date()));
+    await uncount(limit);
     return { code: v.code, discountCents: voucherDiscount(v, Number(subtotalCents) || 0) };
   } catch (e) {
     if (e instanceof UserError) return { error: e.message };

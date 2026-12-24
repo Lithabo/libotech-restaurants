@@ -33,3 +33,13 @@ export async function allow(key: string, limit: number, seconds: number): Promis
     RETURNING "count"`;
   return (rows[0]?.count ?? 1) <= limit;
 }
+
+/** Forgets counted tries, for example after a correct password. */
+export async function forgive(...keys: string[]) {
+  await db.rateLimit.deleteMany({ where: { key: { in: keys } } });
+}
+
+/** Takes back one counted try, so correct attempts do not use up a shared mobile address. */
+export async function uncount(key: string) {
+  await db.rateLimit.updateMany({ where: { key, count: { gt: 0 } }, data: { count: { decrement: 1 } } });
+}

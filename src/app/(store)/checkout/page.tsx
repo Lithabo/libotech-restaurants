@@ -20,7 +20,7 @@ export default async function Checkout() {
   const times = (lead: number) => slots(now, d.hours, d.special, lead).map((s) => ({ iso: s.toISOString(), day: local(s).date === today ? 'Today' : dayAndTime(s).split(', ').slice(0, -1).join(', '), time: clock(s) }));
   return (
     <CheckoutForm
-      shop={{ paused: t.paused, delivery: t.deliveryEnabled, collection: t.collectionEnabled, address: t.address, prep: t.prepMinutes, pointValueCents: t.pointValueCents, vatRateBp: t.vatRateBp, minOrderCents: t.minOrderCents, openNow: !!openUntil(now, d.hours, d.special) }}
+      shop={{ paused: t.paused, delivery: t.deliveryEnabled, collection: t.collectionEnabled, address: t.address, prep: t.prepMinutes, pointValueCents: t.pointValueCents, vatRateBp: t.vatRateBp, minOrderCents: t.minOrderCents, vat: !!t.vatNumber, openNow: !!openUntil(now, d.hours, d.special) }}
       zones={d.zones.map((z) => ({ id: z.id, name: z.name, feeCents: z.feeCents, minutes: z.minutes, times: times(t.prepMinutes + z.minutes) }))}
       collectTimes={times(t.prepMinutes)}
       me={customer ? { name: customer.name, email: customer.email, phone: customer.phone, points: d.points, address: d.last?.address ?? '', zone: d.zones.find((z) => z.name === d.last?.zoneName)?.id ?? '' } : null}

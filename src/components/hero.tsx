@@ -6,9 +6,9 @@ export function Hero({ t }: { t: Tenant }) {
   if (t.theme === 'wall') {
     const o = t.heroTitle.toLowerCase().indexOf('o');
     const swap = img && o > 0 && t.heroTitle.length <= 8;
-    const size = `min(${Math.round(108 / Math.max(3.1, t.heroTitle.length * 0.8))}vw, 340px)`;
+    const size = `min(${(90 / Math.max(3.15, t.heroTitle.length * 0.85)).toFixed(1)}cqw, 340px)`;
     return (
-      <section className="bg-hero px-4 pt-6 pb-8 text-onhero sm:px-8 lg:px-10">
+      <section className="@container bg-hero px-4 pt-6 pb-8 text-onhero sm:px-8 lg:px-10">
         <h1 className="flex items-end justify-center font-display leading-[1.12] text-accent" style={{ fontSize: size, textShadow: '.01em .01em 0 #0b1e52,.02em .02em 0 #0b1e52,.03em .03em 0 #0b1e52' }}>
           {swap ? (
             <>

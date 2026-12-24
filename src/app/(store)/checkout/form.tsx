@@ -8,7 +8,7 @@ import { checkout, tryVoucher } from '../actions';
 
 type Time = { iso: string; day: string; time: string };
 type Props = {
-  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; vatRateBp: number; minOrderCents: number; openNow: boolean };
+  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
   zones: { id: string; name: string; feeCents: number; minutes: number; times: Time[] }[];
   collectTimes: Time[];
   me: { name: string; email: string; phone: string; points: number; address: string; zone: string } | null;
@@ -66,7 +66,9 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
     return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><a href="/#menu" className="btn btn-main self-start">Open the menu</a></div>;
 
   return (
-    <form onSubmit={submit} className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+    <form onSubmit={submit}>
+      {/* Locked until the page is ready, so an early tap on a slow phone is never lost. */}
+      <fieldset disabled={!cart.ready} data-wait className="mx-auto grid max-w-6xl min-w-0 items-start gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
       <div className="flex flex-col gap-6">
         <h1 className="title text-5xl">Checkout</h1>
         <section className="flex flex-col gap-5 bg-surface p-5 text-ink sm:p-7">
@@ -118,7 +120,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
             {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
             {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
             <div className="mt-1 flex items-baseline justify-between border-t-2 border-ink pt-2" aria-live="polite"><span className="text-xl font-extrabold">Total</span><span className="title tight text-4xl">{rand(totals.totalCents)}</span></div>
-            <p className="text-[15px] text-muted">VAT is included. You earn {totals.pointsEarned} points.</p>
+            <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}You earn {totals.pointsEarned} points.</p>
           </div>
           {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
           <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : `Pay ${rand(totals.totalCents)}`}</button>
@@ -126,6 +128,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
         </div>
         <div className="torn" aria-hidden />
       </aside>
+      </fieldset>
     </form>
   );
 }
