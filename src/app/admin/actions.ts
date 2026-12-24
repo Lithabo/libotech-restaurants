@@ -1,0 +1,292 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import sharp from 'sharp';
+import { z } from 'zod';
+import { requireStaff, signInStaff, signOut, visitorIp } from '@/lib/auth';
+import { checkPassword, encrypt, hashPassword, token } from '@/lib/crypto';
+import { allow, audit, withTenant } from '@/lib/db';
+import { parseRand } from '@/lib/format';
+import { paystackKeys } from '@/lib/keys';
+import { advanceOrder, declineOrder } from '@/lib/orders';
+import { refundPayment } from '@/lib/paystack';
+import { UserError } from '@/lib/pricing';
+import { sendSoon } from '@/lib/after-order';
+import { getTenant } from '@/lib/tenant';
+import type { OrderStatus } from '@/generated/prisma/enums';
+
+export type Result = { ok?: string; error?: string };
+const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
+const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const on = (f: FormData, k: string) => f.get(k) === 'on';
+const duplicate = (e: unknown) => (e as { code?: string }).code === 'P2002';
+const money = (f: FormData, k: string, name: string) => { const c = parseRand(text(f, k)); if (c === null) throw new UserError(`${name} must be a price like 45 or 45.50.`); return c; };
+const minutes = (s: string, name: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s); if (!m || +m[1]! > 24 || +m[2]! > 59) throw new UserError(`${name}: use a time like 18:30.`); return +m[1]! * 60 + +m[2]!; };
+
+/** Turns expected problems into a message on the form; anything else is logged. */
+async function form(fn: () => Promise<string>): Promise<Result> {
+  try { const ok = await fn(); revalidatePath('/', 'layout'); return { ok }; } catch (e) {
+    if (e instanceof UserError) return { error: e.message };
+    if (e instanceof z.ZodError) return { error: e.issues[0]!.message };
+    if ((e as { digest?: string }).digest?.startsWith('NEXT_')) throw e;
+    console.error(e);
+    return { error: 'That was not saved. Please try again.' };
+  }
+}
+
+export async function login(_: Result, f: FormData): Promise<Result> {
+  const t = await getTenant();
+  const email = text(f, 'email').toLowerCase();
+  if (!(await allow(`login:${t.id}:${email}`, 8, 900)) || !(await allow(`login-ip:${await visitorIp()}`, 40, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
+  const staff = await withTenant(t.id, (tx) => tx.staffUser.findUnique({ where: { tenantId_email: { tenantId: t.id, email } } }));
+  // Checking a dummy hash keeps the timing the same for unknown emails.
+  const ok = await checkPassword(String(f.get('password') ?? ''), staff?.passwordHash ?? DUMMY);
+  if (!staff || !ok || !staff.active) return { error: 'That email and password do not match.' };
+  await signInStaff(t.id, staff.id);
+  redirect('/admin');
+}
+export async function logout() { await signOut('staff'); redirect('/admin/login'); }
+
+export async function moveOrder(id: string, from: OrderStatus): Promise<Result> {
+  const { tenant, staff } = await requireStaff();
+  return form(async () => { await advanceOrder(tenant.id, id, from, staff.name); sendSoon(tenant.id); return ''; });
+}
+
+async function refund(tenantId: string, orderId: string, by: string): Promise<string> {
+  const p = await withTenant(tenantId, (tx) => tx.payment.findUnique({ where: { orderId } }));
+  if (!p || p.status !== 'REFUND_PENDING') throw new UserError('There is no refund waiting for this order.');
+  if (p.provider === 'paystack') {
+    const keys = await paystackKeys(tenantId);
+    if (!keys) throw new UserError('Paystack is not connected, so refund this order from your Paystack dashboard.');
+    try { await refundPayment(keys.secret, p.reference); } catch (e) { console.error(e); throw new UserError('Declined, but Paystack did not accept the refund yet. Tap Retry refund.'); }
+  }
+  await withTenant(tenantId, async (tx) => {
+    await tx.payment.update({ where: { orderId }, data: { status: 'REFUNDED' } });
+    await tx.order.update({ where: { id: orderId }, data: { updatedAt: new Date() } });
+    await audit(tx, tenantId, by, 'Refunded an order', p.reference);
+  });
+  return 'Declined and refunded';
+}
+export async function decline(id: string, reason: string): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const p = await declineOrder(tenant.id, id, reason.slice(0, 200) || 'No reason given', staff.name);
+    sendSoon(tenant.id);
+    return p.status === 'REFUND_PENDING' ? refund(tenant.id, id, staff.name) : 'Declined';
+  });
+}
+export async function retryRefund(id: string): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(() => refund(tenant.id, id, staff.name));
+}
+export async function setPaused(paused: boolean): Promise<Result> {
+  const { tenant, staff } = await requireStaff();
+  return form(async () => { await withTenant(tenant.id, async (tx) => { await tx.tenant.update({ where: { id: tenant.id }, data: { paused } }); await audit(tx, tenant.id, staff.name, paused ? 'Paused orders' : 'Resumed orders'); }); return ''; });
+}
+
+export async function setAvailable(id: string, available: boolean): Promise<Result> {
+  const { tenant, staff } = await requireStaff();
+  return form(async () => { await withTenant(tenant.id, async (tx) => { const m = await tx.menuItem.update({ where: { id }, data: { available } }); await audit(tx, tenant.id, staff.name, available ? 'Put back on the menu' : 'Marked sold out', m.name); }); return ''; });
+}
+
+const Groups = z.array(z.object({
+  id: z.string().max(40).optional(), name: z.string().trim().min(1, 'Name every option group.').max(60), min: z.number().int().min(0).max(20), max: z.number().int().min(1).max(20),
+  options: z.array(z.object({ id: z.string().max(40).optional(), name: z.string().trim().min(1, 'Name every option.').max(60), price: z.string(), available: z.boolean() })).min(1, 'Each option group needs at least one option.').max(40),
+})).max(12);
+
+async function savePhoto(tenantId: string, file: FormDataEntryValue | null) {
+  if (!(file instanceof File) || !file.size) return undefined;
+  if (file.size > 8 * 1024 * 1024) throw new UserError('That photo is over 8 MB. Choose a smaller one.');
+  try {
+    // Re-encoding checks the real content and drops location data from phone photos.
+    const { data, info } = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 60_000_000 }).rotate().resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    return (await withTenant(tenantId, (tx) => tx.asset.create({ data: { tenantId, mime: 'image/webp', bytes: new Uint8Array(data), width: info.width, height: info.height } }))).id;
+  } catch { throw new UserError('That file is not a photo we can read. Use a JPG, PNG or WebP.'); }
+}
+
+export async function saveMeal(id: string | null, _: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  let made = '';
+  const r = await form(async () => {
+    const name = z.string().min(2, 'Name the meal.').max(80).parse(text(f, 'name'));
+    const priceCents = money(f, 'price', 'Price');
+    const groups = Groups.parse(JSON.parse(text(f, 'groups') || '[]')).map((g) => {
+      if (g.min > g.max) throw new UserError(`${g.name}: the smallest number of choices is larger than the most allowed.`);
+      if (g.min > g.options.length) throw new UserError(`${g.name} needs at least ${g.min} options.`);
+      return { ...g, options: g.options.map((o) => { const c = parseRand(o.price || '0'); if (c === null) throw new UserError(`${o.name}: use a price like 8 or 8.50.`); return { ...o, priceCents: c }; }) };
+    });
+    const catName = z.string().min(2, 'Choose or name a section.').max(40).parse(text(f, 'newCategory') || text(f, 'category'));
+    const imageId = await savePhoto(tenant.id, f.get('photo'));
+    await withTenant(tenant.id, async (tx) => {
+      const tenantId = tenant.id;
+      const last = await tx.category.aggregate({ _max: { sort: true } });
+      const cat = await tx.category.upsert({ where: { tenantId_name: { tenantId, name: catName } }, create: { tenantId, name: catName, sort: (last._max.sort ?? 0) + 1 }, update: {} });
+      const data = { name, description: text(f, 'description').slice(0, 300), priceCents, categoryId: cat.id, available: on(f, 'available'), ...(imageId ? { imageId } : {}) };
+      const before = id ? await tx.menuItem.findUniqueOrThrow({ where: { id }, include: { groups: { include: { options: true } } } }) : null;
+      const item = before ? await tx.menuItem.update({ where: { id: before.id }, data }) : await tx.menuItem.create({ data: { ...data, tenantId, sort: 999 } });
+      made = item.id;
+      // Existing options keep their identity, so meals already in customers' dockets still work.
+      const oldGroups = new Set(before?.groups.map((g) => g.id));
+      const oldOptions = new Set(before?.groups.flatMap((g) => g.options.map((o) => o.id)));
+      const keepG = new Set(groups.flatMap((g) => (g.id && oldGroups.has(g.id) ? g.id : [])));
+      const keepO = new Set(groups.flatMap((g) => g.options.flatMap((o) => (o.id && oldOptions.has(o.id) ? o.id : []))));
+      await tx.option.deleteMany({ where: { id: { in: [...oldOptions].filter((x) => !keepO.has(x)) } } });
+      await tx.optionGroup.deleteMany({ where: { id: { in: [...oldGroups].filter((x) => !keepG.has(x)) } } });
+      for (const [sort, g] of groups.entries()) {
+        const gd = { name: g.name, min: g.min, max: g.max, sort };
+        const saved = g.id && keepG.has(g.id) ? await tx.optionGroup.update({ where: { id: g.id }, data: gd }) : await tx.optionGroup.create({ data: { ...gd, tenantId, itemId: item.id } });
+        for (const [j, o] of g.options.entries()) {
+          const od = { name: o.name, priceCents: o.priceCents, available: o.available, sort: j, groupId: saved.id };
+          if (o.id && keepO.has(o.id)) await tx.option.update({ where: { id: o.id }, data: od });
+          else await tx.option.create({ data: { ...od, tenantId } });
+        }
+      }
+      await audit(tx, tenantId, staff.name, before ? 'Changed a meal' : 'Added a meal', before && before.priceCents !== priceCents ? `${name}: price ${before.priceCents / 100} to ${priceCents / 100}` : name);
+    });
+    return 'Meal saved';
+  });
+  if (r.ok && !id) redirect(`/admin/menu/${made}?added=1`);
+  return r;
+}
+export async function removeMeal(id: string) {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  await withTenant(tenant.id, async (tx) => { const m = await tx.menuItem.update({ where: { id }, data: { archived: true } }); await audit(tx, tenant.id, staff.name, 'Removed a meal', m.name); });
+  revalidatePath('/', 'layout');
+  redirect('/admin/menu');
+}
+
+export async function saveVoucher(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const code = z.string().regex(/^[A-Z0-9]{3,20}$/, 'Use 3 to 20 letters and numbers for the code, with no spaces.').parse(text(f, 'code').toUpperCase());
+    const kind = text(f, 'kind') === 'PERCENT' ? ('PERCENT' as const) : ('AMOUNT' as const);
+    const value = kind === 'PERCENT' ? z.coerce.number('Enter a percentage.').int().min(1, 'Enter a percentage from 1 to 100.').max(100, 'Enter a percentage from 1 to 100.').parse(text(f, 'value')) : money(f, 'value', 'Amount off');
+    if (!value) throw new UserError('The discount must be more than zero.');
+    const maxUses = text(f, 'maxUses') ? z.coerce.number('Enter a number of uses.').int().min(1, 'Allow at least one use.').parse(text(f, 'maxUses')) : null;
+    const ends = text(f, 'ends');
+    try {
+      await withTenant(tenant.id, async (tx) => {
+        await tx.voucher.create({ data: { tenantId: tenant.id, code, kind, value, maxUses, minSpendCents: text(f, 'min') ? money(f, 'min', 'Smallest spend') : 0, oncePerPerson: on(f, 'once'), endsAt: ends ? new Date(`${ends}T23:59:59+02:00`) : null } });
+        await audit(tx, tenant.id, staff.name, 'Added a voucher', code);
+      });
+    } catch (e) { if (duplicate(e)) throw new UserError(`${code} already exists. Choose another code.`); throw e; }
+    return `${code} is live`;
+  });
+}
+export async function setVoucher(id: string, active: boolean): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => { await withTenant(tenant.id, async (tx) => { const v = await tx.voucher.update({ where: { id }, data: { active } }); await audit(tx, tenant.id, staff.name, active ? 'Switched on a voucher' : 'Switched off a voucher', v.code); }); return ''; });
+}
+
+export async function saveHours(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((weekday) => {
+      const closed = !on(f, `open-${weekday}`);
+      const opens = minutes(text(f, `from-${weekday}`) || '09:00', 'Opening time');
+      let closes = minutes(text(f, `to-${weekday}`) || '17:00', 'Closing time');
+      if (closes <= opens) closes += 1440; // runs past midnight
+      return { weekday, closed, opens, closes };
+    });
+    await withTenant(tenant.id, async (tx) => {
+      for (const r of rows) await tx.openingHours.upsert({ where: { tenantId_weekday: { tenantId: tenant.id, weekday: r.weekday } }, create: { tenantId: tenant.id, ...r }, update: r });
+      await audit(tx, tenant.id, staff.name, 'Changed opening hours');
+    });
+    return 'Hours saved';
+  });
+}
+export async function saveSpecial(_: Result, f: FormData): Promise<Result> {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const date = z.iso.date('Choose a date.').parse(text(f, 'date'));
+    const closed = text(f, 'what') === 'closed';
+    const opens = closed ? 0 : minutes(text(f, 'from'), 'Opening time');
+    let closes = closed ? 0 : minutes(text(f, 'to'), 'Closing time');
+    if (!closed && closes <= opens) closes += 1440;
+    const data = { closed, opens, closes, note: text(f, 'note').slice(0, 60) };
+    await withTenant(tenant.id, (tx) => tx.specialHours.upsert({ where: { tenantId_date: { tenantId: tenant.id, date } }, create: { tenantId: tenant.id, date, ...data }, update: data }));
+    return 'Special day saved';
+  });
+}
+export async function removeSpecial(id: string) {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  await withTenant(tenant.id, (tx) => tx.specialHours.deleteMany({ where: { id } }));
+  revalidatePath('/', 'layout');
+}
+export async function saveZone(_: Result, f: FormData): Promise<Result> {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const name = z.string().min(2, 'Name the area.').max(60).parse(text(f, 'name'));
+    const data = { feeCents: money(f, 'fee', 'Delivery fee'), minutes: z.coerce.number('Enter driving minutes.').int().min(0).max(240, 'Driving time must be under 240 minutes.').parse(text(f, 'minutes')) };
+    await withTenant(tenant.id, (tx) => tx.deliveryZone.upsert({ where: { tenantId_name: { tenantId: tenant.id, name } }, create: { tenantId: tenant.id, name, ...data }, update: data }));
+    return `${name} saved`;
+  });
+}
+export async function removeZone(id: string) {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  await withTenant(tenant.id, (tx) => tx.deliveryZone.deleteMany({ where: { id } }));
+  revalidatePath('/', 'layout');
+}
+
+export async function saveShop(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const p = z.object({
+      name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), address: z.string().max(160), phone: z.string().max(30),
+      email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(['docket', 'wall']), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
+    }).parse(Object.fromEntries([...f].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, String(v).trim()])));
+    const heroImageId = await savePhoto(tenant.id, f.get('photo'));
+    const { prep, vatNumber, ...rest } = p;
+    const delivery = on(f, 'delivery'), collection = on(f, 'collection');
+    if (!delivery && !collection) throw new UserError('Keep delivery or collection on. To stop orders, pause them instead.');
+    await withTenant(tenant.id, async (tx) => {
+      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, ...(heroImageId ? { heroImageId } : {}) } });
+      await audit(tx, tenant.id, staff.name, 'Changed restaurant details');
+    });
+    return 'Details saved';
+  });
+}
+export async function saveKeys(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const secret = text(f, 'paystack'), hook = text(f, 'webhook'), wa = text(f, 'whatsapp'), phoneId = text(f, 'phoneId');
+    if (secret && !/^sk_(test|live)_\w{20,}$/.test(secret)) throw new UserError('A Paystack secret key starts with sk_test_ or sk_live_.');
+    if (hook && !hook.startsWith('whsec_')) throw new UserError('A Paystack signing secret starts with whsec_.');
+    if (phoneId && !/^\d{6,20}$/.test(phoneId)) throw new UserError('The WhatsApp phone number ID has digits only.');
+    const data = { ...(secret ? { paystackSecretEnc: encrypt(secret) } : {}), ...(hook ? { paystackWebhookEnc: encrypt(hook) } : {}), ...(wa ? { whatsappTokenEnc: encrypt(wa) } : {}), ...(phoneId ? { whatsappPhoneId: phoneId } : {}) };
+    if (!Object.keys(data).length) throw new UserError('Fill in at least one box.');
+    await withTenant(tenant.id, async (tx) => { await tx.tenantSecret.upsert({ where: { tenantId: tenant.id }, create: { tenantId: tenant.id, ...data }, update: data }); await audit(tx, tenant.id, staff.name, 'Changed connection keys', Object.keys(data).join(', ')); });
+    return 'Keys saved and encrypted';
+  });
+}
+export async function addStaff(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const p = z.object({ name: z.string().min(2, 'Enter their name.').max(60), email: z.email('Enter their email address.'), role: z.enum(['OWNER', 'MANAGER', 'KITCHEN']) }).parse({ name: text(f, 'name'), email: text(f, 'email').toLowerCase(), role: text(f, 'role') });
+    const password = token(9);
+    const passwordHash = await hashPassword(password);
+    try { await withTenant(tenant.id, async (tx) => { await tx.staffUser.create({ data: { tenantId: tenant.id, ...p, passwordHash } }); await audit(tx, tenant.id, staff.name, 'Added staff', p.email); }); } catch (e) { if (duplicate(e)) throw new UserError('Someone with that email already has access.'); throw e; }
+    return `${p.name} can sign in with this first password: ${password}. It is shown once.`;
+  });
+}
+export async function setStaff(id: string, active: boolean): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    if (id === staff.id) throw new UserError('You cannot switch off your own access.');
+    await withTenant(tenant.id, async (tx) => { const s = await tx.staffUser.update({ where: { id }, data: { active } }); if (!active) await tx.staffSession.deleteMany({ where: { staffId: id } }); await audit(tx, tenant.id, staff.name, active ? 'Restored staff access' : 'Removed staff access', s.email); });
+    return '';
+  });
+}
+export async function changePassword(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff();
+  return form(async () => {
+    if (!(await allow(`password:${staff.id}`, 8, 900))) throw new UserError('Too many tries. Wait 15 minutes.');
+    if (!(await checkPassword(String(f.get('now') ?? ''), staff.passwordHash))) throw new UserError('Your current password is not right.');
+    const next = String(f.get('next') ?? '');
+    if (next.length < 12) throw new UserError('Use at least 12 characters. Three random words work well.');
+    const passwordHash = await hashPassword(next);
+    await withTenant(tenant.id, async (tx) => { await tx.staffUser.update({ where: { id: staff.id }, data: { passwordHash } }); await tx.staffSession.deleteMany({ where: { staffId: staff.id } }); });
+    await signInStaff(tenant.id, staff.id);
+    return 'Password changed. Other devices are signed out.';
+  });
+}

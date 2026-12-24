@@ -1,0 +1,41 @@
+import { Bars } from './bars';
+import { requireStaff } from '@/lib/auth';
+import { withTenant } from '@/lib/db';
+import { rand } from '@/lib/format';
+import { sales, type Range } from '@/lib/sales';
+
+export const metadata = { title: 'Sales' };
+const ranges: [Range, string, string, string][] = [['day', 'Today', 'today', 'this time yesterday'], ['week', '7 days', 'last 7 days', 'the 7 days before'], ['month', '30 days', 'last 30 days', 'the 30 days before']];
+const whole = (c: number) => rand(Math.round(c / 100) * 100);
+
+export default async function Sales({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  const wanted = (await searchParams).range;
+  const [range, , name, against] = ranges.find(([k]) => k === wanted) ?? ranges[1]!;
+  const d = await withTenant(tenant.id, (tx) => sales(tx, range));
+  const change = d.prevCents ? Math.round(((d.totalCents - d.prevCents) / d.prevCents) * 100) : null;
+  const best = d.meals[0]?.n ?? 1;
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-7">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div><h1 className="text-lg font-semibold">Revenue, {name}</h1><p className="title tab-nums text-7xl tracking-[-0.045em] sm:text-8xl">{whole(d.totalCents)}</p>
+          <p className="pt-2 text-lg">{change === null ? 'No earlier sales to compare with yet' : change === 0 ? `The same as ${against}` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${against}`}</p></div>
+        <nav aria-label="Period" className="flex border-2 border-ink">{ranges.map(([k, label]) => <a key={k} href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} className={`inline-flex min-h-11 items-center px-5 font-bold ${k === range ? 'bg-ink text-surface' : 'bg-surface'}`}>{label}</a>)}</nav>
+      </div>
+      <dl className="flex flex-wrap gap-x-14 gap-y-4 text-lg">
+        {[[String(d.orders), 'orders'], [d.orders ? rand(Math.round(d.totalCents / d.orders)) : 'R0', 'average order'], [`${d.returning}%`, 'from returning customers']].map(([v, k]) => <div key={k} className="flex flex-row-reverse items-baseline justify-end gap-2"><dt>{k}</dt><dd className="tab-nums text-3xl font-extrabold">{v}</dd></div>)}
+      </dl>
+      <Bars bars={d.bars} title={range === 'day' ? 'Sales by hour' : 'Sales by day'} />
+      <section className="bg-surface p-6">
+        <h2 className="pb-3 text-2xl font-extrabold">Best sellers, {name}</h2>
+        {!d.meals.length && <p>Nothing sold in this period yet.</p>}
+        <ul>{d.meals.map((m) => (
+          <li key={m.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-line py-2.5 sm:grid-cols-[190px_minmax(0,1fr)_90px_110px]">
+            <span className="font-bold">{m.name}</span><span aria-hidden className="col-span-2 row-start-2 h-4 bg-action sm:col-span-1 sm:row-start-auto" style={{ width: `${(m.n / best) * 100}%`, borderRadius: '0 4px 4px 0' }} />
+            <span className="tab-nums text-right">{m.n} sold</span><span className="tab-nums hidden text-right font-bold sm:block">{whole(m.cents)}</span>
+          </li>
+        ))}</ul>
+      </section>
+    </div>
+  );
+}
