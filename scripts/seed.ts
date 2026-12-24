@@ -25,17 +25,17 @@ const kota: Group[] = [heat('Mild', 'Hot', 'Eish'), ['Add more', 0, 5, [['Cheese
 const shops: { slug: string; name: string; theme: string; hero: [string, string, string]; zones: [string, number, number][]; email: string; meals: Meal[] }[] = [
   {
     slug: 'halfpast', name: 'Halfpast Grill', theme: 'docket', email: 'hello@halfpast.example',
-    hero: ['Smashed when you order', 'Tap a meal and it prints on your docket. The kitchen gets the same slip the second you pay.', 'burger.jpg'],
+    hero: ['Smashed when you order', 'Tap a meal and it prints on your docket. The kitchen gets the same slip the second you pay.', 'hero-burger.jpg'],
     zones: [['Town centre', 2500, 15], ['Northside', 3500, 25], ['Harbour', 4500, 35]],
     meals: [
       { cat: 'Burgers', name: 'Double smash', desc: 'Two patties, cheddar, pickles and house sauce.', price: 11500, photo: 'burger.jpg', groups: burger, weight: 6 },
-      { cat: 'Burgers', name: 'Single smash', desc: 'One patty, cheddar, pickles and house sauce.', price: 7900, photo: 'burger.jpg', groups: burger, weight: 4 },
+      { cat: 'Burgers', name: 'Single smash', desc: 'One patty, cheddar, pickles and house sauce.', price: 7900, photo: 'single.jpg', groups: burger, weight: 4 },
       { cat: 'Wings', name: 'Peri-peri wings', desc: 'Eight wings, flame-grilled and sticky.', price: 9800, photo: 'wings.jpg', groups: [heat('Mild', 'Hot', 'Extra hot'), drink], weight: 5 },
-      { cat: 'Wings', name: 'Wings for the table', desc: 'Twenty-four wings, up to two flavours.', price: 26500, photo: 'wings.jpg', groups: [['Flavours', 1, 2, [['Peri-peri', 0], ['Lemon and herb', 0], ['Smoky barbecue', 0]]]], weight: 1 },
+      { cat: 'Wings', name: 'Wings for the table', desc: 'Twenty-four wings, up to two flavours.', price: 26500, photo: 'platter.jpg', groups: [['Flavours', 1, 2, [['Peri-peri', 0], ['Lemon and herb', 0], ['Smoky barbecue', 0]]]], weight: 1 },
       { cat: 'Sides', name: 'Loaded fries', desc: 'Skin-on chips, cheddar, bacon and spring onion.', price: 7200, photo: 'fries.jpg', weight: 4 },
-      { cat: 'Sides', name: 'Slaw', desc: 'Crunchy cabbage, carrot and lemon mayo.', price: 3200, weight: 1 },
-      { cat: 'Drinks', name: 'Ginger beer', desc: '330 ml can, cold.', price: 2400, weight: 2 },
-      { cat: 'Drinks', name: 'Cola', desc: '330 ml can, cold.', price: 2200, weight: 2 },
+      { cat: 'Sides', name: 'Slaw', desc: 'Crunchy cabbage, carrot and lemon mayo.', price: 3200, photo: 'slaw.jpg', weight: 1 },
+      { cat: 'Drinks', name: 'Ginger beer', desc: 'Cloudy and fiery, 330 ml.', price: 2400, photo: 'ginger.jpg', weight: 2 },
+      { cat: 'Drinks', name: 'Cola', desc: 'Ice cold, 330 ml.', price: 2200, photo: 'cola.jpg', weight: 2 },
     ],
   },
   {
@@ -43,9 +43,9 @@ const shops: { slug: string; name: string; theme: string; hero: [string, string,
     hero: ['Kota', 'Quarter loaf, slap chips, russian, egg, atchar. Built the way you say it.', 'kota-cut.webp'],
     zones: [['Around the corner', 1500, 10], ['Across town', 3000, 25]],
     meals: [
-      { cat: 'Kotas', name: 'The Starter', desc: 'Chips, polony and atchar.', price: 4500, photo: 'kota.jpg', groups: kota, weight: 4 },
+      { cat: 'Kotas', name: 'The Starter', desc: 'Chips, polony and atchar.', price: 4500, photo: 'starter.jpg', groups: kota, weight: 4 },
       { cat: 'Kotas', name: 'The Full House', desc: 'Chips, russian, cheese, egg and atchar.', price: 7500, photo: 'kota.jpg', groups: kota, weight: 6 },
-      { cat: 'Kotas', name: 'The Family Loaf', desc: 'A whole loaf, four fillings, for sharing.', price: 16000, photo: 'kota.jpg', groups: kota, weight: 1 },
+      { cat: 'Kotas', name: 'The Family Loaf', desc: 'A whole loaf, four fillings, for sharing.', price: 16000, photo: 'family.jpg', groups: kota, weight: 1 },
       { cat: 'Bunny chow', name: 'Mutton bunny', desc: 'Mutton curry in a quarter loaf.', price: 9500, photo: 'bunny.jpg', groups: [heat('Mild', 'Proper Durban hot')], weight: 4 },
       { cat: 'Chips', name: 'Russian and chips', desc: 'Big portion, vinegar, atchar on the side.', price: 6000, photo: 'chips.jpg', groups: [drink], weight: 4 },
     ],
@@ -61,7 +61,7 @@ const people = ['Sipho', 'Lerato', 'Ayesha', 'Thabo', 'Johan', 'Naledi', 'Priya'
 const password = await hashPassword('demo-kitchen-2026');
 const photos = async (tenantId: string, file: string) => {
   const src = readFileSync(new URL(`./photos/${file}`, import.meta.url));
-  const { data, info } = await sharp(src).resize({ width: 900, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(src).resize({ width: file.startsWith('hero') ? 2000 : 900, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
   return (await db.asset.create({ data: { tenantId, mime: 'image/webp', bytes: new Uint8Array(data), width: info.width, height: info.height } })).id;
 };
 

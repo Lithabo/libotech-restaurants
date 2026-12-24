@@ -17,7 +17,7 @@ test('customer pages are accessible and fit the screen in both themes', async ({
   for (const s of ['halfpast', 'bafokota']) {
     await page.goto(shop(s));
     await check(page, s);
-    await page.screenshot({ path: `screenshots/${s}-${info.project.name}.png` });
+    await page.screenshot({ path: `screenshots/${s}-${info.project.name}.png`, fullPage: true });
   }
   await page.goto('/');
   await page.getByRole('button', { name: 'Choose options for Double smash' }).click();

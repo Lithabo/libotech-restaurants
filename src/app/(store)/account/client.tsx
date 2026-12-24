@@ -10,7 +10,7 @@ export function SignIn() {
     <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center gap-5 px-4 py-10">
       <h1 className="title text-5xl">Sign in</h1>
       <p className="text-lg">{s.step === 'email' ? 'See past orders and use your points. We email you a code, so there is no password to remember.' : `We sent a six-digit code to ${s.email}.`}</p>
-      <form action={act} className="flex flex-col gap-4 bg-surface p-6 text-ink" key={s.step}>
+      <form action={act} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 text-ink" key={s.step}>
         {s.step === 'email' ? <label className="label">Email<input name="email" type="email" required autoComplete="email" defaultValue={s.email} className="field" /></label> : <label className="label">Code<input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="field text-2xl tracking-widest" /></label>}
         {s.demoCode && <p className="bg-accent p-3 font-bold text-onaccent">Demo mode, so no email is sent. Your code is {s.demoCode}</p>}
         {s.error && <p role="alert" className="font-bold text-alert">{s.error}</p>}
@@ -30,8 +30,8 @@ export function OrderAgain({ lines }: { lines: Omit<Line, 'key'>[] }) {
 export function Details({ name, phone, email, marketing }: { name: string; phone: string; email: string; marketing: boolean }) {
   const [s, act, busy] = useActionState(saveDetails, {} as { ok?: string; error?: string });
   return (
-    <form action={act} className="flex flex-col gap-4 bg-surface p-6 text-ink">
-      <h2 className="text-2xl font-extrabold">Your details</h2>
+    <form action={act} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 text-ink">
+      <h2 className="text-xl font-bold">Your details</h2>
       <p className="break-words">{email}</p>
       <label className="label">Name<input name="name" required defaultValue={name} autoComplete="name" className="field" /></label>
       <label className="label">Cell number<input name="phone" required type="tel" defaultValue={phone} autoComplete="tel" className="field" /></label>

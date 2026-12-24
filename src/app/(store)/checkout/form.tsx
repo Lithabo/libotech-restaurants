@@ -70,9 +70,9 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
       {/* Locked until the page is ready, so an early tap on a slow phone is never lost. */}
       <fieldset disabled={!cart.ready} data-wait className="mx-auto grid max-w-6xl min-w-0 items-start gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
       <div className="flex flex-col gap-6">
-        <h1 className="title text-5xl">Checkout</h1>
-        <section className="flex flex-col gap-5 bg-surface p-5 text-ink sm:p-7">
-          <h2 className="text-2xl font-extrabold">Where and when</h2>
+        <h1 className="title text-4xl sm:text-5xl">Checkout</h1>
+        <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 text-ink sm:p-7">
+          <h2 className="text-xl font-bold">Where and when</h2>
           <ModePicker delivery={shop.delivery} collection={shop.collection} />
           {delivery ? (
             <>
@@ -92,8 +92,8 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
             </div>
           ) : <p>{delivery && !zone ? 'Choose your area to see delivery times.' : 'No times are open in the next three days.'}</p>)}
         </section>
-        <section className="flex flex-col gap-5 bg-surface p-5 text-ink sm:p-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-2xl font-extrabold">Your details</h2>{!me && <a href="/account" className="font-bold underline">Sign in to use points</a>}</div>
+        <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 text-ink sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && <a href="/account" className="font-bold underline">Sign in to use points</a>}</div>
           <label className="label">Name<input required className="field" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} {...invalid('name')} /></label>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="label">Cell number<input required className="field" type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} {...invalid('phone')} /></label>
@@ -109,7 +109,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
       <aside aria-label="Order summary" className="lg:sticky lg:top-[90px]">
         <div className="rail -mx-2" />
         <div className="slip narrow px-6 py-5">
-          <h2 className="title tight text-3xl">Your docket</h2>
+          <h2 className="title text-2xl">Your docket</h2>
           <DocketLines />
           <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Voucher code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
           <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
@@ -119,7 +119,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
             {totals.discountCents > 0 && <Row a={`Voucher ${voucher!.code}`} b={rand(-totals.discountCents)} />}
             {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
             {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
-            <div className="mt-1 flex items-baseline justify-between border-t-2 border-ink pt-2" aria-live="polite"><span className="text-xl font-extrabold">Total</span><span className="title tight text-4xl">{rand(totals.totalCents)}</span></div>
+            <div className="mt-1 flex items-baseline justify-between border-t border-ink pt-3" aria-live="polite"><span className="text-lg font-semibold">Total</span><span className="title text-3xl">{rand(totals.totalCents)}</span></div>
             <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}You earn {totals.pointsEarned} points.</p>
           </div>
           {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}

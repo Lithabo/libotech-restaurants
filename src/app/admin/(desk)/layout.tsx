@@ -11,8 +11,7 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
   if (staff.role !== 'KITCHEN') links.push(['/admin/sales', 'Sales'], ['/admin/promotions', 'Promotions'], ['/admin/customers', 'Customers'], ['/admin/hours', 'Hours']);
   links.push(['/admin/settings', 'Settings']);
   return (
-    // The dashboard keeps one calm look, whatever theme the storefront wears.
-    <div data-theme="docket" className="min-h-dvh bg-page font-body text-ink">
+    <div data-theme="desk" className="min-h-dvh bg-page font-body text-ink">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 bg-surface px-4 pt-3 sm:px-8 xl:py-1">
         <a href="/admin" className="title text-xl [font-stretch:120%]">{tenant.name}</a>
         <AdminNav links={links} />

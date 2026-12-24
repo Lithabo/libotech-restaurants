@@ -13,7 +13,7 @@ export default async function DemoPay({ params, searchParams }: { params: Promis
   const p = await withTenant(t.id, (tx) => tx.payment.findUnique({ where: { reference } }));
   if (!p || p.provider !== 'demo') notFound();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 bg-surface p-8 text-ink">
+    <main className="grid min-h-dvh place-items-center bg-soft p-4 text-ink"><div className="slip flex w-full max-w-md flex-col gap-5 rounded-ui p-8">
       <h1 className="title text-4xl">Practice payment</h1>
       <p className="text-lg">No real money moves. When {t.name} connects Paystack, customers see Paystack&apos;s own secure page here.</p>
       {(await searchParams).declined && <p role="alert" className="font-bold text-alert">The card was declined. Nothing was charged. You can try again.</p>}
@@ -22,6 +22,6 @@ export default async function DemoPay({ params, searchParams }: { params: Promis
         <button name="result" value="pay" className="btn btn-main min-h-14 text-lg">Pay {rand(p.amountCents)}</button>
         <button name="result" value="fail" className="btn btn-line">Pretend the card is declined</button>
       </form>
-    </main>
+    </div></main>
   );
 }
