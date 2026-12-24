@@ -1,0 +1,407 @@
+// Money is always whole cents. Every restaurant-owned table carries tenantId,
+// and migration 0002 makes PostgreSQL enforce it with row-level security.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StaffRole {
+  OWNER
+  MANAGER
+  KITCHEN
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  RECEIVED
+  ACCEPTED
+  READY
+  ON_THE_ROAD
+  COMPLETED
+  DECLINED
+  CANCELLED
+}
+
+enum OrderType {
+  DELIVERY
+  COLLECTION
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  MISMATCH
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum VoucherKind {
+  PERCENT
+  AMOUNT
+}
+
+enum SendStatus {
+  QUEUED
+  SENT
+  SKIPPED
+  FAILED
+}
+
+model Tenant {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  theme             String   @default("docket")
+  heroTitle         String
+  heroText          String
+  heroImageId       String?
+  address           String
+  phone             String
+  email             String
+  vatNumber         String?
+  vatRateBp         Int      @default(1500)
+  paused            Boolean  @default(false)
+  deliveryEnabled   Boolean  @default(true)
+  collectionEnabled Boolean  @default(true)
+  prepMinutes       Int      @default(20)
+  minOrderCents     Int      @default(0)
+  pointValueCents   Int      @default(5)
+  nextOrder         Int      @default(1)
+  createdAt         DateTime @default(now())
+}
+
+model Domain {
+  host     String @id
+  tenantId String
+
+  @@index([tenantId])
+}
+
+model TenantSecret {
+  tenantId           String  @id
+  paystackSecretEnc  String?
+  paystackWebhookEnc String?
+  whatsappPhoneId    String?
+  whatsappTokenEnc   String?
+}
+
+model OpeningHours {
+  id       String  @id @default(cuid())
+  tenantId String
+  weekday  Int
+  opens    Int
+  closes   Int
+  closed   Boolean @default(false)
+
+  @@unique([tenantId, weekday])
+}
+
+model SpecialHours {
+  id       String  @id @default(cuid())
+  tenantId String
+  date     String
+  closed   Boolean @default(true)
+  opens    Int     @default(0)
+  closes   Int     @default(0)
+  note     String  @default("")
+
+  @@unique([tenantId, date])
+}
+
+model DeliveryZone {
+  id       String @id @default(cuid())
+  tenantId String
+  name     String
+  feeCents Int
+  minutes  Int    @default(20)
+
+  @@unique([tenantId, name])
+}
+
+model StaffUser {
+  id           String         @id @default(cuid())
+  tenantId     String
+  email        String
+  name         String
+  passwordHash String
+  role         StaffRole
+  active       Boolean        @default(true)
+  sessions     StaffSession[]
+
+  @@unique([tenantId, email])
+}
+
+model StaffSession {
+  id        String    @id
+  tenantId  String
+  staffId   String
+  expiresAt DateTime
+  staff     StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id             String            @id @default(cuid())
+  tenantId       String
+  email          String
+  name           String            @default("")
+  phone          String            @default("")
+  marketingOptIn Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  sessions       CustomerSession[]
+  orders         Order[]
+  loyalty        LoyaltyEntry[]
+
+  @@unique([tenantId, email])
+}
+
+model CustomerSession {
+  id         String   @id
+  tenantId   String
+  customerId String
+  expiresAt  DateTime
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model LoginCode {
+  id        String   @id @default(cuid())
+  tenantId  String
+  email     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+
+  @@index([tenantId, email])
+}
+
+model Asset {
+  id        String   @id @default(cuid())
+  tenantId  String
+  mime      String
+  bytes     Bytes
+  width     Int
+  height    Int
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  tenantId String
+  name     String
+  sort     Int        @default(0)
+  items    MenuItem[]
+
+  @@unique([tenantId, name])
+}
+
+model MenuItem {
+  id          String        @id @default(cuid())
+  tenantId    String
+  categoryId  String
+  name        String
+  description String        @default("")
+  priceCents  Int
+  imageId     String?
+  available   Boolean       @default(true)
+  archived    Boolean       @default(false)
+  sort        Int           @default(0)
+  category    Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  groups      OptionGroup[]
+
+  @@index([tenantId, categoryId])
+}
+
+model OptionGroup {
+  id       String   @id @default(cuid())
+  tenantId String
+  itemId   String
+  name     String
+  min      Int      @default(0)
+  max      Int      @default(1)
+  sort     Int      @default(0)
+  item     MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  options  Option[]
+
+  @@index([itemId])
+}
+
+model Option {
+  id         String      @id @default(cuid())
+  tenantId   String
+  groupId    String
+  name       String
+  priceCents Int         @default(0)
+  available  Boolean     @default(true)
+  sort       Int         @default(0)
+  group      OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  tenantId       String
+  number         Int
+  token          String       @unique
+  customerId     String
+  status         OrderStatus  @default(PENDING_PAYMENT)
+  type           OrderType
+  name           String
+  phone          String
+  email          String
+  address        String       @default("")
+  zoneName       String       @default("")
+  scheduledFor   DateTime?
+  notes          String       @default("")
+  subtotalCents  Int
+  discountCents  Int          @default(0)
+  loyaltyCents   Int          @default(0)
+  deliveryCents  Int          @default(0)
+  totalCents     Int
+  vatCents       Int
+  voucherCode    String?
+  pointsRedeemed Int          @default(0)
+  pointsEarned   Int          @default(0)
+  whatsappOptIn  Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now())
+  paidAt         DateTime?
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items          OrderItem[]
+  events         OrderEvent[]
+  payment        Payment?
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, paidAt])
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  tenantId   String
+  orderId    String
+  menuItemId String
+  name       String
+  note       String   @default("")
+  qty        Int
+  unitCents  Int
+  lineCents  Int
+  optionIds  String[]
+  options    Json
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id       String      @id @default(cuid())
+  tenantId String
+  orderId  String
+  status   OrderStatus
+  byName   String      @default("")
+  at       DateTime    @default(now())
+  order    Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  tenantId    String
+  orderId     String        @unique
+  reference   String        @unique
+  provider    String
+  amountCents Int
+  status      PaymentStatus @default(PENDING)
+  note        String        @default("")
+  createdAt   DateTime      @default(now())
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model WebhookEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, key])
+}
+
+model Voucher {
+  id            String       @id @default(cuid())
+  tenantId      String
+  code          String
+  kind          VoucherKind
+  value         Int
+  minSpendCents Int          @default(0)
+  maxUses       Int?
+  oncePerPerson Boolean      @default(true)
+  endsAt        DateTime?
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  uses          VoucherUse[]
+
+  @@unique([tenantId, code])
+}
+
+model VoucherUse {
+  id        String  @id @default(cuid())
+  tenantId  String
+  voucherId String
+  orderId   String  @unique
+  email     String
+  voucher   Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId])
+}
+
+model LoyaltyEntry {
+  id         String   @id @default(cuid())
+  tenantId   String
+  customerId String
+  orderId    String?
+  points     Int
+  reason     String
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+model Notification {
+  id        String     @id @default(cuid())
+  tenantId  String
+  orderId   String?
+  channel   String
+  recipient String
+  template  String
+  payload   Json
+  status    SendStatus @default(QUEUED)
+  attempts  Int        @default(0)
+  nextAt    DateTime   @default(now())
+  error     String     @default("")
+  createdAt DateTime   @default(now())
+
+  @@index([tenantId, status, nextAt])
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  tenantId String
+  actor    String
+  action   String
+  detail   String   @default("")
+  at       DateTime @default(now())
+
+  @@index([tenantId, at])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
