@@ -1,0 +1,17 @@
+import type { Tx } from './db';
+import { clock } from './format';
+import { openUntil } from './hours';
+import type { Tenant } from './tenant';
+
+/** Is the kitchen open, and what do we tell people? Used by the header and the front page. */
+export async function openState(tx: Tx, t: Tenant) {
+  const hours = await tx.openingHours.findMany();
+  const until = openUntil(new Date(), hours, await tx.specialHours.findMany());
+  const end = until && (clock(until) === '00:00' ? 'midnight' : clock(until));
+  return {
+    hours,
+    open: !t.paused && !!until,
+    short: t.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now',
+    text: t.paused ? 'The kitchen has paused orders for now.' : until ? `Open now, until ${end}.` : 'Closed now. You can order for later.',
+  };
+}

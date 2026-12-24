@@ -60,6 +60,11 @@ model Tenant {
   heroTitle         String
   heroText          String
   heroImageId       String?
+  logoImageId       String?
+  promoTitle        String   @default("")
+  promoText         String   @default("")
+  promoImageId      String?
+  promoItemId       String?
   address           String
   phone             String
   email             String

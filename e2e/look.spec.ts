@@ -17,6 +17,7 @@ test('customer pages are accessible and fit the screen in both themes', async ({
   for (const s of ['halfpast', 'bafokota']) {
     await page.goto(shop(s));
     await check(page, s);
+    await page.evaluate(async () => { document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); });
     await page.screenshot({ path: `screenshots/${s}-${info.project.name}.png`, fullPage: true });
   }
   await page.goto('/');
@@ -45,5 +46,36 @@ test('dashboard pages are accessible and fit the screen', async ({ browser, page
     await page.goto(`${shop('halfpast')}/admin${path}`);
     await check(page, `admin${path}`);
     await page.screenshot({ path: `screenshots/admin${path.replaceAll('/', '-') || '-orders'}-${info.project.name}.png`, fullPage: path !== '/customers' });
+  }
+});
+
+test('the header, the special and the phone menu lead into an order', async ({ browser, page }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get this special' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Wings for the table' });
+  await sheet.getByLabel('Peri-peri').check();
+  await sheet.getByRole('button', { name: 'Add for R265' }).click();
+  await expect(sheet).toBeHidden();
+  if (info.project.name !== 'desktop') {
+    await page.getByRole('button', { name: 'Open the site menu' }).click();
+    const menu = page.getByRole('dialog', { name: 'Site menu' });
+    await check(page, 'site menu');
+    await page.screenshot({ path: `screenshots/sitemenu-${info.project.name}.png` });
+    await menu.getByRole('link', { name: 'Rewards' }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Every order pays you back' })).toBeInViewport();
+  }
+  await page.getByRole('banner').getByRole('link', { name: 'Checkout, 1 meal, R265' }).click();
+  await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
+  if (info.project.name !== 'desktop') return;
+  // The owner can switch the special off and on again.
+  const a = await staff(browser);
+  await a.goto(`${shop('halfpast')}/admin/settings`);
+  for (const [meal, seen] of [['No special right now', 0], ['Wings for the table', 1]] as const) {
+    await a.locator('select[name=promoItemId]').selectOption({ label: meal });
+    await a.getByRole('button', { name: 'Save details' }).click();
+    await expect(a.getByText('Details saved')).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Get this special' })).toHaveCount(seen);
   }
 });

@@ -234,15 +234,16 @@ export async function saveShop(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
     const p = z.object({
-      name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), address: z.string().max(160), phone: z.string().max(30),
+      name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), promoTitle: z.string().max(40, 'Keep the special headline under 40 letters.'), promoText: z.string().max(160), promoItemId: z.string().max(40), address: z.string().max(160), phone: z.string().max(30),
       email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(['docket', 'wall']), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
     }).parse(Object.fromEntries([...f].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, String(v).trim()])));
     const heroImageId = await savePhoto(tenant.id, f.get('photo'));
-    const { prep, vatNumber, ...rest } = p;
+    const logoImageId = await savePhoto(tenant.id, f.get('logo')), promoImageId = await savePhoto(tenant.id, f.get('promoPhoto'));
+    const { prep, vatNumber, promoItemId, ...rest } = p;
     const delivery = on(f, 'delivery'), collection = on(f, 'collection');
     if (!delivery && !collection) throw new UserError('Keep delivery or collection on. To stop orders, pause them instead.');
     await withTenant(tenant.id, async (tx) => {
-      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, ...(heroImageId ? { heroImageId } : {}) } });
+      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(promoImageId ? { promoImageId } : {}) } });
       await audit(tx, tenant.id, staff.name, 'Changed restaurant details');
     });
     return 'Details saved';

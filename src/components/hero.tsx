@@ -6,11 +6,11 @@ export function Hero({ t }: { t: Tenant }) {
   if (t.theme === 'wall') {
     const o = t.heroTitle.toLowerCase().indexOf('o');
     const swap = img && o > 0 && t.heroTitle.length <= 8;
-    const size = `min(${(86 / Math.max(3.15, t.heroTitle.length * 0.85)).toFixed(1)}cqw, 330px)`;
+    const size = `min(${(88 / Math.max(3.15, t.heroTitle.length * 0.85)).toFixed(1)}cqw, 400px)`;
     return (
-      <section className="@container bg-hero pt-8 pb-10 text-onhero">
-        <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
-          <h1 className="flex items-end justify-center font-display leading-[1.12] text-accent" style={{ fontSize: size, textShadow: '.01em .01em 0 #0b1e52,.02em .02em 0 #0b1e52,.03em .03em 0 #0b1e52' }}>
+      <section className="rays @container relative overflow-hidden bg-hero text-onhero">
+        <div className="mx-auto max-w-[1440px] px-5 pt-8 pb-10 sm:px-8 lg:px-12">
+          <h1 className="flex items-end justify-center font-display leading-[1.12] text-accent" style={{ fontSize: size, textShadow: '.01em .01em 0 #0b1e52,.02em .02em 0 #0b1e52,.03em .03em 0 #0b1e52,.04em .04em 0 #0b1e52' }}>
             {swap ? (
               <>
                 <span className="sr-only">{t.heroTitle}</span>
@@ -20,21 +20,25 @@ export function Hero({ t }: { t: Tenant }) {
               </>
             ) : t.heroTitle}
           </h1>
-          <div className="flex flex-wrap items-center justify-between gap-6"><p className="max-w-md text-xl leading-snug font-semibold">{t.heroText}</p><a href="#menu" className="btn min-h-14 bg-accent px-9 text-lg text-onaccent hover:brightness-105">Order now</a></div>
+          <div className="flex flex-col items-center gap-6 text-center"><p className="max-w-[34ch] rounded-ui bg-foot px-5 py-3 text-xl leading-snug font-bold sm:text-2xl">{t.heroText}</p><div className="flex w-full max-w-md gap-3"><a href="#menu" className="btn min-h-15 flex-1 bg-accent px-6 text-xl text-onaccent hover:brightness-105">Order now</a><a href="#visit" className="btn min-h-15 flex-1 bg-white px-6 text-xl text-ink hover:brightness-95">Visit us</a></div></div>
         </div>
+        <div className="band" aria-hidden />
       </section>
     );
   }
   return (
-    <section className="relative isolate flex min-h-[600px] items-end overflow-hidden bg-hero text-onhero sm:items-center">
-      {img && <img src={img} srcSet={`${img}?w=960 960w, ${img} 2000w`} sizes="(max-width: 640px) 480px, 100vw" alt="" fetchPriority="high" className="absolute inset-x-0 top-0 -z-10 h-[370px] w-full object-cover object-[84%_50%] sm:h-full sm:object-[78%_50%]" />}
-      {/* Keeps the words readable over any photo a restaurant uploads. */}
-      {img && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_21_18)_40%,rgb(12_21_18/0.72)_52%,rgb(12_21_18/0)_70%)] sm:bg-[linear-gradient(to_right,rgb(12_21_18/0.92)_18%,rgb(12_21_18/0.62)_44%,rgb(12_21_18/0)_72%)]" />}
-      <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-5 px-5 pt-10 pb-8 sm:gap-6 sm:px-8 lg:px-12">
-        <h1 className="title sm:max-w-[10ch] text-[clamp(42px,6.2vw,88px)] leading-[0.96] tracking-[-0.035em] text-balance">{t.heroTitle}</h1>
-        <p className="max-w-[40ch] text-lg leading-relaxed sm:text-xl">{t.heroText}</p>
-        <div className="flex flex-wrap gap-3"><a href="#menu" className="btn min-h-14 flex-1 bg-white px-6 text-lg sm:flex-none sm:px-9 text-[#17211d] hover:brightness-95">Order now</a><a href="#visit" className="btn btn-line min-h-14 flex-1 px-6 text-lg sm:flex-none">Visit us</a></div>
+    <section className="relative isolate bg-hero text-onhero">
+      <div className="relative flex min-h-[680px] items-end overflow-hidden sm:items-center lg:min-h-[min(760px,calc(100dvh-170px))]">
+        {img && <img src={img} srcSet={`${img}?w=960 960w, ${img} 2000w`} sizes="(max-width: 640px) 480px, 100vw" alt="" fetchPriority="high" className="absolute inset-x-0 top-0 -z-10 h-[380px] w-full object-cover object-[72%_50%] sm:h-full sm:object-[72%_70%]" />}
+        {/* Keeps the words readable over any photo a restaurant uploads. */}
+        {img && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(10_31_24)_46%,rgb(10_31_24/0.5)_54%,rgb(10_31_24/0)_64%)] sm:bg-[linear-gradient(to_right,rgb(7_26_19/0.88)_12%,rgb(7_26_19/0.5)_38%,rgb(7_26_19/0)_58%)]" />}
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col px-5 pt-10 pb-7 max-sm:gap-4 sm:gap-7 sm:pb-9 sm:px-8 lg:px-12">
+          <h1 className="shout sm:max-w-[9ch] text-[clamp(68px,10.4vw,172px)] text-balance">{t.heroTitle}</h1>
+          <p className="max-w-[34ch] text-xl leading-snug font-semibold sm:text-2xl">{t.heroText}</p>
+          <div className="flex gap-3"><a href="#menu" className="btn min-h-15 flex-1 bg-accent px-6 text-xl text-onaccent hover:brightness-105 sm:flex-none sm:px-11">Order now</a><a href="#visit" className="btn btn-line min-h-15 flex-1 px-6 text-xl sm:flex-none sm:px-9">Visit us</a></div>
+        </div>
       </div>
+      <div className="band" aria-hidden />
     </section>
   );
 }

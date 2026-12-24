@@ -61,7 +61,7 @@ test('changes quantities, keeps the docket after a reload and says what is wrong
   await page.reload();
   await toCheckout(page);
   await page.getByRole('button', { name: 'One more Loaded fries' }).click();
-  await expect(page.getByText('R144').first()).toBeVisible();
+  await expect(page.getByText('R144').filter({ visible: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Collection' }).click();
   await details(page, 'x@example.com');
   await page.getByLabel('Cell number').fill('12');

@@ -22,10 +22,11 @@ const burger: Group[] = [
 ];
 const kota: Group[] = [heat('Mild', 'Hot', 'Eish'), ['Add more', 0, 5, [['Cheese', 800], ['Fried egg', 900], ['Extra russian', 1800], ['Extra atchar', 500], ['Polony', 700]]], drink];
 
-const shops: { slug: string; name: string; theme: string; hero: [string, string, string]; zones: [string, number, number][]; email: string; meals: Meal[] }[] = [
+const shops: { slug: string; name: string; theme: string; hero: [string, string, string]; logo: string; promo: [string, string, string, string]; zones: [string, number, number][]; email: string; meals: Meal[] }[] = [
   {
     slug: 'halfpast', name: 'Halfpast Grill', theme: 'docket', email: 'hello@halfpast.example',
-    hero: ['Smashed when you order', 'Tap a meal and it prints on your docket. The kitchen gets the same slip the second you pay.', 'hero-burger.jpg'],
+    hero: ['Smashed when you order', 'Smash burgers and flame-grilled wings, cooked the moment your order hits the kitchen.', 'hero-grill.jpg'],
+    logo: 'logo-halfpast.svg', promo: ['Wings for the table', 'Twenty-four flame-grilled wings in two flavours. Bring serviettes.', 'promo-wings.jpg', 'Wings for the table'],
     zones: [['Town centre', 2500, 15], ['Northside', 3500, 25], ['Harbour', 4500, 35]],
     meals: [
       { cat: 'Burgers', name: 'Double smash', desc: 'Two patties, cheddar, pickles and house sauce.', price: 11500, photo: 'burger.jpg', groups: burger, weight: 6 },
@@ -41,6 +42,7 @@ const shops: { slug: string; name: string; theme: string; hero: [string, string,
   {
     slug: 'bafokota', name: 'Bafo Kota', theme: 'wall', email: 'hello@bafokota.example',
     hero: ['Kota', 'Quarter loaf, slap chips, russian, egg, atchar. Built the way you say it.', 'kota-cut.webp'],
+    logo: 'logo-bafo.svg', promo: ['Grab it with both hands', 'The Full House: chips, russian, cheese, egg and atchar in a quarter loaf.', 'promo-kota.jpg', 'The Full House'],
     zones: [['Around the corner', 1500, 10], ['Across town', 3000, 25]],
     meals: [
       { cat: 'Kotas', name: 'The Starter', desc: 'Chips, polony and atchar.', price: 4500, photo: 'starter.jpg', groups: kota, weight: 4 },
@@ -61,7 +63,7 @@ const people = ['Sipho', 'Lerato', 'Ayesha', 'Thabo', 'Johan', 'Naledi', 'Priya'
 const password = await hashPassword('demo-kitchen-2026');
 const photos = async (tenantId: string, file: string) => {
   const src = readFileSync(new URL(`./photos/${file}`, import.meta.url));
-  const { data, info } = await sharp(src).resize({ width: file.startsWith('hero') ? 2000 : 900, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(src).resize({ width: file.startsWith('hero') ? 2000 : file.startsWith('logo') ? 192 : file.startsWith('promo') ? 1260 : 900, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
   return (await db.asset.create({ data: { tenantId, mime: 'image/webp', bytes: new Uint8Array(data), width: info.width, height: info.height } })).id;
 };
 
@@ -73,8 +75,8 @@ for (const shop of shops) {
   await db.domain.create({ data: { host: `${shop.slug}.localhost`, tenantId } });
   await db.tenantSecret.create({ data: { tenantId } });
   const files = new Map<string, string>();
-  for (const f of new Set([shop.hero[2], ...shop.meals.flatMap((m) => m.photo ?? [])])) files.set(f, await photos(tenantId, f));
-  await db.tenant.update({ where: { id: tenantId }, data: { heroImageId: files.get(shop.hero[2])! } });
+  for (const f of new Set([shop.hero[2], shop.logo, shop.promo[2], ...shop.meals.flatMap((m) => m.photo ?? [])])) files.set(f, await photos(tenantId, f));
+  await db.tenant.update({ where: { id: tenantId }, data: { heroImageId: files.get(shop.hero[2])!, logoImageId: files.get(shop.logo)!, promoTitle: shop.promo[0], promoText: shop.promo[1], promoImageId: files.get(shop.promo[2])! } });
   // Open around the clock so the demo works whenever you try it. Change it under Hours.
   await db.openingHours.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ tenantId, weekday, opens: 0, closes: 1440 })) });
   await db.deliveryZone.createMany({ data: shop.zones.map(([name, feeCents, minutes]) => ({ tenantId, name, feeCents, minutes })) });
@@ -99,6 +101,7 @@ for (const shop of shops) {
       include: { groups: { include: { options: true } } },
     });
     for (let i = 0; i < (m.weight ?? 1); i++) menu.push(item);
+    if (m.name === shop.promo[3]) await db.tenant.update({ where: { id: tenantId }, data: { promoItemId: item.id } });
   }
   const customers = [];
   for (const p of people) customers.push(await db.customer.create({ data: { tenantId, name: p, email: `${p.toLowerCase()}@example.com`, phone: '+27000000000' } }));

@@ -76,7 +76,7 @@ function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
 
 export function SideDocket(p: Props) {
   return (
-    <aside aria-label="Your order" className="sticky top-[73px] hidden max-h-[calc(100dvh-73px)] w-[372px] shrink-0 overflow-y-auto px-5 pt-8 pb-10 lg:block">
+    <aside aria-label="Your order" className="sticky top-[var(--head)] hidden max-h-[calc(100dvh-var(--head))] w-[372px] shrink-0 overflow-y-auto px-5 pt-8 pb-10 lg:block">
       <div className="rail -mx-2" />
       <Slip {...p} />
       <div className="torn" aria-hidden />

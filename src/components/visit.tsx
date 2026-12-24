@@ -19,13 +19,13 @@ function lines(week: Hours[]) {
 export function Visit({ t, week, zones }: { t: Tenant; week: Hours[]; zones: { id: string; name: string; feeCents: number; minutes: number }[] }) {
   const row = 'flex justify-between gap-6 border-t border-line py-3';
   return (
-    <section id="visit" aria-labelledby="visit-h" className="scroll-mt-[73px] bg-soft py-14 text-ink lg:py-20">
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
-        <h2 id="visit-h" className="title pb-8 text-3xl sm:text-4xl">Hours and directions</h2>
+    <section id="visit" aria-labelledby="visit-h" className="scroll-mt-[var(--head)] bg-soft py-14 text-ink lg:py-20">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+        <h2 id="visit-h" className="shout shout-lg pb-9">Hours and directions</h2>
         <div className="grid gap-10 md:grid-cols-3 md:gap-12">
-          <div><h3 className="pb-3 text-lg font-bold">Find us</h3><address className={`${row} flex-col !justify-start gap-3 not-italic`}><span className="text-lg">{t.address}</span><a className="font-semibold underline underline-offset-4" href={`tel:${t.phone.replace(/\s/g, '')}`}>{t.phone}</a><a className="font-semibold break-all underline underline-offset-4" href={`mailto:${t.email}`}>{t.email}</a></address></div>
-          <div><h3 className="pb-3 text-lg font-bold">Opening hours</h3><dl>{lines(week).map((l) => <div key={l.days} className={row}><dt>{l.days}</dt><dd className="tab-nums font-semibold">{l.text}</dd></div>)}</dl></div>
-          {t.deliveryEnabled && zones.length > 0 && <div><h3 className="pb-3 text-lg font-bold">We deliver to</h3><dl>{zones.map((z) => <div key={z.id} className={row}><dt>{z.name}<span className="block text-[15px] text-muted">about {t.prepMinutes + z.minutes} minutes</span></dt><dd className="tab-nums font-semibold">{rand(z.feeCents)}</dd></div>)}</dl></div>}
+          <div><h3 className="title pb-3 text-3xl">Find us</h3><address className={`${row} flex-col !justify-start gap-3 not-italic`}><span className="text-lg">{t.address}</span><a className="font-semibold underline underline-offset-4" href={`tel:${t.phone.replace(/\s/g, '')}`}>{t.phone}</a><a className="font-semibold break-all underline underline-offset-4" href={`mailto:${t.email}`}>{t.email}</a></address></div>
+          <div><h3 className="title pb-3 text-3xl">Opening hours</h3><dl>{lines(week).map((l) => <div key={l.days} className={row}><dt>{l.days}</dt><dd className="tab-nums font-semibold">{l.text}</dd></div>)}</dl></div>
+          {t.deliveryEnabled && zones.length > 0 && <div><h3 className="title pb-3 text-3xl">We deliver to</h3><dl>{zones.map((z) => <div key={z.id} className={row}><dt>{z.name}<span className="block text-[15px] text-muted">about {t.prepMinutes + z.minutes} minutes</span></dt><dd className="tab-nums font-semibold">{rand(z.feeCents)}</dd></div>)}</dl></div>}
         </div>
       </div>
     </section>

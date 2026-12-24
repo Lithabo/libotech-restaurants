@@ -17,6 +17,12 @@
   --color-foot: var(--foot);
   --color-onfoot: var(--onfoot);
   --color-photo: var(--photo);
+  --color-bar: var(--bar);
+  --color-onbar: var(--onbar);
+  --color-strip: var(--strip);
+  --color-pop: var(--pop);
+  --color-onpop: var(--onpop);
+  --color-hot: var(--hot);
   --color-rail: var(--rail);
   --color-railedge: var(--railedge);
   --color-alert: #b3261e;
@@ -27,27 +33,35 @@
 
 :root,
 [data-theme='docket'] {
-  --page: #ffffff; --onpage: #17211d; --soft: #f3f5f4; --surface: #ffffff; --ink: #17211d; --muted: #55615c; --line: #dde2e0;
-  --action: #0e4b3a; --onaction: #ffffff; --accent: #17211d; --onaccent: #ffffff; --hero: #0c1512; --onhero: #ffffff;
-  --foot: #0c1512; --onfoot: #ffffff; --photo: #e3e7ea; --rail: #17211d; --railedge: #17211d; --corner: 6px;
-  --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif;
+  --page: #ffffff; --onpage: #10231c; --soft: #f7f1e1; --surface: #ffffff; --ink: #10231c; --muted: #4f5d57; --line: #dfe0d6;
+  --action: #0e4b3a; --onaction: #ffffff; --accent: #f6b221; --onaccent: #10231c; --hero: #0a1f18; --onhero: #ffffff;
+  --bar: #0b3b2c; --onbar: #ffffff; --strip: #072a1f; --pop: #f6b221; --onpop: #10231c; --hot: #c43c1b;
+  --foot: #072a1f; --onfoot: #ffffff; --photo: #f5e7c4; --rail: #f6b221; --railedge: #f6b221; --corner: 8px;
+  --t1: #f6b221; --t2: #c43c1b; --t3: #0e4b3a; --t4: #a8d5b5;
+  --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 900; --title-stretch: 72%; --title-space: -0.012em; --shout-stretch: 62%; --shout-line: 0.88; --shout-k: 1; --word: 0.09em;
+  --pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMTYwIiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE2MCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iIzBlNGIzYSIvPjxwYXRoIGQ9Ik00IDE5YTE2IDE2IDAgMCAxIDMyIDB6IiBmaWxsPSIjZjZiMjIxIi8+PHBhdGggZD0iTTQgMjNoMzJhMTYgMTYgMCAwIDEtMzIgMHoiIGZpbGw9IiNlMjUwMmQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAgMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmNmIyMjEiLz48cGF0aCBkPSJNMCAwaDIwQTIwIDIwIDAgMCAxIDAgMjB6TTQwIDQwSDIwYTIwIDIwIDAgMCAxIDIwLTIweiIgZmlsbD0iIzBlNGIzYSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MCAwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2UyNTAyZCIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjE0IiBmaWxsPSIjZmZmM2Q2Ii8+PHBhdGggZD0iTTIwIDIwdjlNMjAgMjBsLTYgNSIgc3Ryb2tlPSIjMGU0YjNhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjAgMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmZmYzZDYiLz48cGF0aCBkPSJNMCA0MCAyMCAyMCA0MCA0MHpNMCAyMCAyMCAwbDIwIDIweiIgZmlsbD0iI2UyNTAyZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDQwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2UyNTAyZCIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjE0IiBmaWxsPSIjZmZmM2Q2Ii8+PHBhdGggZD0iTTIwIDIwdjlNMjAgMjBsLTYgNSIgc3Ryb2tlPSIjMGU0YjNhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MCA0MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmZmYzZDYiLz48cGF0aCBkPSJNMCA0MCAyMCAyMCA0MCA0MHpNMCAyMCAyMCAwbDIwIDIweiIgZmlsbD0iI2UyNTAyZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MCA0MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiMwZTRiM2EiLz48cGF0aCBkPSJNNCAxOWExNiAxNiAwIDAgMSAzMiAweiIgZmlsbD0iI2Y2YjIyMSIvPjxwYXRoIGQ9Ik00IDIzaDMyYTE2IDE2IDAgMCAxLTMyIDB6IiBmaWxsPSIjZTI1MDJkIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyMCA0MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmNmIyMjEiLz48cGF0aCBkPSJNMCAwaDIwQTIwIDIwIDAgMCAxIDAgMjB6TTQwIDQwSDIwYTIwIDIwIDAgMCAxIDIwLTIweiIgZmlsbD0iIzBlNGIzYSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDgwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2Y2YjIyMSIvPjxwYXRoIGQ9Ik0wIDBoMjBBMjAgMjAgMCAwIDEgMCAyMHpNNDAgNDBIMjBhMjAgMjAgMCAwIDEgMjAtMjB6IiBmaWxsPSIjMGU0YjNhIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwIDgwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iIzBlNGIzYSIvPjxwYXRoIGQ9Ik00IDE5YTE2IDE2IDAgMCAxIDMyIDB6IiBmaWxsPSIjZjZiMjIxIi8+PHBhdGggZD0iTTQgMjNoMzJhMTYgMTYgMCAwIDEtMzIgMHoiIGZpbGw9IiNlMjUwMmQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODAgODApIj48cGF0aCBkPSJNMCAwaDQxdjQxSDB6IiBmaWxsPSIjZmZmM2Q2Ii8+PHBhdGggZD0iTTAgNDAgMjAgMjAgNDAgNDB6TTAgMjAgMjAgMGwyMCAyMHoiIGZpbGw9IiNlMjUwMmQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIwIDgwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2UyNTAyZCIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjE0IiBmaWxsPSIjZmZmM2Q2Ii8+PHBhdGggZD0iTTIwIDIwdjlNMjAgMjBsLTYgNSIgc3Ryb2tlPSIjMGU0YjNhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEyMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmZmYzZDYiLz48cGF0aCBkPSJNMCA0MCAyMCAyMCA0MCA0MHpNMCAyMCAyMCAwbDIwIDIweiIgZmlsbD0iI2UyNTAyZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MCAxMjApIj48cGF0aCBkPSJNMCAwaDQxdjQxSDB6IiBmaWxsPSIjZTI1MDJkIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMTQiIGZpbGw9IiNmZmYzZDYiLz48cGF0aCBkPSJNMjAgMjB2OU0yMCAyMGwtNiA1IiBzdHJva2U9IiMwZTRiM2EiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgwIDEyMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmNmIyMjEiLz48cGF0aCBkPSJNMCAwaDIwQTIwIDIwIDAgMCAxIDAgMjB6TTQwIDQwSDIwYTIwIDIwIDAgMCAxIDIwLTIweiIgZmlsbD0iIzBlNGIzYSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjAgMTIwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iIzBlNGIzYSIvPjxwYXRoIGQ9Ik00IDE5YTE2IDE2IDAgMCAxIDMyIDB6IiBmaWxsPSIjZjZiMjIxIi8+PHBhdGggZD0iTTQgMjNoMzJhMTYgMTYgMCAwIDEtMzIgMHoiIGZpbGw9IiNlMjUwMmQiLz48L2c+PC9zdmc+");
 }
 [data-theme='wall'] {
-  --page: #ffffff; --onpage: #0b1e52; --soft: #eef2fc; --surface: #ffffff; --ink: #0b1e52; --muted: #46547f; --line: #d5ddf2;
+  --page: #ffffff; --onpage: #0b1e52; --soft: #eaf0ff; --surface: #ffffff; --ink: #0b1e52; --muted: #46547f; --line: #d5ddf2;
   --action: #c42a18; --onaction: #ffffff; --accent: #ffc91f; --onaccent: #0b1e52; --hero: #1d4dbd; --onhero: #ffffff;
+  --bar: #ffc91f; --onbar: #0b1e52; --strip: #0b1e52; --pop: #ffc91f; --onpop: #0b1e52; --hot: #c42a18;
   --foot: #0b1e52; --onfoot: #ffffff; --photo: #1e4dbd; --rail: #ffc91f; --railedge: #ffc91f; --corner: 4px;
-  --display: 'Bowlby One', sans-serif; --body: 'Hanken Grotesk Variable', sans-serif;
+  --t1: #ffc91f; --t2: #c42a18; --t3: #bcd2ff; --t4: #0b1e52;
+  --display: 'Bowlby One', sans-serif; --body: 'Hanken Grotesk Variable', sans-serif; --title-weight: 400; --title-stretch: 100%; --title-space: 0; --shout-stretch: 100%; --shout-line: 0.98; --shout-k: 0.7; --word: 0;
+  --pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMTYwIiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE2MCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iIzBiMWU1MiIvPjxwYXRoIGQ9Ik05IDdoMjJjNSAwIDYgMyA2IDZzLTIgNC00IDV2MTVIN1YxOGMtMi0xLTQtMi00LTVzMS02IDYtNnoiIGZpbGw9IiNmZmM5MWYiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAgMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNmZmM5MWYiLz48cGF0aCBkPSJNNyA4djI0TTE2IDZ2MjhNMjUgOXYyNE0zNCA2djI4IiBzdHJva2U9IiNjNDJhMTgiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MCAwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2M0MmExOCIvPjxwYXRoIGQ9Ik0yMCA1YzktMSAxNSA2IDE0IDE0IDIgOS02IDE2LTE0IDE1QzExIDM2IDQgMjkgNiAyMCA1IDExIDEyIDUgMjAgNXoiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSI3IiBmaWxsPSIjZmZjOTFmIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyMCAwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2JjZDJmZiIvPjxwYXRoIGQ9Ik0wIDE0IDEwIDVsMTAgOSAxMC05IDEwIDlNMCAyN2wxMC05IDEwIDkgMTAtOSAxMCA5TTAgNDBsMTAtOSAxMCA5IDEwLTkgMTAgOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWQ0ZGJkIiBzdHJva2Utd2lkdGg9IjUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNjNDJhMTgiLz48cGF0aCBkPSJNMjAgNWM5LTEgMTUgNiAxNCAxNCAyIDktNiAxNi0xNCAxNUMxMSAzNiA0IDI5IDYgMjAgNSAxMSAxMiA1IDIwIDV6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iNyIgZmlsbD0iI2ZmYzkxZiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MCA0MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNiY2QyZmYiLz48cGF0aCBkPSJNMCAxNCAxMCA1bDEwIDkgMTAtOSAxMCA5TTAgMjdsMTAtOSAxMCA5IDEwLTkgMTAgOU0wIDQwbDEwLTkgMTAgOSAxMC05IDEwIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGRiZCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgwIDQwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iIzBiMWU1MiIvPjxwYXRoIGQ9Ik05IDdoMjJjNSAwIDYgMyA2IDZzLTIgNC00IDV2MTVIN1YxOGMtMi0xLTQtMi00LTVzMS02IDYtNnoiIGZpbGw9IiNmZmM5MWYiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIwIDQwKSI+PHBhdGggZD0iTTAgMGg0MXY0MUgweiIgZmlsbD0iI2ZmYzkxZiIvPjxwYXRoIGQ9Ik03IDh2MjRNMTYgNnYyOE0yNSA5djI0TTM0IDZ2MjgiIHN0cm9rZT0iI2M0MmExOCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgODApIj48cGF0aCBkPSJNMCAwaDQxdjQxSDB6IiBmaWxsPSIjZmZjOTFmIi8+PHBhdGggZD0iTTcgOHYyNE0xNiA2djI4TTI1IDl2MjRNMzQgNnYyOCIgc3Ryb2tlPSIjYzQyYTE4IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAgODApIj48cGF0aCBkPSJNMCAwaDQxdjQxSDB6IiBmaWxsPSIjMGIxZTUyIi8+PHBhdGggZD0iTTkgN2gyMmM1IDAgNiAzIDYgNnMtMiA0LTQgNXYxNUg3VjE4Yy0yLTEtNC0yLTQtNXMxLTYgNi02eiIgZmlsbD0iI2ZmYzkxZiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MCA4MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNiY2QyZmYiLz48cGF0aCBkPSJNMCAxNCAxMCA1bDEwIDkgMTAtOSAxMCA5TTAgMjdsMTAtOSAxMCA5IDEwLTkgMTAgOU0wIDQwbDEwLTkgMTAgOSAxMC05IDEwIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGRiZCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyMCA4MCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNjNDJhMTgiLz48cGF0aCBkPSJNMjAgNWM5LTEgMTUgNiAxNCAxNCAyIDktNiAxNi0xNCAxNUMxMSAzNiA0IDI5IDYgMjAgNSAxMSAxMiA1IDIwIDV6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iNyIgZmlsbD0iI2ZmYzkxZiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEyMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNiY2QyZmYiLz48cGF0aCBkPSJNMCAxNCAxMCA1bDEwIDkgMTAtOSAxMCA5TTAgMjdsMTAtOSAxMCA5IDEwLTkgMTAgOU0wIDQwbDEwLTkgMTAgOSAxMC05IDEwIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGRiZCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwIDEyMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiNjNDJhMTgiLz48cGF0aCBkPSJNMjAgNWM5LTEgMTUgNiAxNCAxNCAyIDktNiAxNi0xNCAxNUMxMSAzNiA0IDI5IDYgMjAgNSAxMSAxMiA1IDIwIDV6IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iNyIgZmlsbD0iI2ZmYzkxZiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MCAxMjApIj48cGF0aCBkPSJNMCAwaDQxdjQxSDB6IiBmaWxsPSIjZmZjOTFmIi8+PHBhdGggZD0iTTcgOHYyNE0xNiA2djI4TTI1IDl2MjRNMzQgNnYyOCIgc3Ryb2tlPSIjYzQyYTE4IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIwIDEyMCkiPjxwYXRoIGQ9Ik0wIDBoNDF2NDFIMHoiIGZpbGw9IiMwYjFlNTIiLz48cGF0aCBkPSJNOSA3aDIyYzUgMCA2IDMgNiA2cy0yIDQtNCA1djE1SDdWMThjLTItMS00LTItNC01czEtNiA2LTZ6IiBmaWxsPSIjZmZjOTFmIi8+PC9nPjwvc3ZnPg==");
 }
 /* The staff dashboard keeps one calm look, whatever theme the storefront wears. */
 [data-theme='desk'] {
   --page: #edf0ef; --onpage: #17211d; --soft: #f3f5f4; --surface: #ffffff; --ink: #17211d; --muted: #4d5954; --line: #d3d9d7;
   --action: #0e4b3a; --onaction: #ffffff; --accent: #17211d; --onaccent: #ffffff; --photo: #e3e7ea;
   --rail: #98a4a8; --railedge: #6f7c81; --corner: 6px;
-  --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif;
+  --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 800; --title-stretch: 100%; --title-space: -0.025em;
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+  :root { --head: 72px; }
+  @media (min-width: 1024px) { :root { --head: 88px; } }
+  html { scroll-behavior: smooth;  -webkit-text-size-adjust: 100%; }
   body { background: var(--page); color: var(--onpage); font-family: var(--body); }
   button, [role='button'], label, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -58,11 +72,30 @@
 }
 
 @layer components {
-  .title { font-family: var(--display); font-weight: 800; line-height: 1.02; letter-spacing: -0.025em; }
-  [data-theme='wall'] .title { font-weight: 400; letter-spacing: 0; }
-  .btn { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border-radius: var(--corner); padding: 10px 20px; font-weight: 650; text-align: center; transition: filter 0.15s, background-color 0.15s; }
+  .title { font-family: var(--display); font-weight: var(--title-weight); font-stretch: var(--title-stretch); line-height: 1.02; letter-spacing: var(--title-space); word-spacing: var(--word, 0); }
+  /* Poster lettering for the front page. */
+  .shout { font-family: var(--display); font-weight: var(--title-weight); font-stretch: var(--shout-stretch); line-height: var(--shout-line); letter-spacing: -0.012em; word-spacing: var(--word); text-transform: uppercase; }
+  .shout-xl { font-size: calc(var(--shout-k) * clamp(62px, 8.2vw, 132px)); }
+  .shout-lg { font-size: calc(var(--shout-k) * clamp(58px, 6.8vw, 96px)); }
+  .shout-md { font-size: calc(var(--shout-k) * clamp(46px, 4.2vw, 62px)); }
+  [data-theme='wall'] .shout { text-transform: none; }
+  /* Each theme has its own pattern, drawn for it. */
+  .band { height: 40px; background: var(--pattern) 0 0 / 160px 160px repeat-x; }
+  .tiles { background: var(--pattern) 0 0 / 160px 160px; }
+  /* Meal photos on pale backgrounds take the warm tint of the theme. */
+  [data-theme='docket'] .dish { mix-blend-mode: multiply; filter: brightness(1.13); }
+  .rays { background: repeating-conic-gradient(from 4.5deg at 50% 42%, var(--hero) 0 9deg, #2458cf 9deg 18deg); }
+  .btn { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border-radius: var(--corner); padding: 10px 20px; font-weight: 750; text-align: center; transition: filter 0.15s, background-color 0.15s; }
   .btn-main { background: var(--action); color: var(--onaction); }
   .btn-main:hover { filter: brightness(1.12); }
+  .order-cta { background: var(--accent); color: var(--onaccent); }
+  [data-theme='wall'] .order-cta { background: var(--strip); color: #fff; }
+  .order-cta:hover { filter: brightness(1.08); }
+  .navlink { position: relative; }
+  .navlink::after { content: ''; position: absolute; inset: auto 12px 4px; height: 4px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.18s; }
+  .navlink:hover::after { transform: scaleX(1); }
+  .crave { color: var(--ink); }
+  .crave[data-tone='2'], [data-theme='docket'] .crave[data-tone='3'], [data-theme='wall'] .crave[data-tone='4'] { color: #fff; }
   .btn-line { border: 1.5px solid currentColor; background: transparent; }
   .btn-line:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
   .field { width: 100%; min-height: 48px; border: 1.5px solid #7c8883; border-radius: var(--corner); background: #fff; color: var(--ink); padding: 10px 12px; font-size: 16px; }
