@@ -12,8 +12,8 @@ export function Hero({ t }: { t: Tenant }) {
     const swap = img && o > 0 && t.heroTitle.length <= 8;
     const size = `min(${(88 / Math.max(3.15, t.heroTitle.length * 0.85)).toFixed(1)}cqw, max(170px, 44vh), 400px)`;
     return (
-      <section className="rays @container relative isolate overflow-hidden bg-hero text-onhero">
-        <div className="mx-auto max-w-[1440px] px-5 pt-8 pb-10 sm:px-8 lg:px-12">
+      <section className="hero-root rays @container relative isolate overflow-hidden bg-hero text-onhero">
+        <div className="mx-auto max-w-[1440px] px-5 pt-14 pb-10 sm:px-8 lg:px-12 lg:pt-24">
           <h1 className="flex items-end justify-center font-display leading-[1.12] text-accent" style={{ fontSize: size, textShadow: '.01em .01em 0 #0b1e52,.02em .02em 0 #0b1e52,.03em .03em 0 #0b1e52,.04em .04em 0 #0b1e52' }}>
             {swap ? (
               <>
@@ -31,7 +31,7 @@ export function Hero({ t }: { t: Tenant }) {
     );
   }
   return (
-    <section className="relative isolate bg-hero text-onhero">
+    <section className="hero-root relative isolate bg-hero text-onhero">
       <div className="relative flex min-h-[680px] items-end overflow-hidden sm:items-center lg:min-h-[min(760px,calc(100dvh-170px))]">
         {img && <div className="hero-photo absolute inset-x-0 top-0 -z-10 h-[380px] sm:h-full"><img src={img} srcSet={`${img}?w=960 960w, ${img} 2000w`} sizes="(max-width: 640px) 480px, 100vw" alt="" fetchPriority="high" className="hero-drift h-full w-full object-cover object-[72%_50%] sm:object-[72%_70%]" /></div>}
         {/* Keeps the words readable over any photo a restaurant uploads. */}

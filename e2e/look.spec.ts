@@ -82,3 +82,21 @@ test('the header, the special and the phone menu lead into an order', async ({ b
     await expect(page.getByRole('button', { name: 'Get this special' })).toHaveCount(seen);
   }
 });
+
+test('the menu panel opens by mouse and keyboard and leads to a section', async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1024, 'small screens use the full-screen menu');
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'Show the menu sections' });
+  const panel = page.locator('#menu-panel');
+  await expect(panel).toBeHidden();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Menu' }).hover();
+  await panel.getByRole('link', { name: /^Wings/ }).click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/#c-/);
+});

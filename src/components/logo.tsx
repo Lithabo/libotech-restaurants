@@ -13,3 +13,14 @@ export function Logo({ t, big }: { t: Tenant; big?: boolean }) {
     </span>
   );
 }
+
+/** The round sign that hangs from the middle of the header on wide screens. */
+export function Sign({ t }: { t: Tenant }) {
+  const words = t.name.split(' ');
+  return (
+    <span className="sign">
+      {t.logoImageId && <img src={`/media/${t.logoImageId}`} alt="" width="66" height="66" className="size-[66px]" />}
+      <span className="shout text-center text-[27px]">{words.length === 2 ? <>{words[0]}{' '}<br />{words[1]}</> : t.name}</span>
+    </span>
+  );
+}
