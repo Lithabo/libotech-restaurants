@@ -72,3 +72,12 @@ Both commands erase and refill `platform_test`.
 - In each restaurant's Settings, add its Paystack keys and set the webhook address shown there in Paystack.
 - WhatsApp needs four approved templates in English: `order_confirmed`, `order_on_the_road`, `order_ready` and `order_declined`. Each takes three values: name, order number, tracking link.
 - Turn on daily database backups and practise restoring one.
+
+## Motion
+
+One easing and three speeds, all in `src/app/globals.css` under "Motion": 180 ms for touch, 280 ms for pages and panels, 600 ms for scenery.
+
+- Pages change with React's `<ViewTransition>` in the two `template.tsx` files. Use `next/link` for links between pages, or the page reloads and the transition is lost.
+- Add `data-reveal` to anything that should arrive on scroll. `Reveal` in `src/components/motion.tsx` only hides what is below the screen, and only once it runs.
+- Parallax uses CSS scroll timelines. Browsers without them show the same page, standing still.
+- "Reduce motion" on the visitor's device turns all of it off. `e2e/motion.spec.ts` checks this.
