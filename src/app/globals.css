@@ -24,6 +24,8 @@
   --color-bar: var(--bar);
   --color-onbar: var(--onbar);
   --color-strip: var(--strip);
+  --color-mark: var(--mark);
+  --color-onmark: var(--onmark);
   --color-pop: var(--pop);
   --color-onpop: var(--onpop);
   --color-hot: var(--hot);
@@ -40,7 +42,7 @@
 [data-theme='docket'] {
   --page: #ffffff; --onpage: #10231c; --soft: #f7f1e1; --surface: #ffffff; --ink: #10231c; --muted: #4f5d57; --line: #dfe0d6;
   --action: #0e4b3a; --onaction: #ffffff; --accent: #f6b221; --onaccent: #10231c; --hero: #0a1f18; --onhero: #ffffff;
-  --bar: #0b3b2c; --onbar: #ffffff; --strip: #072a1f; --pop: #f6b221; --onpop: #10231c; --hot: #c43c1b;
+  --bar: #0b3b2c; --onbar: #ffffff; --strip: #072a1f; --mark: #072a1f; --onmark: #ffffff; --name: 42px; --nav: clamp(23px, 2.1vw, 31px); --pop: #f6b221; --onpop: #10231c; --hot: #c43c1b;
   --foot: #072a1f; --onfoot: #ffffff; --photo: #f5e7c4; --rail: #f6b221; --railedge: #f6b221; --corner: 8px;
   --t1: #f6b221; --t2: #c43c1b; --t3: #0e4b3a; --t4: #a8d5b5;
   --display: 'Archivo Variable', 'Slim Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 900; --title-stretch: 72%; --title-space: -0.012em; --shout-stretch: 62%; --shout-line: 0.88; --shout-k: 1; --word: 0.09em;
@@ -49,7 +51,7 @@
 [data-theme='wall'] {
   --page: #ffffff; --onpage: #0b1e52; --soft: #eaf0ff; --surface: #ffffff; --ink: #0b1e52; --muted: #46547f; --line: #d5ddf2;
   --action: #c42a18; --onaction: #ffffff; --accent: #ffc91f; --onaccent: #0b1e52; --hero: #1d4dbd; --onhero: #ffffff;
-  --bar: #ffc91f; --onbar: #0b1e52; --strip: #0b1e52; --pop: #ffc91f; --onpop: #0b1e52; --hot: #c42a18;
+  --bar: #ffc91f; --onbar: #0b1e52; --strip: #0b1e52; --mark: #ffffff; --onmark: #0b1e52; --name: 29px; --nav: clamp(15px, 1.5vw, 23px); --pop: #ffc91f; --onpop: #0b1e52; --hot: #c42a18;
   --foot: #0b1e52; --onfoot: #ffffff; --photo: #1e4dbd; --rail: #ffc91f; --railedge: #ffc91f; --corner: 4px;
   --t1: #ffc91f; --t2: #c42a18; --t3: #bcd2ff; --t4: #0b1e52;
   --display: 'Bowlby One', 'Wide Fallback', sans-serif; --body: 'Hanken Grotesk Variable', sans-serif; --title-weight: 400; --title-stretch: 100%; --title-space: 0; --shout-stretch: 100%; --shout-line: 0.98; --shout-k: 0.7; --word: 0;
@@ -64,8 +66,8 @@
 }
 
 @layer base {
-  :root { --head: 72px; }
-  @media (min-width: 1024px) { :root { --head: 88px; } }
+  :root { --head: 72px; --info: 0px; }
+  @media (min-width: 1024px) { :root { --head: 90px; --info: 46px; } }
   html { scroll-behavior: smooth;  -webkit-text-size-adjust: 100%; }
   body { background: var(--page); color: var(--onpage); font-family: var(--body); }
   button, [role='button'], label, summary { cursor: pointer; }
@@ -97,10 +99,14 @@
   .btn-main { background: var(--action); color: var(--onaction); }
   .btn-main:hover { filter: brightness(1.12); }
   .order-cta { background: var(--accent); color: var(--onaccent); }
-  [data-theme='wall'] .order-cta { background: var(--strip); color: #fff; }
+  [data-theme='wall'] .order-cta { background: var(--hot); color: #fff; }
+  /* Sits mid-height in the full bar, then holds to the top edge as the information row scrolls away. */
+  .bar-hold { position: sticky; top: 0; display: flex; height: var(--head); align-items: center; transform: none; margin-top: calc(var(--info) / 2); }
+  .info { background: color-mix(in srgb, var(--bar) 93%, var(--onbar)); }
+  [data-theme='wall'] .info { background: var(--strip); color: #fff; }
   .order-cta:hover { filter: brightness(1.08); }
   .navlink { position: relative; }
-  .navlink::after { content: ''; position: absolute; inset: auto 8px 4px; height: 4px; background: currentColor; opacity: 0.45; transform: scaleX(0); transform-origin: left; transition: transform 0.22s var(--ease-smooth); }
+  .navlink::after { content: ''; position: absolute; inset: auto 8px 0; height: 6px; background: currentColor; opacity: 0.45; transform: scaleX(0); transform-origin: left; transition: transform 0.22s var(--ease-smooth); }
   .navlink:hover:not([aria-current])::after { transform: scaleX(1); }
   .crave { color: var(--ink); }
   .crave[data-tone='2'], [data-theme='docket'] .crave[data-tone='3'], [data-theme='wall'] .crave[data-tone='4'] { color: #fff; }

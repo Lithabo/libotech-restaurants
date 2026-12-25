@@ -39,7 +39,7 @@ export function MenuList({ menu, favourites }: { menu: Menu; favourites: string[
             <ul className={`grid gap-x-6 gap-y-5 sm:gap-y-10 ${c.items.length === 1 ? '' : c.items.length % 3 && c.items.length < 5 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-3'}`}>
               {c.items.map((m) => (
                 <li key={m.id} data-reveal className={`zoom flex flex-row-reverse gap-4 border-b border-line pb-5 text-ink sm:border-0 sm:pb-0 ${c.items.length === 1 ? 'sm:flex-row sm:gap-8' : 'sm:flex-col'}`}>
-                  <div className={`relative w-28 shrink-0 self-start ${c.items.length === 1 ? 'sm:w-[calc(50%-12px)]' : 'sm:w-full'}`}>
+                  <div className={`relative w-28 max-[359px]:w-24 shrink-0 self-start ${c.items.length === 1 ? 'sm:w-[calc(50%-12px)]' : 'sm:w-full'}`}>
                     {m.imageId ? <span className="block overflow-hidden rounded-xl bg-photo"><img src={`/media/${m.imageId}`} srcSet={`/media/${m.imageId}?w=480 480w, /media/${m.imageId} 900w`} sizes="(max-width: 640px) 112px, (max-width: 1024px) 50vw, 440px" alt="" loading="lazy" className={`dish aspect-square w-full object-cover sm:aspect-4/3 ${m.available ? '' : 'opacity-60 grayscale'}`} /></span> : <div className="aspect-square w-full rounded-xl bg-soft sm:aspect-4/3" />}
                     {favourites.includes(m.id) && m.available && <span className="absolute top-2.5 left-2.5 hidden -rotate-2 rounded-ui bg-hot px-3 py-1 text-sm font-bold text-white sm:block">Most ordered</span>}
                   </div>

@@ -15,7 +15,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 test('customer pages are accessible and fit the screen in both themes', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} ${m.location().url}`));
   page.on('pageerror', (e) => errors.push(String(e)));
   for (const s of ['halfpast', 'bafokota']) {
     await page.goto(shop(s));
@@ -81,4 +81,16 @@ test('the header, the special and the phone menu lead into an order', async ({ b
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Get this special' })).toHaveCount(seen);
   }
+});
+
+test('the wide header keeps its logo, links and order block while the information row scrolls away', async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1024, 'wide screens only');
+  await page.goto('/');
+  const bar = page.getByRole('banner');
+  await expect(bar.locator('.info')).toBeInViewport();
+  await page.mouse.wheel(0, 900);
+  await expect(bar.locator('.info')).not.toBeInViewport();
+  await expect(bar.getByRole('link', { name: 'Halfpast Grill' })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('link', { name: 'Order now' })).toBeInViewport();
+  await expect(bar.getByRole('link', { name: 'Rewards' })).toBeInViewport({ ratio: 1 });
 });

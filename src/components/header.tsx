@@ -14,8 +14,21 @@ export function OrderButton() {
   const { count, subtotalCents, ready } = useCart();
   const has = ready && count > 0;
   return (
-    <Link href={has ? '/checkout' : '/#menu'} aria-label={has ? `Checkout, ${count} ${count === 1 ? 'meal' : 'meals'}, ${rand(subtotalCents)}` : undefined} className="btn tab-nums order-cta min-h-12 gap-2 px-3.5 sm:gap-2.5 text-lg lg:min-h-14 lg:px-6">
-      <Bag />{has ? <><span className="max-sm:hidden">{rand(subtotalCents)}</span><span key={count} className="bump grid min-w-7 place-items-center rounded-full bg-hot px-2 text-base leading-7 text-white">{count}</span></> : <span>Order<span className="max-sm:hidden"> now</span></span>}
+    <Link href={has ? '/checkout' : '/#menu'} aria-label={has ? `Checkout, ${count} ${count === 1 ? 'meal' : 'meals'}, ${rand(subtotalCents)}` : undefined} className="btn tab-nums order-cta h-full gap-2 rounded-none px-3.5 text-lg sm:gap-2.5 sm:px-6">
+      <span className={has ? '' : 'max-[359px]:hidden'}><Bag /></span>{has ? <><span className="max-sm:hidden">{rand(subtotalCents)}</span><span key={count} className="bump grid min-w-7 place-items-center rounded-full bg-onaccent px-2 text-base leading-7 text-accent">{count}</span></> : <span>Order<span className="max-sm:hidden"> now</span></span>}
+    </Link>
+  );
+}
+
+/** The same thing on wide screens: the whole right end of the header. */
+export function OrderBlock() {
+  const { count, subtotalCents, ready } = useCart();
+  const has = ready && count > 0;
+  return (
+    <Link href={has ? '/checkout' : '/#menu'} aria-label={has ? `Checkout, ${count} ${count === 1 ? 'meal' : 'meals'}, ${rand(subtotalCents)}` : undefined} className="order-cta text-center -outline-offset-8 transition-[filter] duration-200">
+      <span className="bar-hold justify-center">
+        {has ? <span className="flex flex-col items-center gap-2"><span className="shout text-[calc(var(--name)*0.78)]">Checkout</span><span className="tab-nums flex items-center gap-2 text-lg font-bold"><span key={count} className="bump grid min-w-7 place-items-center rounded-full bg-onaccent px-2 text-base leading-7 text-accent">{count}</span>{rand(subtotalCents)}</span></span> : <span className="shout text-[calc(var(--name)*0.9)]">Order{' '}<br />now</span>}
+      </span>
     </Link>
   );
 }
@@ -34,9 +47,9 @@ export function MainNav({ links }: { links: Links }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   return (
-    <nav aria-label="Main" className="relative mr-auto hidden items-center lg:flex xl:gap-3">
-      {links.map(([href, name]) => <Link key={href} href={href} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex min-h-12 items-center px-2 text-lg whitespace-nowrap xl:px-3 xl:text-2xl">{name}</Link>)}
-      <Ink on={here} className="bottom-1 h-1 bg-current" />
+    <nav aria-label="Main" className="relative -ml-2 flex h-[var(--head)] items-stretch xl:-ml-4 xl:gap-2">
+      {links.map(([href, name]) => <Link key={href} href={href} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex items-center px-2 text-[length:var(--nav)] whitespace-nowrap -outline-offset-4 xl:px-4">{name}</Link>)}
+      <Ink on={here} className="bottom-0 h-1.5 bg-current" />
     </nav>
   );
 }
