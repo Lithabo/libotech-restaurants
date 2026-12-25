@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { rand } from '@/lib/format';
-import type { Menu } from '@/lib/menu';
 import { useCart } from './cart';
 import { Ink } from './motion';
 
@@ -22,13 +21,11 @@ export function OrderButton() {
 }
 
 /** Desktop links, with a line that glides to the part of the page you are in. */
-export function MainNav({ links, menu, price }: { links: Links; menu: Menu; price?: number }) {
+export function MainNav({ links }: { links: Links }) {
   const path = usePathname();
   const [here, setHere] = useState('');
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setHere(''); setOpen(false);
+    setHere('');
     if (path !== '/') return;
     const spots = links.flatMap(([href]) => document.getElementById(href.slice(2)) ?? []);
     const seen = new IntersectionObserver((es) => es.forEach((e) => setHere((now) => (e.isIntersecting ? e.target.id : now === e.target.id ? '' : now))), { rootMargin: '-35% 0px -60% 0px' });
@@ -37,24 +34,8 @@ export function MainNav({ links, menu, price }: { links: Links; menu: Menu; pric
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   return (
-    <nav aria-label="Main" className="relative -ml-2 hidden items-center lg:flex xl:gap-2">
-      {links.map(([href, name], i) => {
-        const link = <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex min-h-12 items-center px-2 whitespace-nowrap text-[length:var(--nav-s)] xl:px-3 xl:text-[length:var(--nav)]">{name}{href === '/#special' && price ? <span aria-hidden className="sticker tab-nums max-xl:hidden">{rand(price)}</span> : null}</Link>;
-        if (i) return link;
-        // The menu link also opens a photo panel: on hover for a mouse, or with the arrow button by touch and keyboard.
-        return (
-          <div key={href} ref={box} className="contents" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }} onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus(); } }} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
-            {link}
-            <button type="button" aria-label="Show the menu sections" aria-expanded={open} aria-controls="menu-panel" onClick={() => setOpen(!open)} className="-ml-2 grid h-12 w-8 place-items-center xl:-ml-3"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}><path d="m3 6 5 5 5-5" /></svg></button>
-            <div id="menu-panel" className="panel" data-open={open} inert={!open}>
-              <ul>{menu.map((c, n) => {
-                const photo = c.items.find((m) => m.imageId)?.imageId;
-                return <li key={c.id} style={{ '--i': n } as React.CSSProperties}><Link href={`/#c-${c.id}`} onClick={() => setOpen(false)} className="zoom">{photo && <span className="block overflow-hidden rounded-lg bg-photo"><img src={`/media/${photo}`} srcSet={`/media/${photo}?w=480 480w, /media/${photo} 900w`} sizes="190px" alt="" loading="lazy" className="dish aspect-4/3 w-full object-cover" /></span>}<span className="title pt-2 text-xl">{c.name}</span><span className="text-sm text-muted">from {rand(Math.min(...c.items.map((m) => m.priceCents)))}</span></Link></li>;
-              })}</ul>
-            </div>
-          </div>
-        );
-      })}
+    <nav aria-label="Main" className="relative mr-auto hidden items-center lg:flex xl:gap-3">
+      {links.map(([href, name]) => <Link key={href} href={href} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex min-h-12 items-center px-2 text-lg whitespace-nowrap xl:px-3 xl:text-2xl">{name}</Link>)}
       <Ink on={here} className="bottom-1 h-1 bg-current" />
     </nav>
   );
