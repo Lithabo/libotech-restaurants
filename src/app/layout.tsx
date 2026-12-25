@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/motion';
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/hanken-grotesk/index.css';
 import '@fontsource/bowlby-one/latin-400.css';
@@ -19,7 +20,7 @@ export default async function Root({ children }: { children: React.ReactNode }) 
   const t = await findTenant();
   return (
     <html lang="en-ZA" data-theme={t?.theme ?? 'docket'} data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>{children}<Reveal /></body>
     </html>
   );
 }

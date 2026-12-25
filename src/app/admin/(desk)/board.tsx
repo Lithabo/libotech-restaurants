@@ -79,10 +79,10 @@ export function Board({ orders, canDecline }: { orders: BoardOrder[]; canDecline
           const list = active.filter((o) => o.status === s);
           return (
             <section key={s} aria-label={name}>
-              <div className="flex justify-between border-b-6 border-railedge bg-rail px-4 py-2.5 text-lg font-extrabold"><h2>{name}</h2><span>{list.length}</span></div>
+              <div className="flex justify-between border-b-6 border-railedge bg-rail px-4 py-2.5 text-lg font-extrabold"><h2>{name}</h2><span key={list.length} className="tick">{list.length}</span></div>
               <div className="flex flex-col gap-3.5 px-2.5">
                 {!list.length && <p className="px-2 py-5">{empty}</p>}
-                <AnimatePresence initial={false}>{list.map((o) => <motion.div key={o.id} layout initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 -20px -30px -20px)' }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}><Slip o={o} canDecline={canDecline} /></motion.div>)}</AnimatePresence>
+                <AnimatePresence initial={false}>{list.map((o) => <motion.div key={o.id} layout initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 -20px -30px -20px)' }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.32, ease: [0.22, 0.8, 0.2, 1] }}><Slip o={o} canDecline={canDecline} /></motion.div>)}</AnimatePresence>
               </div>
             </section>
           );

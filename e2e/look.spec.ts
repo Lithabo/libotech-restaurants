@@ -10,6 +10,9 @@ async function check(page: Page, name: string) {
   expect(wide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
 }
 
+// Colours are measured on the finished page, so movement is switched off here. motion.spec.ts covers the movement.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
 test('customer pages are accessible and fit the screen in both themes', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

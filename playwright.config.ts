@@ -7,7 +7,7 @@ export default defineConfig({
   use: { baseURL: `http://halfpast.localhost:${port}`, trace: 'retain-on-failure', launchOptions: { executablePath: process.env.CHROME_PATH } },
   projects: [
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
-    { name: 'tablet', use: { viewport: { width: 820, height: 1180 } }, testMatch: /order|look/ },
+    { name: 'tablet', use: { viewport: { width: 820, height: 1180 } }, testMatch: /order|look|motion/ },
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {

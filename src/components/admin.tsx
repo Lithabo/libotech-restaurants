@@ -1,4 +1,6 @@
 'use client';
+import { Ink } from './motion';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
@@ -6,11 +8,12 @@ import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
 export function AdminNav({ links }: { links: [string, string][] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Dashboard" className="order-last flex w-full gap-5 overflow-x-auto font-semibold xl:order-none xl:w-auto xl:gap-7">
+    <nav aria-label="Dashboard" className="relative order-last flex w-full gap-5 overflow-x-auto font-semibold xl:order-none xl:w-auto xl:gap-7">
       {links.map(([href, name]) => {
         const here = href === '/admin' ? path === href : path.startsWith(href);
-        return <a key={href} href={href} aria-current={here ? 'page' : undefined} className={`shrink-0 border-b-4 py-3 ${here ? 'border-action' : 'border-transparent hover:border-line'}`}>{name}</a>;
+        return <Link key={href} href={href} aria-current={here ? 'page' : undefined} className={`shrink-0 py-3.5 transition-colors duration-200 ${here ? '' : 'text-muted hover:text-ink'}`}>{name}</Link>;
       })}
+      <Ink on={path} className="bottom-0 h-1 bg-action" />
     </nav>
   );
 }
@@ -29,7 +32,7 @@ export function ActionForm({ action, button, reset, className = '', children }: 
   return (
     <form key={n} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); start(() => act(f)); }} className={`flex flex-col gap-4 ${className}`}>
       {children}
-      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{s.error ?? s.ok}</p></div>
+      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{(s.error ?? s.ok) && <span key={busy ? 'busy' : 'said'} className="note">{s.error ?? s.ok}</span>}</p></div>
     </form>
   );
 }
@@ -37,7 +40,7 @@ export function ActionForm({ action, button, reset, className = '', children }: 
 export function Toggle({ on, label, yes, no, action }: { on: boolean; label: string; yes: string; no: string; action: (next: boolean) => Promise<Result> }) {
   const [busy, start] = useTransition();
   const [error, setError] = useState('');
-  return <span className="inline-flex items-center gap-3">{error && <span role="alert" className="font-bold text-alert">{error}</span>}<button type="button" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={() => start(async () => { const r = await action(!on); setError(r.error ?? ''); })} className={`btn min-h-11 py-1 ${on ? 'btn-line' : 'bg-alert text-white'}`}>{on ? yes : no}</button></span>;
+  return <span className="inline-flex items-center gap-3">{error && <span role="alert" className="font-bold text-alert">{error}</span>}<button type="button" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={() => start(async () => { const r = await action(!on); setError(r.error ?? ''); })} className={`btn btn-line min-h-11 py-1 ${on ? '' : 'text-alert'}`}><span aria-hidden className={`switch ${on ? 'bg-action' : 'bg-alert'}`} data-on={on} />{on ? yes : no}</button></span>;
 }
 
 type G = { id?: string; name: string; min: number; max: number; options: { id?: string; name: string; price: string; available: boolean }[] };

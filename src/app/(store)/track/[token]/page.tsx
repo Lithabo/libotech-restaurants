@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClearCart } from './clear';
 import { Live } from '@/components/live';
@@ -46,7 +47,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
           <div><h1 className="title tight text-6xl">No. {orderNo(o.number)}</h1><p className="pt-2 text-lg">{o.type === 'DELIVERY' ? `Delivery to ${o.address}, ${o.zoneName}` : `Collect from ${t.address}`}</p></div>
           {o.paidAt && <p className="tight mt-1 shrink-0 -rotate-6 border-4 border-alert px-2.5 py-1 text-2xl font-black text-alert">{o.status === 'DECLINED' ? (o.payment?.status === 'REFUNDED' ? 'Refunded' : 'Refund due') : 'Paid'}</p>}
         </div>
-        <p role="status" className="text-2xl leading-tight font-extrabold [font-stretch:100%]">{headline[o.status]}</p>
+        <p role="status" className="text-2xl leading-tight font-extrabold [font-stretch:100%]"><span key={o.status} className="tick inline-block">{headline[o.status]}</span></p>
         {o.status === 'PENDING_PAYMENT' && <p className="text-lg">{o.payment?.status === 'MISMATCH' ? `Your payment needs a person to check it. Please call ${t.phone}.` : 'This page updates by itself once Paystack confirms. It usually takes a few seconds.'}</p>}
         {o.status === 'DECLINED' && <p className="text-lg">Your {rand(o.totalCents)} goes back to the way you paid. Banks can take a few days to show it.</p>}
         {o.scheduledFor && !over && <p className="text-lg font-bold">Scheduled for {dayAndTime(o.scheduledFor)}</p>}
@@ -54,7 +55,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
           <ol className="text-lg">
             {steps.map(([s, label], i) => (
               <li key={s} aria-current={i === at ? 'step' : undefined} className={`grid min-h-12 grid-cols-[32px_minmax(0,1fr)_auto] items-center border-t border-line ${i === at ? 'font-extrabold' : ''} ${i > at ? 'text-muted' : ''}`}>
-                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d={i < at || o.status === 'COMPLETED' ? 'M3 10l5 5L17 5' : i === at ? 'M4 10h12' : 'M10 10h.01'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" /></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path key={i < at ? 'done' : 'open'} className={i < at || o.status === 'COMPLETED' ? 'draw' : i === at ? 'breathe' : ''} pathLength="1" d={i < at || o.status === 'COMPLETED' ? 'M3 10l5 5L17 5' : i === at ? 'M4 10h12' : 'M10 10h.01'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" /></svg>
                 <span>{label}</span><span className="tab-nums">{i <= at ? (o.events.find((e) => e.status === s) ? clock(o.events.find((e) => e.status === s)!.at) : '') : ''}</span>
               </li>
             ))}
@@ -72,7 +73,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
       <div className="flex flex-wrap gap-3 pt-6">
         {o.paidAt && <a className="btn btn-line flex-1" href={`/receipt/${o.token}`}>Get PDF receipt</a>}
         <a className="btn btn-line flex-1" href={`tel:${t.phone.replace(/\s/g, '')}`}>Call the kitchen</a>
-        {(over || o.status === 'PENDING_PAYMENT') && <a className="btn btn-main w-full" href="/#menu">Back to the menu</a>}
+        {(over || o.status === 'PENDING_PAYMENT') && <Link className="btn btn-main w-full" href="/#menu">Back to the menu</Link>}
       </div>
     </div>
   );

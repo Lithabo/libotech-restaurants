@@ -17,6 +17,8 @@ type Cart = {
   setQty: (key: string, qty: number) => void;
   replace: (lines: Omit<Line, 'key'>[]) => void;
   clear: () => void;
+  /** The meal added a moment ago, so its button can say so. */
+  just: string;
 };
 const Ctx = createContext<Cart | null>(null);
 export const useCart = () => useContext(Ctx)!;
@@ -33,6 +35,8 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
   const [lines, setLines] = useState<Line[]>([]);
   const [mode, setMode] = useState<Mode>(modes[0] ?? 'COLLECTION');
   const [ready, setReady] = useState(false);
+  const [just, setJust] = useState('');
+  useEffect(() => { if (!just) return; const t = setTimeout(() => setJust(''), 1300); return () => clearTimeout(t); }, [just, lines]);
   const store = `docket:${shop}`;
 
   useEffect(() => {
@@ -65,13 +69,13 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
     });
   }, [lines, menu]);
 
-  const add = useCallback((l: Omit<Line, 'key'>) => setLines((x) => merge(x, l)), []);
+  const add = useCallback((l: Omit<Line, 'key'>) => { setLines((x) => merge(x, l)); setJust(l.itemId); }, []);
   const setQty = useCallback((key: string, qty: number) => setLines((x) => (qty < 1 ? x.filter((l) => l.key !== key) : x.map((l) => (l.key === key ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)))), []);
   const replace = useCallback((ls: Omit<Line, 'key'>[]) => setLines(ls.reduce<Line[]>(merge, [])), []);
   const clear = useCallback(() => setLines([]), []);
 
   return (
-    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear }}>
+    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear, just }}>
       {children}
     </Ctx.Provider>
   );

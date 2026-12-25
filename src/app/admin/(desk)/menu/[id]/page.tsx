@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MealForm } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
@@ -20,7 +21,7 @@ export default async function MealPage({ params, searchParams }: { params: Promi
   const i = d.item;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="title text-4xl">{i ? i.name : 'Add a meal'}</h1><a href="/admin/menu" className="inline-flex min-h-11 items-center font-bold underline">Back to the menu</a></div>
+      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="title text-4xl">{i ? i.name : 'Add a meal'}</h1><Link href="/admin/menu" className="inline-flex min-h-11 items-center font-bold underline">Back to the menu</Link></div>
       {(await searchParams).added && <p role="status" className="bg-surface p-4 font-bold">The meal is on your menu.</p>}
       <MealForm
         id={i?.id ?? null}

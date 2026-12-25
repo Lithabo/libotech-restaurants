@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Details, OrderAgain, SignIn } from './client';
 import { leave } from '../actions';
 import { currentCustomer } from '@/lib/auth';
@@ -25,13 +26,13 @@ export default async function Account() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="flex flex-col gap-4">
           <h2 className="title text-3xl">Past orders</h2>
-          {!d.orders.length && <p className="text-lg">Your orders show here after your first one. <a className="font-bold underline" href="/#menu">Open the menu</a></p>}
+          {!d.orders.length && <p className="text-lg">Your orders show here after your first one. <Link className="font-bold underline" href="/#menu">Open the menu</Link></p>}
           {d.orders.map((o) => (
             <article key={o.id} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-ink">
               <div className="flex justify-between gap-4"><h3 className="text-xl font-bold">No. {orderNo(o.number)}</h3><span className="tab-nums text-xl font-bold">{rand(o.totalCents)}</span></div>
               <p>{dayAndTime(o.paidAt!)}{o.status === 'DECLINED' ? ', declined and refunded' : ''}</p>
               <p className="text-muted">{o.items.map((i) => `${i.qty} ${i.name}`).join(', ')}</p>
-              <div className="flex flex-wrap gap-3"><OrderAgain lines={o.items.map((i) => ({ itemId: i.menuItemId, optionIds: i.optionIds, qty: i.qty, note: i.note }))} /><a className="btn btn-line" href={`/track/${o.token}`}>See details</a></div>
+              <div className="flex flex-wrap gap-3"><OrderAgain lines={o.items.map((i) => ({ itemId: i.menuItemId, optionIds: i.optionIds, qty: i.qty, note: i.note }))} /><Link className="btn btn-line" href={`/track/${o.token}`}>See details</Link></div>
             </article>
           ))}
         </section>

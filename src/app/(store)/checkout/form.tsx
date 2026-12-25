@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useCart } from '@/components/cart';
 import { DocketLines, ModePicker } from '@/components/docket';
@@ -63,7 +64,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
   const invalid = (k: string) => ({ 'aria-invalid': problem?.field === k || undefined });
 
   if (cart.ready && !cart.lines.length)
-    return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><a href="/#menu" className="btn btn-main self-start">Open the menu</a></div>;
+    return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><Link href="/#menu" className="btn btn-main self-start">Open the menu</Link></div>;
 
   return (
     <form onSubmit={submit}>
@@ -93,7 +94,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
           ) : <p>{delivery && !zone ? 'Choose your area to see delivery times.' : 'No times are open in the next three days.'}</p>)}
         </section>
         <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 text-ink sm:p-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && <a href="/account" className="font-bold underline">Sign in to use points</a>}</div>
+          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && <Link href="/account" className="font-bold underline">Sign in to use points</Link>}</div>
           <label className="label">Name<input required className="field" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} {...invalid('name')} /></label>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="label">Cell number<input required className="field" type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} {...invalid('phone')} /></label>

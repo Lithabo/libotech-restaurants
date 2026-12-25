@@ -1,3 +1,4 @@
+import Form from 'next/form';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { longDate, rand } from '@/lib/format';
@@ -15,7 +16,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
     WHERE c."name" ILIKE ${like} OR c."email" ILIKE ${like} OR c."phone" ILIKE ${like} GROUP BY c."id" ORDER BY cents DESC LIMIT 100`);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4"><h1 className="title text-4xl">Customers</h1><form className="flex items-end gap-2"><label className="label">Find a customer<input name="q" type="search" defaultValue={q} className="field" /></label><button className="btn btn-main">Find</button></form></div>
+      <div className="flex flex-wrap items-end justify-between gap-4"><h1 className="title text-4xl">Customers</h1><Form action="/admin/customers" className="flex items-end gap-2"><label className="label">Find a customer<input name="q" type="search" defaultValue={q} className="field" /></label><button className="btn btn-main">Find</button></Form></div>
       {rows.length ? (
         <div className="overflow-x-auto bg-surface" tabIndex={0} role="region" aria-label="Customer list">
           <table className="tab-nums w-full min-w-[760px] text-left"><thead><tr className="border-b-2 border-ink">{['Name', 'Contact', 'Last order'].map((h) => <th key={h} className="p-4">{h}</th>)}{['Orders', 'Points', 'Spent'].map((h) => <th key={h} className="p-4 text-right">{h}</th>)}</tr></thead>

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { AdminNav, PauseButton } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
@@ -12,8 +13,8 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
   links.push(['/admin/settings', 'Settings']);
   return (
     <div data-theme="desk" className="min-h-dvh bg-page font-body text-ink">
-      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 bg-surface px-4 pt-3 sm:px-8 xl:py-1">
-        <a href="/admin" className="title text-xl [font-stretch:120%]">{tenant.name}</a>
+      <header className="site-header sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line bg-surface px-4 pt-3 sm:px-8 xl:py-1">
+        <Link href="/admin" className="title text-xl [font-stretch:120%]">{tenant.name}</Link>
         <AdminNav links={links} />
         <div className="flex items-center gap-3"><PauseButton paused={tenant.paused} /><form action={logout}><button className="min-h-11 px-2 font-bold underline">Sign out</button></form></div>
       </header>

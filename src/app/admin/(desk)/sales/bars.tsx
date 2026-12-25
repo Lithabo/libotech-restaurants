@@ -22,7 +22,7 @@ export function Bars({ bars, title }: { bars: Bar[]; title: string }) {
           <div className="absolute inset-0 flex items-end gap-[2px]" onMouseLeave={() => setHi(peak)}>
             {bars.map((b, i) => (
               <button key={i} type="button" onMouseEnter={() => setHi(i)} onFocus={() => setHi(i)} onClick={() => setHi(i)} aria-label={`${b.label}: ${whole(b.cents)}, ${b.orders} orders`} className="flex h-full min-w-0 flex-1 items-end justify-center">
-                <span className={`block w-[74%] max-w-16 rounded-t-[4px] ${i === hi ? 'bg-action' : 'bg-[#5e9a83]'}`} style={{ height: `${(b.cents / top) * 100}%` }} />
+                <span className={`grow-y block w-[74%] max-w-16 rounded-t-[4px] transition-colors duration-150 ${i === hi ? 'bg-action' : 'bg-[#5e9a83]'}`} style={{ height: `${(b.cents / top) * 100}%`, '--i': i } as React.CSSProperties} />
               </button>
             ))}
           </div>

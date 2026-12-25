@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Toggle } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
@@ -12,7 +13,7 @@ export default async function MenuPage() {
   const cats = await withTenant(tenant.id, (tx) => tx.category.findMany({ orderBy: { sort: 'asc' }, include: { items: { where: { archived: false }, orderBy: { sort: 'asc' } } } }));
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="title text-4xl">Menu</h1>{boss && <a href="/admin/menu/new" className="btn btn-main">Add a meal</a>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="title text-4xl">Menu</h1>{boss && <Link href="/admin/menu/new" className="btn btn-main">Add a meal</Link>}</div>
       {!cats.some((c) => c.items.length) && <p className="text-lg">No meals yet. Add your first one to open the shop.</p>}
       {cats.filter((c) => c.items.length).map((c) => (
         <section key={c.id}>
@@ -24,7 +25,7 @@ export default async function MenuPage() {
                 <div className="min-w-0 flex-[1_1_220px]"><p className="text-lg font-extrabold">{i.name}</p><p className="truncate text-muted">{i.description}</p></div>
                 <span className="tab-nums text-lg font-extrabold">{rand(i.priceCents)}</span>
                 <Toggle on={i.available} label={`${i.name} in stock`} yes="In stock" no="Sold out" action={setAvailable.bind(null, i.id)} />
-                {boss && <a href={`/admin/menu/${i.id}`} aria-label={`Edit ${i.name}`} className="inline-flex min-h-11 items-center px-2 font-bold underline">Edit</a>}
+                {boss && <Link href={`/admin/menu/${i.id}`} aria-label={`Edit ${i.name}`} className="inline-flex min-h-11 items-center px-2 font-bold underline">Edit</Link>}
               </li>
             ))}
           </ul>
