@@ -33,7 +33,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <Link href="/" className="min-w-0"><Logo t={t} /></Link>
           <MainNav links={links} />
           <div className="flex shrink-0 items-center gap-1 lg:gap-4">
-            <Link href="/account" className="hidden min-h-12 items-center gap-2 px-2 text-lg font-bold underline-offset-8 hover:underline lg:inline-flex"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="6.500" r="3.700" /><path d="M2.800 18c.9-3.800 3.700-5.600 7.200-5.600s6.300 1.800 7.200 5.600" /></svg>{account}</Link>
+            <Link href="/account" className="hidden min-h-12 items-center gap-2 px-2 text-lg font-bold whitespace-nowrap underline-offset-8 hover:underline lg:inline-flex"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="6.500" r="3.700" /><path d="M2.800 18c.9-3.800 3.700-5.600 7.200-5.600s6.300 1.800 7.200 5.600" /></svg>{account}</Link>
             <OrderButton />
             <PhoneMenu links={[...links, ['/account', account]]} foot={now.short}><Logo t={t} /></PhoneMenu>
           </div>

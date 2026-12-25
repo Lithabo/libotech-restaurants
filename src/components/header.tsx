@@ -34,8 +34,8 @@ export function MainNav({ links }: { links: Links }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   return (
-    <nav aria-label="Main" className="relative mr-auto hidden items-center gap-1 lg:flex xl:gap-3">
-      {links.map(([href, name]) => <Link key={href} href={href} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex min-h-12 items-center px-3 text-2xl">{name}</Link>)}
+    <nav aria-label="Main" className="relative mr-auto hidden items-center lg:flex xl:gap-3">
+      {links.map(([href, name]) => <Link key={href} href={href} aria-current={here && href === `/#${here}` ? 'location' : undefined} className="navlink title inline-flex min-h-12 items-center px-2 text-lg whitespace-nowrap xl:px-3 xl:text-2xl">{name}</Link>)}
       <Ink on={here} className="bottom-1 h-1 bg-current" />
     </nav>
   );

@@ -100,7 +100,7 @@
   [data-theme='wall'] .order-cta { background: var(--strip); color: #fff; }
   .order-cta:hover { filter: brightness(1.08); }
   .navlink { position: relative; }
-  .navlink::after { content: ''; position: absolute; inset: auto 12px 4px; height: 4px; background: currentColor; opacity: 0.45; transform: scaleX(0); transform-origin: left; transition: transform 0.22s var(--ease-smooth); }
+  .navlink::after { content: ''; position: absolute; inset: auto 8px 4px; height: 4px; background: currentColor; opacity: 0.45; transform: scaleX(0); transform-origin: left; transition: transform 0.22s var(--ease-smooth); }
   .navlink:hover:not([aria-current])::after { transform: scaleX(1); }
   .crave { color: var(--ink); }
   .crave[data-tone='2'], [data-theme='docket'] .crave[data-tone='3'], [data-theme='wall'] .crave[data-tone='4'] { color: #fff; }
