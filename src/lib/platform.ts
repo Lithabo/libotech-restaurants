@@ -36,7 +36,7 @@ export const currentAdmin = cache(async () => {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
   const s = await db.platformSession.findUnique({ where: { id: sha256(t) }, include: { admin: true } });
-  return s && s.expiresAt > new Date() ? { session: s.id, name: s.admin.name } : null;
+  return s && s.expiresAt > new Date() ? { session: s.id, id: s.adminId, name: s.admin.name, passwordHash: s.admin.passwordHash } : null;
 });
 export async function requireAdmin() {
   return (await currentAdmin()) ?? redirect('/control/login');

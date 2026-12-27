@@ -42,6 +42,16 @@ export async function adminLogin(_: Result, f: FormData): Promise<Result> {
   await signInAdmin(a.id);
   redirect('/control');
 }
+export async function changeAdminPassword(_: Result, f: FormData): Promise<Result> {
+  const { session, id, passwordHash } = await requireAdmin();
+  return form(async () => {
+    if (!(await allow(`libotech-password:${id}`, 6, 900))) throw new UserError('Too many tries. Wait 15 minutes and try again.');
+    if (!(await checkPassword(String(f.get('now') ?? ''), passwordHash))) throw new UserError('That is not your password now.');
+    const next = z.string().min(12, 'Use at least 12 characters.').max(200).parse(String(f.get('next') ?? ''));
+    await db.$executeRaw`SELECT platform_set_password(${session}, ${await hashPassword(next)})`;
+    return 'Password changed. Anywhere else you were signed in is signed out.';
+  });
+}
 export async function adminLogout() { await signOutAdmin(); redirect('/control/login'); }
 
 export async function setKitchen(id: string, state: 'ACTIVE' | 'SUSPENDED' | null, plan: string | null): Promise<Result> {

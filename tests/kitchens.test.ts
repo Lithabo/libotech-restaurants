@@ -56,6 +56,12 @@ describe('joining', () => {
     await setState(k, 'ACTIVE');
     expect((await db.tenant.findUniqueOrThrow({ where: { id: k } })).trialEndsAt).toEqual(before);
   });
+  it('lets LiboTech staff change only their own password, from their own sign-in', async () => {
+    await expect(db.$executeRaw`SELECT platform_set_password('nobody', 'x')`).rejects.toThrow(/not signed in/);
+    await expect(db.platformAdmin.updateMany({ data: { passwordHash: 'x' } })).rejects.toThrow(/permission denied/);
+    await db.$executeRaw`SELECT platform_set_password(${admin}, 'new-hash')`;
+    expect((await db.platformAdmin.findUniqueOrThrow({ where: { id: 'a' } })).passwordHash).toBe('new-hash');
+  });
   it('refuses a taken or crooked web address', async () => {
     await expect(apply('bun')).rejects.toThrow();
     await expect(db.$queryRaw`SELECT kitchen_apply('good', 'bun.test', 'x', '', 'one', 'docket', '', '', 'e@e.co', 'x', 'h')`).rejects.toThrow(/bad address/);

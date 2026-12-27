@@ -91,7 +91,8 @@ Both commands erase and refill `platform_test`.
 - Set `DEMO_MODE` to empty. This turns off practice payments and on-screen codes, and makes sign-in cookies HTTPS-only.
 - Use new, strong passwords in both database addresses.
 - Host behind a proxy that sets `x-forwarded-for` itself, such as Vercel. Sign-in limits rely on it.
-- Call `/api/cron` every minute with the header `Authorization: Bearer <CRON_SECRET>`. It retries messages and releases unpaid checkouts.
+- `vercel.json` calls `/api/cron` once an hour, so the free database can sleep. Make it every minute (`* * * * *`) when Paystack and messages are connected and the database is on a paid plan.
+- `/api/cron` needs the header `Authorization: Bearer <CRON_SECRET>`, which Vercel sends by itself. It retries messages and releases unpaid checkouts.
 - In each restaurant's Settings, add its Paystack keys and set the webhook address shown there in Paystack.
 - WhatsApp needs four approved templates in English: `order_confirmed`, `order_on_the_road`, `order_ready` and `order_declined`. Each takes three values: name, order number, tracking link.
 - Turn on daily database backups and practise restoring one.
