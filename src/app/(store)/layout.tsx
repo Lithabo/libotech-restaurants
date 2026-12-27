@@ -64,7 +64,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <nav aria-label="Your account" className="flex flex-col items-start"><h2 className="title pb-2 text-2xl text-accent">You</h2><Link href="/account" className={foot}>{account}</Link><Link href="/checkout" className={foot}>Your docket</Link><Link href="/admin" className={foot} prefetch={false}>Staff</Link></nav>
             <div className="flex flex-col items-start"><h2 className="title pb-2 text-2xl text-accent">Find us</h2><p className="py-2 text-lg">{t.address}</p><a href={tel} className={foot}>{t.phone}</a><Link href="/#visit" className={foot}>Hours and directions</Link></div>
           </div>
-          <p className="border-t border-onfoot/25 pt-6">Website by LiboTech</p>
+          <p className="border-t border-onfoot/25 pt-6">© 2017 Lithabo Holdings. Developed by LiboTech.</p>
         </div>
       </footer>
     </CartProvider>
