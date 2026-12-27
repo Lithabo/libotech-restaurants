@@ -31,15 +31,17 @@ export async function sales(tx: Tx, range: Range, now = new Date()) {
     label: range === 'day' ? `${k}:00` : wd(k, { weekday: 'long', day: 'numeric', month: 'long' }),
     cents: Number(by.get(k)?.cents ?? 0), orders: Number(by.get(k)?.n ?? 0),
   }));
+  const split = await tx.order.groupBy({ by: ['channel'], where: now_, _sum: { totalCents: true }, _count: true });
   const meals = await tx.$queryRaw<{ name: string; n: bigint; cents: bigint }[]>`
     SELECT i."name", sum(i."qty") AS n, sum(i."lineCents")::bigint AS cents FROM "OrderItem" i JOIN "Order" o ON o."id" = i."orderId"
     WHERE o."paidAt" >= ${from} AND o."paidAt" <= ${now} AND o."status"::text NOT IN ('DECLINED','CANCELLED','PENDING_PAYMENT') GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT 6`;
   const [people] = await tx.$queryRaw<{ total: bigint; back: bigint }[]>`
-    SELECT count(*) AS total, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" p WHERE p."customerId" = o."customerId" AND p."paidAt" < o."paidAt")) AS back
+    SELECT count(o."customerId") AS total, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" p WHERE p."customerId" = o."customerId" AND p."paidAt" < o."paidAt")) AS back
     FROM "Order" o WHERE o."paidAt" >= ${from} AND o."paidAt" <= ${now} AND o."status"::text NOT IN ('DECLINED','CANCELLED','PENDING_PAYMENT')`;
   return {
     totalCents: cur._sum.totalCents ?? 0, prevCents: prev._sum.totalCents ?? 0, orders: cur._count, bars,
     meals: meals.map((m) => ({ name: m.name, n: Number(m.n), cents: Number(m.cents) })),
+    tillCents: split.find((s) => s.channel === 'TILL')?._sum.totalCents ?? 0,
     returning: Number(people!.total) ? Math.round((Number(people!.back) / Number(people!.total)) * 100) : 0,
   };
 }

@@ -54,6 +54,22 @@ const shops: { slug: string; name: string; theme: string; hero: [string, string,
   },
 ];
 
+// Ingredients: name, unit, in stock, warn at. Grams and millilitres are whole units.
+type Shelf = { stock: [string, 'each' | 'g' | 'ml', number, number][]; recipe: Record<string, [string, number][]> };
+const shelves: Record<string, Shelf> = {
+  grill: {
+    stock: [['Burger buns', 'each', 64, 40], ['Beef patties', 'each', 96, 50], ['Cheddar', 'g', 1800, 2000], ['Chicken wings', 'g', 14500, 6000], ['Chips', 'g', 21000, 8000], ['Cabbage', 'g', 5200, 2000], ['Ginger beer 330 ml', 'each', 9, 24], ['Cola 330 ml', 'each', 71, 24]],
+    recipe: { 'Double smash': [['Burger buns', 1], ['Beef patties', 2], ['Cheddar', 40]], 'Single smash': [['Burger buns', 1], ['Beef patties', 1], ['Cheddar', 20]], 'Peri-peri wings': [['Chicken wings', 450]], 'Wings for the table': [['Chicken wings', 1350]], 'Loaded fries': [['Chips', 350], ['Cheddar', 60]], Slaw: [['Cabbage', 180]], 'Ginger beer': [['Ginger beer 330 ml', 1]], Cola: [['Cola 330 ml', 1]] },
+  },
+  kota: {
+    stock: [['White loaves', 'each', 38, 15], ['Russians', 'each', 85, 30], ['Chips', 'g', 26000, 10000], ['Atchar', 'g', 2100, 2500], ['Eggs', 'each', 90, 30], ['Mutton curry', 'g', 7200, 3000]],
+    recipe: { 'The Starter': [['Chips', 200], ['Atchar', 40]], 'The Full House': [['Chips', 200], ['Russians', 1], ['Eggs', 1], ['Atchar', 40]], 'The Family Loaf': [['White loaves', 1], ['Chips', 700], ['Russians', 3], ['Atchar', 120]], 'Mutton bunny': [['Mutton curry', 300]], 'Russian and chips': [['Chips', 400], ['Russians', 2], ['Atchar', 40]] },
+  },
+};
+// A second branch with the same owner, to show several kitchens on one screen.
+shops.push({ ...shops[0]!, slug: 'halfpast-harbour', name: 'Halfpast Harbour', email: 'harbour@halfpast.example' });
+const groupId = 'demo-halfpast';
+
 // A fixed sequence, so every seed gives the same demo.
 let s = 7;
 const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -61,6 +77,7 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)]!;
 const people = ['Sipho', 'Lerato', 'Ayesha', 'Thabo', 'Johan', 'Naledi', 'Priya', 'Zanele', 'Craig', 'Nomsa', 'Kabelo', 'Fatima', 'Anele', 'Riaan', 'Busi', 'Yusuf'];
 
 const password = await hashPassword('demo-kitchen-2026');
+const pins = [await hashPassword('2580'), await hashPassword('1470')];
 const photos = async (tenantId: string, file: string) => {
   const src = readFileSync(new URL(`./photos/${file}`, import.meta.url));
   const { data, info } = await sharp(src).resize({ width: file.startsWith('hero') ? 2000 : file.startsWith('logo') ? 192 : file.startsWith('promo') ? 1260 : 900, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
@@ -69,7 +86,7 @@ const photos = async (tenantId: string, file: string) => {
 
 for (const shop of shops) {
   const t = await db.tenant.create({
-    data: { slug: shop.slug, name: shop.name, theme: shop.theme, heroTitle: shop.hero[0], heroText: shop.hero[1], address: '12 Example Street, Demo Town', phone: '000 000 0000', email: shop.email, minOrderCents: 4000 },
+    data: { slug: shop.slug, name: shop.name, theme: shop.theme, heroTitle: shop.hero[0], heroText: shop.hero[1], address: '12 Example Street, Demo Town', phone: '000 000 0000', email: shop.email, minOrderCents: 4000, kind: shop.theme === 'wall' ? 'Kota or street food' : 'Takeaway', ...(shop.slug.startsWith('halfpast') ? { groupId, plan: 'few' } : { trialEndsAt: new Date(Date.now() + 9 * 86_400_000) }) },
   });
   const tenantId = t.id;
   await db.domain.create({ data: { host: `${shop.slug}.localhost`, tenantId } });
@@ -80,8 +97,10 @@ for (const shop of shops) {
   // Open around the clock so the demo works whenever you try it. Change it under Hours.
   await db.openingHours.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ tenantId, weekday, opens: 0, closes: 1440 })) });
   await db.deliveryZone.createMany({ data: shop.zones.map(([name, feeCents, minutes]) => ({ tenantId, name, feeCents, minutes })) });
-  for (const [who, role] of [['owner', 'OWNER'], ['manager', 'MANAGER'], ['kitchen', 'KITCHEN']] as const)
-    await db.staffUser.create({ data: { tenantId, email: `${who}@${shop.slug}.example`, name: who[0]!.toUpperCase() + who.slice(1), role, passwordHash: password } });
+  for (const [who, role] of [['owner', 'OWNER'], ['manager', 'MANAGER'], ['kitchen', 'KITCHEN'], ['till', 'CASHIER'], ['driver', 'DRIVER']] as const)
+    await db.staffUser.create({ data: { tenantId, email: who === 'owner' && groupId && shop.slug.startsWith('halfpast') ? 'owner@halfpast.example' : `${who}@${shop.slug}.example`, name: who[0]!.toUpperCase() + who.slice(1), role, passwordHash: password } });
+  const cashiers = [];
+  for (const [name, pinHash] of [['Lindiwe', pins[0]], ['Sibusiso', pins[1]]] as const) cashiers.push(await db.staffUser.create({ data: { tenantId, name, role: 'CASHIER', pinHash } }));
   await db.voucher.createMany({
     data: [
       { tenantId, code: 'FIRST50', kind: 'AMOUNT', value: 5000, minSpendCents: 15000 },
@@ -103,6 +122,10 @@ for (const shop of shops) {
     for (let i = 0; i < (m.weight ?? 1); i++) menu.push(item);
     if (m.name === shop.promo[3]) await db.tenant.update({ where: { id: tenantId }, data: { promoItemId: item.id } });
   }
+  const shelf = shelves[shop.theme === 'wall' ? 'kota' : 'grill']!;
+  const stockId = new Map<string, string>();
+  for (const [name, unit, qty, lowAt] of shelf.stock) stockId.set(name, (await db.stockItem.create({ data: { tenantId, name, unit, qty, lowAt, moves: { create: { tenantId, delta: qty, reason: 'Counted', byName: 'Kitchen' } } } })).id);
+  for (const m of new Set(menu)) for (const [name, qty] of shelf.recipe[m.name] ?? []) await db.recipeLine.create({ data: { tenantId, menuItemId: m.id, stockItemId: stockId.get(name)!, qty } });
   const customers = [];
   for (const p of people) customers.push(await db.customer.create({ data: { tenantId, name: p, email: `${p.toLowerCase()}@example.com`, phone: '+27000000000' } }));
 
@@ -119,6 +142,7 @@ for (const shop of shops) {
       const at = instant(day.date, m);
       const c = pick(customers);
       const zone = rnd() < 0.6 ? pick(shop.zones) : null;
+      const till = !zone && rnd() < 0.7 ? (rnd() < 0.55 ? 'cash' : 'card') : null;
       const lines = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => {
         const item = pick(menu);
         const optionIds = item.groups.flatMap((g) => (g.min ? [g.options[Math.floor(rnd() * g.options.length)]!.id] : rnd() < 0.3 ? [g.options[0]!.id] : []));
@@ -129,16 +153,28 @@ for (const shop of shops) {
       const { pointsRedeemed: _none, ...totals } = orderTotals({ subtotalCents, voucher: null, points: 0, pointValueCents: 5, deliveryCents: zone?.[1] ?? 0, vatRateBp: 1500 });
       const o = await db.order.create({
         data: {
-          tenantId, number: number++, token: token(), customerId: c.id, status: 'COMPLETED', type: zone ? 'DELIVERY' : 'COLLECTION', name: c.name, phone: c.phone, email: c.email,
+          tenantId, number: number++, token: token(), ...(till ? { channel: 'TILL' as const, takenBy: pick(['Lindiwe', 'Sibusiso']), tableName: rnd() < 0.4 ? `Table ${1 + Math.floor(rnd() * 12)}` : '' } : { customerId: c.id }), status: 'COMPLETED', type: zone ? 'DELIVERY' : 'COLLECTION', name: c.name, phone: till ? '' : c.phone, email: till ? '' : c.email,
           address: zone ? '1 Example Road' : '', zoneName: zone?.[0] ?? '', subtotalCents, deliveryCents: zone?.[1] ?? 0, ...totals, createdAt: at, updatedAt: at, paidAt: at,
           items: { create: lines.map((l) => ({ tenantId, menuItemId: l.item.id, name: l.item.name, qty: l.qty, unitCents: l.unitCents, lineCents: l.lineCents, optionIds: l.optionIds, options: l.options })) },
-          payment: { create: { tenantId, reference: `seed-${token(9)}`, provider: 'demo', amountCents: totals.totalCents, status: 'PAID' } },
+          payment: { create: { tenantId, reference: `seed-${token(9)}`, provider: till ?? 'demo', amountCents: totals.totalCents, status: 'PAID' } },
         },
       });
-      await db.loyaltyEntry.create({ data: { tenantId, customerId: c.id, orderId: o.id, points: totals.pointsEarned, reason: 'Earned on an order', createdAt: at } });
+      if (!till) await db.loyaltyEntry.create({ data: { tenantId, customerId: c.id, orderId: o.id, points: totals.pointsEarned, reason: 'Earned on an order', createdAt: at } });
     }
+  }
+  for (const [i, off] of [0, -2000, 0, 1050].entries()) {
+    const closedAt = instant(local(new Date(now.getTime() - (i + 1) * 86_400_000)).date, 1300);
+    const expectedCents = 50000 + 100 * Math.round(900 + rnd() * 1800);
+    await db.shift.create({ data: { tenantId, staffId: cashiers[i % 2]!.id, floatCents: 50000, openedAt: new Date(closedAt.getTime() - 9 * 3_600_000), closedAt, expectedCents, countedCents: expectedCents + off, cardCents: 100 * Math.round(700 + rnd() * 1500) } });
   }
   await db.tenant.update({ where: { id: tenantId }, data: { nextOrder: number } });
   console.log(`${shop.name}: http://${shop.slug}.localhost:3000  (staff: owner@${shop.slug}.example, password demo-kitchen-2026), ${number - 1} past orders`);
 }
+// One kitchen waiting for LiboTech, and the LiboTech sign-in for the control page.
+const wait = await db.tenant.create({ data: { slug: 'mamazodwa', name: 'Mama Zodwa Kitchen', kind: 'Home kitchen', state: 'PENDING', theme: 'wall', heroTitle: 'Mama Zodwa Kitchen', heroText: 'Order online for delivery or collection.', address: 'Demo Section, Demo Town', phone: '000 000 0001', email: 'zodwa@mamazodwa.example' } });
+await db.domain.create({ data: { host: 'mamazodwa.localhost', tenantId: wait.id } });
+await db.tenantSecret.create({ data: { tenantId: wait.id } });
+await db.staffUser.create({ data: { tenantId: wait.id, email: 'zodwa@mamazodwa.example', name: 'Zodwa', role: 'OWNER', passwordHash: password } });
+await db.platformAdmin.create({ data: { email: 'control@libotech.example', name: 'LiboTech', passwordHash: password } });
+console.log('LiboTech: http://kitchens.localhost:3000  (control page: control@libotech.example, same password). Till PINs: Lindiwe 2580, Sibusiso 1470');
 await db.$disconnect();

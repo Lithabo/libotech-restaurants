@@ -1,0 +1,161 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { quickOrder, shop, staff } from './help';
+
+const home = shop('kitchens');
+const shot = (p: Page, name: string, fullPage = false) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${name}-${p.viewportSize()!.width}.png`, fullPage }) : Promise.resolve());
+const clean = async (p: Page) => { await p.waitForTimeout(700); expect((await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]); };
+const fits = async (p: Page) => expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, browser }, info) => {
+  const slug = `gogos-${info.project.name}`;
+  await page.goto(home);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Run your kitchen from one screen');
+  await fits(page); await clean(page); await shot(page, 'home', true);
+  await page.getByRole('link', { name: /Start your 14 free days/ }).click();
+  await page.getByLabel('Kitchen name').fill("Gogo's Kitchen");
+  await expect(page.getByLabel(/^Web address/)).toHaveValue('gogo-s-kitchen');
+  await page.getByLabel(/^Web address/).fill('halfpast');
+  await page.getByLabel('What kind of kitchen?').selectOption('Home kitchen');
+  await page.getByLabel('Street address or area').fill('Demo Town');
+  await page.getByLabel('Your name').fill('Gogo Test');
+  await page.getByLabel('Phone').fill('082 123 4567');
+  await page.getByLabel('Email').fill(`${slug}@example.com`);
+  await page.getByLabel(/Choose a password/).fill('three random words');
+  await fits(page); await clean(page); await shot(page, 'start', true);
+  await page.getByRole('button', { name: 'Send to LiboTech' }).click();
+  await expect(page.getByText('halfpast.localhost is taken')).toBeVisible();
+  await page.getByLabel(/^Web address/).fill(slug);
+  await page.getByRole('button', { name: 'Send to LiboTech' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('is on our list');
+
+  await page.getByRole('link', { name: /^Set up/ }).click();
+  await page.getByLabel('Email').fill(`${slug}@example.com`);
+  await page.getByLabel('Password').fill('three random words');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('LiboTech is checking your kitchen.')).toBeVisible();
+
+  const a = await (await browser.newContext({ viewport: page.viewportSize()! })).newPage();
+  await a.goto(`${home}/control`);
+  await a.getByLabel('Email').fill('control@libotech.example');
+  await a.getByLabel('Password').fill('demo-kitchen-2026');
+  await a.getByRole('button', { name: 'Sign in' }).click();
+  await expect(a.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
+  await fits(a); await clean(a); await shot(a, 'control', true);
+  await a.getByLabel('Find a kitchen or owner').fill(slug);
+  await a.getByRole('button', { name: "Approve Gogo's Kitchen" }).click();
+  await expect(a.getByText('Free trial, 14 days left')).toBeVisible();
+  await a.getByRole('button', { name: "Switch off Gogo's Kitchen" }).click();
+  await a.getByRole('button', { name: 'Yes, switch off' }).click();
+  await expect(a.getByText('Switched off', { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('LiboTech has switched this kitchen off')).toBeVisible();
+});
+
+test('hides the platform pages from kitchens, and kitchens from the platform', async ({ page }) => {
+  for (const url of [`${shop('halfpast')}/libotech/control`, `${home}/admin`, `${home}/libotech`]) expect((await page.goto(url))!.status()).toBe(404);
+});
+
+async function pin(p: Page, who: string, digits: string) {
+  await p.getByRole('button', { name: new RegExp(`^${who}`) }).click();
+  for (const d of digits) await p.getByRole('button', { name: d, exact: true }).click();
+}
+
+test('a cashier sells, the kitchen cooks, the stock drops and the till is cashed up', async ({ browser }, info) => {
+  const phone = info.project.name === 'phone';
+  const till = await staff(browser, 'halfpast', 'till');
+  await till.setViewportSize(info.project.use.viewport!);
+  await expect(till.getByRole('link', { name: 'Sales' })).toHaveCount(0);
+  await till.goto(`${shop('halfpast')}/admin/till`);
+  await expect(till.getByRole('heading', { name: 'Who is at the till?' })).toBeVisible();
+  const [who, code] = phone ? ['Lindiwe', '2580'] : ['Sibusiso', '1470'];
+  await pin(till, who, '1111');
+  await expect(till.getByText('That PIN is not right.')).toBeVisible();
+  await clean(till); await shot(till, 'pin');
+  for (const d of code) await till.getByRole('button', { name: d, exact: true }).click();
+  await till.getByLabel('Cash in the drawer, in rand').fill('500');
+  await till.getByRole('button', { name: 'Open the till' }).click();
+  await expect(till.getByText(`${who} is on the till`)).toBeVisible();
+  await till.getByRole('button', { name: /^Double smash/ }).click();
+  const sheet = till.getByRole('dialog', { name: 'Double smash' });
+  await sheet.getByLabel('Bacon').check();
+  await sheet.getByRole('button', { name: 'Add for R137' }).click();
+  await expect(sheet).toBeHidden();
+  await till.getByRole('button', { name: 'Drinks', exact: true }).click();
+  await till.getByRole('button', { name: /^Cola/ }).click();
+  await till.getByRole('button', { name: 'Eat in' }).click();
+  await till.getByLabel('Table').selectOption('Table 4');
+  await fits(till); await clean(till); await shot(till, 'till', phone);
+  await till.getByRole('button', { name: 'Cash', exact: true }).click();
+  await till.getByRole('button', { name: 'R200' }).click();
+  await expect(till.getByText('Give R41 change')).toBeVisible();
+  const number = (await till.getByText(/^No\. \d{4}$/).textContent())!.replace('No. ', '');
+
+  const cook = await staff(browser, 'halfpast', 'kitchen');
+  const slip = cook.getByRole('article').filter({ hasText: number });
+  await expect(slip).toContainText('Table 4');
+  await shot(cook, 'board');
+  await slip.getByRole('button', { name: `Accept order, ${number}` }).click();
+  await cook.goto(`${shop('halfpast')}/admin/stock`);
+  await expect(cook.getByText(/things are running low/)).toBeVisible();
+  await cook.getByRole('button', { name: 'Update Cola 330 ml' }).click();
+  await cook.getByLabel('What happened?').selectOption('I counted what is here');
+  await cook.getByLabel(/^Counted/).fill('50');
+  await cook.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(cook.getByText('Cola 330 ml: 50 in stock')).toBeVisible();
+
+  await till.getByRole('button', { name: 'Cash up' }).click();
+  await till.getByLabel('Cash counted, in rand').fill('649');
+  await till.getByRole('button', { name: 'Close the till' }).click();
+  await expect(till.getByRole('heading', { name: 'The drawer is R10 short' })).toBeVisible();
+  await clean(till); await shot(till, 'cashup');
+  await till.getByRole('link', { name: 'Finish' }).click();
+  await expect(till.getByRole('heading', { name: 'Who is at the till?' })).toBeVisible();
+});
+
+test('drivers see only deliveries that are ready', async ({ browser, page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Runs once');
+  await quickOrder(page, 'driver@example.com');
+  const d = await (await browser.newContext()).newPage();
+  await d.goto(`${shop('halfpast')}/admin`);
+  await d.getByLabel('Email').fill('driver@halfpast.example');
+  await d.getByLabel('Password').fill('demo-kitchen-2026');
+  await d.getByRole('button', { name: 'Sign in' }).click();
+  await expect(d.getByRole('heading', { name: '0 orders to deliver' })).toBeVisible();
+  for (const p of ['till', 'stock', 'sales', 'people', 'kitchens', 'menu']) { await d.goto(`${shop('halfpast')}/admin/${p}`); await expect(d).toHaveURL(/\/admin$/); }
+});
+
+test('the owner adds people, links stock, and steps between kitchens', async ({ browser }, info) => {
+  const o = await staff(browser);
+  await o.setViewportSize(info.project.use.viewport!);
+  const go = (p: string) => o.goto(`${shop('halfpast')}/admin/${p}`);
+  await go('people'); await fits(o); await clean(o); await shot(o, 'people', true);
+  const who = `Themba ${info.project.name}`;
+  await o.getByLabel('Name', { exact: true }).fill(who);
+  await o.getByLabel('Till PIN, 4 digits').fill('1234');
+  await o.getByRole('button', { name: 'Add them' }).click();
+  await expect(o.getByText('harder to guess')).toBeVisible();
+  await o.getByLabel('Till PIN, 4 digits').fill('8362');
+  await o.getByRole('button', { name: 'Add them' }).click();
+  await expect(o.getByText(`${who} can use the till with their PIN.`)).toBeVisible();
+
+  await go('stock'); await fits(o); await clean(o); await shot(o, 'stock', true);
+  await o.getByLabel('Name', { exact: true }).fill(`Bacon ${info.project.name}`);
+  await o.getByLabel('Counted in').selectOption('Kilograms');
+  await o.getByLabel(/^In stock now/).fill('2,5');
+  await o.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(o.getByText('2.5 kg')).toBeVisible();
+
+  await go('sales'); await expect(o.getByRole('heading', { name: 'Cash-ups' })).toBeVisible(); await shot(o, 'sales', true);
+  await go('kitchens'); await fits(o); await clean(o); await shot(o, 'kitchens', true);
+  const name = `Halfpast ${info.project.name}`;
+  await o.getByLabel('Kitchen name').fill(name);
+  await o.getByRole('button', { name: 'Add kitchen' }).click();
+  await expect(o.getByText(`${name} is added.`)).toBeVisible();
+  await o.getByRole('button', { name: `Copy this menu to ${name}` }).click();
+  await expect(o.getByText(`meals copied to ${name}`)).toBeVisible();
+  await o.getByRole('button', { name: `Open ${name}` }).click();
+  await expect(o).toHaveURL(new RegExp(`halfpast-${info.project.name}.localhost`));
+  await o.goto(o.url().replace(/\/admin.*/, '/admin/menu'));
+  await expect(o.getByText('Double smash')).toBeVisible();
+});

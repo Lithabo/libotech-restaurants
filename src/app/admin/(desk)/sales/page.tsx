@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Bars } from './bars';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
-import { rand } from '@/lib/format';
+import { dayAndTime, rand } from '@/lib/format';
 import { sales, type Range } from '@/lib/sales';
 
 export const metadata = { title: 'Sales' };
@@ -15,6 +15,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const wanted = (await searchParams).range;
   const [range, , name, against] = ranges.find(([k]) => k === wanted) ?? ranges[1]!;
   const d = await withTenant(tenant.id, (tx) => sales(tx, range));
+  const shifts = await withTenant(tenant.id, (tx) => tx.shift.findMany({ where: { closedAt: { not: null } }, orderBy: { closedAt: 'desc' }, take: 10, include: { staff: { select: { name: true } } } }));
   const change = d.prevCents ? Math.round(((d.totalCents - d.prevCents) / d.prevCents) * 100) : null;
   const best = d.meals[0]?.n ?? 1;
   return (
@@ -25,7 +26,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
         <nav aria-label="Period" className="relative isolate flex border-2 border-ink bg-surface">{ranges.map(([k, label]) => <Link key={k} href={`?range=${k}`} scroll={false} aria-current={k === range ? 'page' : undefined} className={`inline-flex min-h-11 items-center px-5 font-bold transition-colors duration-200 ${k === range ? 'text-surface' : ''}`}>{label}</Link>)}<Ink on={range} className="inset-y-0 -z-10 bg-ink" /></nav>
       </div>
       <dl className="flex flex-wrap gap-x-14 gap-y-4 text-lg">
-        {([[<Count key="n" value={d.orders} />, 'orders'], [d.orders ? rand(Math.round(d.totalCents / d.orders)) : 'R0', 'average order'], [`${d.returning}%`, 'from returning customers']] as [React.ReactNode, string][]).map(([v, k]) => <div key={k} className="flex flex-row-reverse items-baseline justify-end gap-2"><dt>{k}</dt><dd className="tab-nums text-3xl font-extrabold">{v}</dd></div>)}
+        {([[<Count key="n" value={d.orders} />, 'orders'], [d.orders ? rand(Math.round(d.totalCents / d.orders)) : 'R0', 'average order'], [d.totalCents ? `${Math.round((d.tillCents / d.totalCents) * 100)}%` : '0%', 'sold at the counter'], [`${d.returning}%`, 'from returning customers']] as [React.ReactNode, string][]).map(([v, k]) => <div key={k} className="flex flex-row-reverse items-baseline justify-end gap-2"><dt>{k}</dt><dd className="tab-nums text-3xl font-extrabold">{v}</dd></div>)}
       </dl>
       <Bars key={range} bars={d.bars} title={range === 'day' ? 'Sales by hour' : 'Sales by day'} />
       <section className="bg-surface p-6">
@@ -37,6 +38,10 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
             <span className="tab-nums text-right">{m.n} sold</span><span className="tab-nums hidden text-right font-bold sm:block">{whole(m.cents)}</span>
           </li>
         ))}</ul>
+      </section>
+      <section className="bg-surface p-6">
+        <h2 className="pb-3 text-2xl font-extrabold">Cash-ups</h2>
+        {!shifts.length ? <p>When someone closes the till, their count shows here.</p> : <ul className="tab-nums">{shifts.map((s) => { const off = s.countedCents! - s.expectedCents!; return <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-3"><span><strong>{s.staff.name}</strong>, {dayAndTime(s.closedAt!)}</span><span>{rand(s.countedCents!)} counted, {rand(s.cardCents ?? 0)} on card. <strong className={off < 0 ? 'text-alert' : ''}>{off ? `${rand(Math.abs(off))} ${off < 0 ? 'short' : 'over'}` : 'Balanced'}</strong></span></li>; })}</ul>}
       </section>
     </div>
   );

@@ -5,9 +5,15 @@ import { rand } from '@/lib/format';
 import { MAX_QTY, priceLine } from '@/lib/pricing';
 import { useCart } from './cart';
 
-export function ItemSheet({ item, onClose }: { item: MenuMeal; onClose: () => void }) {
+type Picked = { itemId: string; optionIds: string[]; qty: number; note: string };
+
+/** The customer's version adds to their docket. The till passes its own onAdd. */
+export function ItemSheet(p: { item: MenuMeal; onClose: () => void }) {
+  return <MealSheet {...p} onAdd={useCart().add} />;
+}
+
+export function MealSheet({ item, onClose, onAdd, plain }: { item: MenuMeal; onClose: () => void; onAdd: (l: Picked) => void; plain?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { add } = useCart();
   const [picked, setPicked] = useState<string[]>(() => item.groups.filter((g) => g.min === 1 && g.max === 1).flatMap((g) => g.options.find((o) => o.available)?.id ?? []));
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
@@ -25,9 +31,9 @@ export function ItemSheet({ item, onClose }: { item: MenuMeal; onClose: () => vo
 
   return (
     <dialog ref={ref} onClose={() => setTimeout(onClose, 260)} onClick={(e) => e.target === ref.current && ref.current?.close()} aria-labelledby="meal-name" className="sheet m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto bg-surface text-ink backdrop:bg-black/60 sm:m-auto sm:max-w-xl sm:rounded-xl">
-      <form method="dialog" onSubmit={(e) => { e.preventDefault(); if (total === null) return; add({ itemId: item.id, optionIds: picked, qty, note }); ref.current?.close(); }}>
+      <form method="dialog" onSubmit={(e) => { e.preventDefault(); if (total === null) return; onAdd({ itemId: item.id, optionIds: picked, qty, note }); ref.current?.close(); }}>
         <div className="relative">
-          {item.imageId ? <img src={`/media/${item.imageId}`} alt="" className="h-56 w-full bg-photo object-cover sm:h-80" /> : <div className="h-16" />}
+          {item.imageId && !plain ? <img src={`/media/${item.imageId}`} alt="" className="h-56 w-full bg-photo object-cover sm:h-80" /> : <div className="h-16" />}
           <button type="button" aria-label="Close" onClick={() => ref.current?.close()} className="press absolute top-3 right-3 grid size-12 place-items-center rounded-full bg-surface text-ink shadow-md"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" strokeWidth="2.2" /></svg></button>
         </div>
         <div className="flex flex-col gap-6 p-6">

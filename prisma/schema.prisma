@@ -13,6 +13,19 @@ enum StaffRole {
   OWNER
   MANAGER
   KITCHEN
+  CASHIER
+  DRIVER
+}
+
+enum KitchenState {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrderChannel {
+  ONLINE
+  TILL
 }
 
 enum OrderStatus {
@@ -53,31 +66,39 @@ enum SendStatus {
 }
 
 model Tenant {
-  id                String   @id @default(cuid())
-  slug              String   @unique
+  id                String       @id @default(cuid())
+  slug              String       @unique
   name              String
-  theme             String   @default("docket")
+  theme             String       @default("docket")
   heroTitle         String
   heroText          String
   heroImageId       String?
   logoImageId       String?
-  promoTitle        String   @default("")
-  promoText         String   @default("")
+  promoTitle        String       @default("")
+  promoText         String       @default("")
   promoImageId      String?
   promoItemId       String?
   address           String
   phone             String
   email             String
   vatNumber         String?
-  vatRateBp         Int      @default(1500)
-  paused            Boolean  @default(false)
-  deliveryEnabled   Boolean  @default(true)
-  collectionEnabled Boolean  @default(true)
-  prepMinutes       Int      @default(20)
-  minOrderCents     Int      @default(0)
-  pointValueCents   Int      @default(5)
-  nextOrder         Int      @default(1)
-  createdAt         DateTime @default(now())
+  vatRateBp         Int          @default(1500)
+  paused            Boolean      @default(false)
+  deliveryEnabled   Boolean      @default(true)
+  collectionEnabled Boolean      @default(true)
+  prepMinutes       Int          @default(20)
+  minOrderCents     Int          @default(0)
+  pointValueCents   Int          @default(5)
+  nextOrder         Int          @default(1)
+  createdAt         DateTime     @default(now())
+  // Only LiboTech can change these five. See migration 0004.
+  state             KitchenState @default(ACTIVE)
+  plan              String       @default("one")
+  kind              String       @default("")
+  trialEndsAt       DateTime?
+  groupId           String?
+
+  @@index([groupId])
 }
 
 model Domain {
@@ -131,12 +152,14 @@ model DeliveryZone {
 model StaffUser {
   id           String         @id @default(cuid())
   tenantId     String
-  email        String
+  email        String?
   name         String
-  passwordHash String
+  passwordHash String?
+  pinHash      String?
   role         StaffRole
   active       Boolean        @default(true)
   sessions     StaffSession[]
+  shifts       Shift[]
 
   @@unique([tenantId, email])
 }
@@ -216,6 +239,7 @@ model MenuItem {
   sort        Int           @default(0)
   category    Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   groups      OptionGroup[]
+  recipe      RecipeLine[]
 
   @@index([tenantId, categoryId])
 }
@@ -252,7 +276,11 @@ model Order {
   tenantId       String
   number         Int
   token          String       @unique
-  customerId     String
+  customerId     String?
+  channel        OrderChannel @default(ONLINE)
+  tableName      String       @default("")
+  takenBy        String       @default("")
+  shiftId        String?
   status         OrderStatus  @default(PENDING_PAYMENT)
   type           OrderType
   name           String
@@ -275,7 +303,8 @@ model Order {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now())
   paidAt         DateTime?
-  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer       Customer?    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  shift          Shift?       @relation(fields: [shiftId], references: [id], onDelete: SetNull)
   items          OrderItem[]
   events         OrderEvent[]
   payment        Payment?
@@ -315,16 +344,17 @@ model OrderEvent {
 }
 
 model Payment {
-  id          String        @id @default(cuid())
-  tenantId    String
-  orderId     String        @unique
-  reference   String        @unique
-  provider    String
-  amountCents Int
-  status      PaymentStatus @default(PENDING)
-  note        String        @default("")
-  createdAt   DateTime      @default(now())
-  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id            String        @id @default(cuid())
+  tenantId      String
+  orderId       String        @unique
+  reference     String        @unique
+  provider      String
+  amountCents   Int
+  tenderedCents Int?
+  status        PaymentStatus @default(PENDING)
+  note          String        @default("")
+  createdAt     DateTime      @default(now())
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model WebhookEvent {
@@ -409,4 +439,86 @@ model RateLimit {
   key     String   @id
   count   Int
   resetAt DateTime
+}
+
+/// One person's time at the till, from opening float to cash-up.
+model Shift {
+  id            String    @id @default(cuid())
+  tenantId      String
+  staffId       String
+  sessionHash   String?   @unique
+  openedAt      DateTime  @default(now())
+  floatCents    Int       @default(0)
+  closedAt      DateTime?
+  expectedCents Int?
+  countedCents  Int?
+  cardCents     Int?
+  staff         StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  orders        Order[]
+
+  @@index([tenantId, openedAt])
+}
+
+/// qty and lowAt are whole units: each, grams or millilitres.
+model StockItem {
+  id       String       @id @default(cuid())
+  tenantId String
+  name     String
+  unit     String       @default("each")
+  qty      Int          @default(0)
+  lowAt    Int          @default(0)
+  archived Boolean      @default(false)
+  recipe   RecipeLine[]
+  moves    StockMove[]
+
+  @@unique([tenantId, name])
+}
+
+model RecipeLine {
+  id          String    @id @default(cuid())
+  tenantId    String
+  menuItemId  String
+  stockItemId String
+  qty         Int
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, stockItemId])
+}
+
+model StockMove {
+  id          String    @id @default(cuid())
+  tenantId    String
+  stockItemId String
+  delta       Int
+  reason      String
+  byName      String    @default("")
+  orderId     String?
+  at          DateTime  @default(now())
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@index([stockItemId, at])
+  @@index([orderId])
+}
+
+model Handoff {
+  id        String   @id
+  tenantId  String
+  staffId   String
+  expiresAt DateTime
+}
+
+model PlatformAdmin {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String
+  passwordHash String
+  sessions     PlatformSession[]
+}
+
+model PlatformSession {
+  id        String        @id
+  adminId   String
+  expiresAt DateTime
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
 }

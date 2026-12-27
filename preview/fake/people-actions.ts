@@ -1,0 +1,6 @@
+import { changed, s } from '../store';
+type R = { ok?: string; error?: string };
+const t = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const bad = (p: string) => (!/^\d{4}$/.test(p) ? 'A PIN has 4 digits.' : /^(\d)\1{3}$/.test(p) || ['1234', '4321', '0123'].includes(p) ? 'Choose a PIN that is harder to guess.' : '');
+export async function addPerson(_: R, f: FormData): Promise<R> { const name = t(f, 'name'), pin = t(f, 'pin'), email = t(f, 'email'); if (pin && bad(pin)) return { error: bad(pin) }; if (!pin && !email) return { error: 'Give them an email to sign in with, a till PIN, or both.' }; if (s.people.some((p) => p.id === name)) return { error: 'Use a different name in this preview.' }; s.people = [...s.people, { id: name, name, role: t(f, 'role'), email: email || null, pin: !!pin, active: true, you: false }]; if (pin) s.pins[name] = pin; changed(); return { ok: pin ? `${name} can use the till with their PIN.` : `${name} is added. The real system shows their first password here.` }; }
+export async function setPin(id: string, _: R, f: FormData): Promise<R> { const pin = t(f, 'pin'); if (bad(pin)) return { error: bad(pin) }; s.pins[id] = pin; s.people = s.people.map((p) => (p.id === id ? { ...p, pin: true } : p)); changed(); return { ok: `New PIN saved for ${id}` }; }

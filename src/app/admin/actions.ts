@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { requireStaff, signInStaff, signOut, visitorIp } from '@/lib/auth';
-import { checkPassword, encrypt, hashPassword, token } from '@/lib/crypto';
+import { checkPassword, encrypt, hashPassword } from '@/lib/crypto';
 import { allow, audit, forgive, withTenant } from '@/lib/db';
+import { form, text, type Result } from '@/lib/form';
 import { parseRand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
 import { advanceOrder, declineOrder } from '@/lib/orders';
@@ -15,31 +16,19 @@ import { sendSoon } from '@/lib/after-order';
 import { getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
-export type Result = { ok?: string; error?: string };
+export type { Result };
 const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
-const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const on = (f: FormData, k: string) => f.get(k) === 'on';
 const duplicate = (e: unknown) => (e as { code?: string }).code === 'P2002';
 const money = (f: FormData, k: string, name: string) => { const c = parseRand(text(f, k)); if (c === null) throw new UserError(`${name} must be a price like 45 or 45.50.`); return c; };
 const minutes = (s: string, name: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s); if (!m || +m[1]! > 24 || +m[2]! > 59) throw new UserError(`${name}: use a time like 18:30.`); return +m[1]! * 60 + +m[2]!; };
-
-/** Turns expected problems into a message on the form; anything else is logged. */
-async function form(fn: () => Promise<string>): Promise<Result> {
-  try { const ok = await fn(); revalidatePath('/', 'layout'); return { ok }; } catch (e) {
-    if (e instanceof UserError) return { error: e.message };
-    if (e instanceof z.ZodError) return { error: e.issues[0]!.message };
-    if ((e as { digest?: string }).digest?.startsWith('NEXT_')) throw e;
-    console.error(e);
-    return { error: 'That was not saved. Please try again.' };
-  }
-}
 
 export async function login(_: Result, f: FormData): Promise<Result> {
   const t = await getTenant();
   const email = text(f, 'email').toLowerCase();
   const limits = [`login:${t.id}:${email}`, `login-ip:${await visitorIp()}`] as const;
   if (!(await allow(limits[0], 8, 900)) || !(await allow(limits[1], 40, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
-  const staff = await withTenant(t.id, (tx) => tx.staffUser.findUnique({ where: { tenantId_email: { tenantId: t.id, email } } }));
+  const staff = await withTenant(t.id, (tx) => tx.staffUser.findFirst({ where: { email } }));
   // Checking a dummy hash keeps the timing the same for unknown emails.
   const ok = await checkPassword(String(f.get('password') ?? ''), staff?.passwordHash ?? DUMMY);
   if (!staff || !ok || !staff.active) return { error: 'That email and password do not match.' };
@@ -51,7 +40,10 @@ export async function logout() { await signOut('staff'); redirect('/admin/login'
 
 export async function moveOrder(id: string, from: OrderStatus): Promise<Result> {
   const { tenant, staff } = await requireStaff();
-  return form(async () => { await advanceOrder(tenant.id, id, from, staff.name); sendSoon(tenant.id); return ''; });
+  return form(async () => {
+    // Drivers only move deliveries, and only from the moment the food is ready.
+    if (staff.role === 'DRIVER' && (!['READY', 'ON_THE_ROAD'].includes(from) || !(await withTenant(tenant.id, (tx) => tx.order.count({ where: { id, type: 'DELIVERY' } }))))) throw new UserError('Only the kitchen can move that order.');
+    await advanceOrder(tenant.id, id, from, staff.name); sendSoon(tenant.id); return ''; });
 }
 
 async function refund(tenantId: string, orderId: string, by: string): Promise<string> {
@@ -82,12 +74,12 @@ export async function retryRefund(id: string): Promise<Result> {
   return form(() => refund(tenant.id, id, staff.name));
 }
 export async function setPaused(paused: boolean): Promise<Result> {
-  const { tenant, staff } = await requireStaff();
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER', 'KITCHEN');
   return form(async () => { await withTenant(tenant.id, async (tx) => { await tx.tenant.update({ where: { id: tenant.id }, data: { paused } }); await audit(tx, tenant.id, staff.name, paused ? 'Paused orders' : 'Resumed orders'); }); return ''; });
 }
 
 export async function setAvailable(id: string, available: boolean): Promise<Result> {
-  const { tenant, staff } = await requireStaff();
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER', 'KITCHEN');
   return form(async () => { await withTenant(tenant.id, async (tx) => { const m = await tx.menuItem.update({ where: { id }, data: { available } }); await audit(tx, tenant.id, staff.name, available ? 'Put back on the menu' : 'Marked sold out', m.name); }); return ''; });
 }
 
@@ -262,21 +254,11 @@ export async function saveKeys(_: Result, f: FormData): Promise<Result> {
     return 'Keys saved and encrypted';
   });
 }
-export async function addStaff(_: Result, f: FormData): Promise<Result> {
-  const { tenant, staff } = await requireStaff('OWNER');
-  return form(async () => {
-    const p = z.object({ name: z.string().min(2, 'Enter their name.').max(60), email: z.email('Enter their email address.'), role: z.enum(['OWNER', 'MANAGER', 'KITCHEN']) }).parse({ name: text(f, 'name'), email: text(f, 'email').toLowerCase(), role: text(f, 'role') });
-    const password = token(9);
-    const passwordHash = await hashPassword(password);
-    try { await withTenant(tenant.id, async (tx) => { await tx.staffUser.create({ data: { tenantId: tenant.id, ...p, passwordHash } }); await audit(tx, tenant.id, staff.name, 'Added staff', p.email); }); } catch (e) { if (duplicate(e)) throw new UserError('Someone with that email already has access.'); throw e; }
-    return `${p.name} can sign in with this first password: ${password}. It is shown once.`;
-  });
-}
 export async function setStaff(id: string, active: boolean): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
     if (id === staff.id) throw new UserError('You cannot switch off your own access.');
-    await withTenant(tenant.id, async (tx) => { const s = await tx.staffUser.update({ where: { id }, data: { active } }); if (!active) await tx.staffSession.deleteMany({ where: { staffId: id } }); await audit(tx, tenant.id, staff.name, active ? 'Restored staff access' : 'Removed staff access', s.email); });
+    await withTenant(tenant.id, async (tx) => { const s = await tx.staffUser.update({ where: { id }, data: { active } }); if (!active) await tx.staffSession.deleteMany({ where: { staffId: id } }); await audit(tx, tenant.id, staff.name, active ? 'Restored staff access' : 'Removed staff access', s.name); });
     return '';
   });
 }
@@ -284,7 +266,7 @@ export async function changePassword(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff();
   return form(async () => {
     if (!(await allow(`password:${staff.id}`, 8, 900))) throw new UserError('Too many tries. Wait 15 minutes.');
-    if (!(await checkPassword(String(f.get('now') ?? ''), staff.passwordHash))) throw new UserError('Your current password is not right.');
+    if (!(await checkPassword(String(f.get('now') ?? ''), staff.passwordHash ?? DUMMY))) throw new UserError('Your current password is not right.');
     const next = String(f.get('next') ?? '');
     if (next.length < 12) throw new UserError('Use at least 12 characters. Three random words work well.');
     const passwordHash = await hashPassword(next);

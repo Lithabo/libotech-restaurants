@@ -10,8 +10,8 @@ export async function openState(tx: Tx, t: Tenant) {
   const end = until && (clock(until) === '00:00' ? 'midnight' : clock(until));
   return {
     hours,
-    open: !t.paused && !!until,
-    short: t.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now',
-    text: t.paused ? 'The kitchen has paused orders for now.' : until ? `Open now, until ${end}.` : 'Closed now. You can order for later.',
+    open: t.state === 'ACTIVE' && !t.paused && !!until,
+    short: t.state !== 'ACTIVE' ? 'Opening soon' : t.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now',
+    text: t.state !== 'ACTIVE' ? 'This kitchen is not taking online orders yet.' : t.paused ? 'The kitchen has paused orders for now.' : until ? `Open now, until ${end}.` : 'Closed now. You can order for later.',
   };
 }

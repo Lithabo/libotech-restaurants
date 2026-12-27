@@ -3,6 +3,7 @@ import { token } from './crypto';
 import { openUntil, slots } from './hours';
 import { orderTotals, priceLine, UserError, type VoucherData } from './pricing';
 import { queueForStatus } from './notify';
+import { checkStock, moveStock } from './stock';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
 export type CartLine = { itemId: string; optionIds: string[]; qty: number; note?: string };
@@ -49,6 +50,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
   await releaseUnpaid(tenantId, now);
   return withTenant(tenantId, async (tx) => {
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    if (tenant.state !== 'ACTIVE') throw new UserError('This kitchen is not taking online orders yet.');
     if (tenant.paused) throw new UserError('The kitchen has paused orders. Please try again a little later.');
     if (input.type === 'DELIVERY' && !tenant.deliveryEnabled) throw new UserError('Delivery is off right now. Choose collection.');
     if (input.type === 'COLLECTION' && !tenant.collectionEnabled) throw new UserError('Collection is off right now. Choose delivery.');
@@ -77,6 +79,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
       if (!item) throw new UserError('A meal on your docket is no longer on the menu. Remove it to continue.');
       return { ...l, item, ...priceLine(item, l.optionIds, l.qty) };
     });
+    await checkStock(tx, lines.map((l) => ({ itemId: l.itemId, qty: l.qty, name: l.item.name })));
     const subtotalCents = lines.reduce((t, l) => t + l.lineCents, 0);
     if (subtotalCents < tenant.minOrderCents) throw new UserError(`The smallest order is R${tenant.minOrderCents / 100}.`);
 
@@ -198,6 +201,7 @@ export async function confirmPayment(tenantId: string, news: PaymentNews, now = 
     await tx.payment.update({ where: { id: fresh.id }, data: { status: 'PAID' } });
     const paid = await tx.order.update({ where: { id: order.id }, data: { status: 'RECEIVED', paidAt: now, updatedAt: now } });
     await tx.orderEvent.create({ data: { tenantId, orderId: order.id, status: 'RECEIVED', at: now } });
+    await moveStock(tx, tenantId, order.id, 'use', 'Online order');
     if (order.status === 'CANCELLED') await reclaim(tx, tenantId, paid);
     await queueForStatus(tx, paid);
     return 'confirmed';
@@ -205,8 +209,8 @@ export async function confirmPayment(tenantId: string, news: PaymentNews, now = 
 }
 
 /** The customer paid after the hold ran out: honour the price they paid. */
-async function reclaim(tx: Tx, tenantId: string, o: { id: string; customerId: string; pointsRedeemed: number; voucherCode: string | null; email: string }) {
-  if (o.pointsRedeemed) await tx.loyaltyEntry.create({ data: { tenantId, customerId: o.customerId, orderId: o.id, points: -o.pointsRedeemed, reason: 'Used on an order' } });
+async function reclaim(tx: Tx, tenantId: string, o: { id: string; customerId: string | null; pointsRedeemed: number; voucherCode: string | null; email: string }) {
+  if (o.pointsRedeemed && o.customerId) await tx.loyaltyEntry.create({ data: { tenantId, customerId: o.customerId, orderId: o.id, points: -o.pointsRedeemed, reason: 'Used on an order' } });
   const v = o.voucherCode ? await tx.voucher.findFirst({ where: { code: o.voucherCode } }) : null;
   if (v) await tx.voucherUse.create({ data: { tenantId, voucherId: v.id, orderId: o.id, email: o.email } });
 }
@@ -230,7 +234,7 @@ export async function advanceOrder(tenantId: string, orderId: string, from: Orde
     const moved = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: to, updatedAt: now } });
     if (!moved.count) return false;
     await tx.orderEvent.create({ data: { tenantId, orderId, status: to, byName, at: now } });
-    if (to === 'COMPLETED' && order.pointsEarned) await tx.loyaltyEntry.create({ data: { tenantId, customerId: order.customerId, orderId, points: order.pointsEarned, reason: 'Earned on an order' } });
+    if (to === 'COMPLETED' && order.pointsEarned && order.customerId) await tx.loyaltyEntry.create({ data: { tenantId, customerId: order.customerId, orderId, points: order.pointsEarned, reason: 'Earned on an order' } });
     await queueForStatus(tx, { ...order, status: to });
     return true;
   });
@@ -239,12 +243,15 @@ export async function advanceOrder(tenantId: string, orderId: string, from: Orde
 /** Declines a paid order. The caller then sends the refund to Paystack. */
 export async function declineOrder(tenantId: string, orderId: string, reason: string, byName: string, now = new Date()) {
   return withTenant(tenantId, async (tx) => {
+    const [was] = await tx.$queryRaw<{ status: OrderStatus }[]>`SELECT "status"::text AS "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
     const moved = await tx.order.updateMany({ where: { id: orderId, status: { in: ['RECEIVED', 'ACCEPTED', 'READY'] } }, data: { status: 'DECLINED', updatedAt: now } });
     if (!moved.count) throw new UserError('That order can no longer be declined.');
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
     const payment = await tx.payment.update({ where: { orderId }, data: { status: order.totalCents ? 'REFUND_PENDING' : 'REFUNDED', note: reason } });
     await tx.orderEvent.create({ data: { tenantId, orderId, status: 'DECLINED', byName, at: now } });
     await giveBack(tx, tenantId, orderId);
+    // Once cooking starts the ingredients are used, whether or not the customer pays.
+    if (was!.status === 'RECEIVED') await moveStock(tx, tenantId, orderId, 'return', byName);
     await audit(tx, tenantId, byName, 'Declined an order', `No. ${order.number}: ${reason}`);
     await queueForStatus(tx, order);
     return payment;

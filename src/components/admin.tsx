@@ -8,7 +8,7 @@ import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
 export function AdminNav({ links }: { links: [string, string][] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Dashboard" className="relative order-last flex w-full gap-5 overflow-x-auto font-semibold xl:order-none xl:w-auto xl:gap-7">
+    <nav aria-label="Dashboard" className="relative order-last flex w-full gap-5 overflow-x-auto font-semibold 2xl:order-none 2xl:w-auto 2xl:gap-6">
       {links.map(([href, name]) => {
         const here = href === '/admin' ? path === href : path.startsWith(href);
         return <Link key={href} href={href} aria-current={here ? 'page' : undefined} className={`shrink-0 py-3.5 transition-colors duration-200 ${here ? '' : 'text-muted hover:text-ink'}`}>{name}</Link>;

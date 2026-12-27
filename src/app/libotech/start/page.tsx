@@ -1,0 +1,26 @@
+import type { Metadata } from 'next';
+import { StartForm } from './view';
+import { Foot, Top } from '../top';
+import { db } from '@/lib/db';
+import { addressOf, kitchenBase } from '@/lib/platform';
+import { plans, TRIAL_DAYS } from '@/lib/plans';
+
+export const metadata: Metadata = { title: { absolute: 'Start your kitchen, LiboTech Kitchens' } };
+
+export default async function Start({ searchParams }: { searchParams: Promise<{ plan?: string; done?: string }> }) {
+  const q = await searchParams;
+  const made = q.done ? await db.tenant.findUnique({ where: { slug: q.done }, select: { slug: true, name: true } }) : null;
+  const site = made && (await addressOf(`${made.slug}.${kitchenBase()}`));
+  return (
+    <><Top /><main className="bg-soft">{made ? (
+      <div className="mx-auto flex max-w-2xl flex-col items-start gap-5 px-5 py-20"><h1 className="shout text-[clamp(44px,6vw,76px)]">{made.name} is on our list</h1>
+        <p className="text-xl leading-relaxed">LiboTech will check your details and switch your kitchen on. Your {TRIAL_DAYS} free days start then, not now.</p><p className="text-xl leading-relaxed">You can sign in already to add your menu, people and stock.</p>
+        <a href={`${site}/admin`} className="btn btn-main min-h-15 px-8 text-xl">Set up {made.name}</a><p className="break-all text-muted">Your team signs in at {site}/admin</p></div>
+    ) : (
+      <div className="mx-auto grid max-w-[1180px] items-start gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_620px] lg:gap-16 lg:py-16">
+        <div className="flex flex-col gap-5 lg:sticky lg:top-10"><h1 className="shout text-[clamp(46px,5.6vw,80px)]">Open your kitchen here</h1><ol className="text-xl">{['Fill in this form. It takes about 2 minutes.', 'Sign in and add your menu and people.', `LiboTech checks your kitchen and switches it on. Your ${TRIAL_DAYS} free days start then.`].map((s, i) => <li key={s} className="flex gap-4 border-t-2 border-ink/20 py-4"><span className="title text-3xl">{i + 1}</span>{s}</li>)}</ol></div>
+        <div className="slip p-6 sm:p-9"><StartForm base={kitchenBase()} plan={plans.some((p) => p.id === q.plan) ? q.plan! : 'one'} /></div>
+      </div>
+    )}</main><Foot /></>
+  );
+}

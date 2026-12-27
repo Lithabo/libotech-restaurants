@@ -29,7 +29,22 @@ You need Node 22.18 or newer and PostgreSQL 16 or newer.
 
 The demo password for all staff is `demo-kitchen-2026`. Everything in the demo is made up, and practice payments move no money. Windows users who find `*.localhost` does not open in their browser can use http://localhost:3000, which shows Halfpast Grill.
 
-## Add a restaurant
+| http://halfpast-harbour.localhost:3000/admin | A second branch with the same owner. The easiest way in is **Kitchens** on the first one |
+| http://kitchens.localhost:3000 | LiboTech's own site, where kitchens apply to join |
+| http://kitchens.localhost:3000/control | LiboTech's control page. Sign in as `control@libotech.example` with the same password |
+
+Till PINs in the demo: Lindiwe `2580`, Sibusiso `1470`.
+
+## How a kitchen joins
+
+1. The owner fills in the form on LiboTech's site. The kitchen is made at once, but cannot take orders.
+2. They sign in at their own address and add a menu, people and stock.
+3. LiboTech approves it on the control page. That switches ordering on and starts 14 free days.
+
+Give someone at LiboTech access with `npm run admin:create -- --email you@example.com --name "Your name"`.
+Plans and prices are in `src/lib/plans.ts`. A plan without a price says "Ask us for a price". Kitchens are not billed automatically yet, and nothing switches off by itself when a trial ends.
+
+## Add a restaurant by hand
 
 ```sh
 npm run tenant:create -- --slug bafo --name "Bafo Kota" --domain bafokota.co.za --theme wall --owner thandi@example.com
@@ -50,6 +65,12 @@ It prints a first password for the owner. Orders stay paused until the owner res
 
 New tables that belong to a restaurant need a `tenantId` column, row-level security and the `own_rows` policy. A test fails if one is missing.
 
+Jobs that reach across kitchens (joining, the control page, an owner's kitchens) are database functions in migration `0004_kitchens`. Each one checks the sign-in itself. A kitchen cannot change its own approval, plan or trial.
+
+## Clickable preview
+
+`npm run build && node preview/build.mjs <folder>` bundles the real screens with practice data, so they can be shown without a server or database.
+
 ## Test
 
 Create a second database called `platform_test` owned by `platform_owner`, then:
@@ -65,6 +86,8 @@ Both commands erase and refill `platform_test`.
 
 ## Before going live
 
+- Set `PLATFORM_HOST` to LiboTech's address and `KITCHEN_BASE` to the domain kitchens sit under. Point `*.` that domain at the app.
+- The till records card sales but does not talk to the card machine, and it needs the internet to sell.
 - Set `DEMO_MODE` to empty. This turns off practice payments and on-screen codes, and makes sign-in cookies HTTPS-only.
 - Use new, strong passwords in both database addresses.
 - Host behind a proxy that sets `x-forwarded-for` itself, such as Vercel. Sign-in limits rely on it.

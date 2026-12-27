@@ -1,9 +1,9 @@
-import { ActionForm, Toggle } from '@/components/admin';
+import { ActionForm } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime } from '@/lib/format';
 import { siteUrl } from '@/lib/tenant';
-import { addStaff, changePassword, saveKeys, saveShop, setStaff } from '../../actions';
+import { changePassword, saveKeys, saveShop } from '../../actions';
 
 export const metadata = { title: 'Settings' };
 const F = ({ label, name, value, ...p }: { label: string; name: string; value?: string } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="label">{label}<input name={name} defaultValue={value} className="field" {...p} /></label>;
@@ -14,7 +14,7 @@ export default async function Settings() {
     <section className="flex flex-col gap-4 bg-surface p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><F label="Current password" name="now" type="password" required autoComplete="current-password" /><F label="New password" name="next" type="password" required minLength={12} autoComplete="new-password" /></ActionForm></section>
   );
   if (staff.role !== 'OWNER') return <div className="mx-auto flex max-w-lg flex-col gap-6"><h1 className="title text-4xl">Settings</h1>{password}</div>;
-  const d = await withTenant(t.id, async (tx) => ({ meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), s: await tx.tenantSecret.findUnique({ where: { tenantId: t.id } }), team: await tx.staffUser.findMany({ orderBy: { name: 'asc' } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));
+  const d = await withTenant(t.id, async (tx) => ({ meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), s: await tx.tenantSecret.findUnique({ where: { tenantId: t.id } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));
   const state = (on: unknown) => (on ? 'Saved. Paste a new one to replace it.' : 'Not connected yet');
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
@@ -41,11 +41,6 @@ export default async function Settings() {
             <F label="WhatsApp phone number ID" name="phoneId" autoComplete="off" placeholder={d.s?.whatsappPhoneId ?? 'Not connected yet'} /><F label="WhatsApp access token" name="whatsapp" type="password" autoComplete="off" placeholder={state(d.s?.whatsappTokenEnc)} />
           </ActionForm>
           {d.msgs.length > 0 && <p>Messages so far: {d.msgs.map((m) => `${m._count} ${m.channel} ${m.status.toLowerCase()}`).join(', ')}.</p>}
-        </section>
-        <section className="flex flex-col gap-4 bg-surface p-6">
-          <h2 className="text-2xl font-extrabold">Staff</h2>
-          <ul>{d.team.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3"><span><strong>{s.name}</strong>, {s.role.toLowerCase()}<br /><span className="text-muted">{s.email}</span></span>{s.id !== staff.id && <Toggle on={s.active} label={`${s.name} can sign in`} yes="Has access" no="No access" action={setStaff.bind(null, s.id)} />}</li>)}</ul>
-          <ActionForm action={addStaff} button="Add staff" reset><div className="grid gap-4 sm:grid-cols-2"><F label="Name" name="name" required /><F label="Email" name="email" type="email" required /></div><label className="label">Role<select name="role" defaultValue="KITCHEN" className="field"><option value="KITCHEN">Kitchen: orders and stock</option><option value="MANAGER">Manager: everything except settings</option><option value="OWNER">Owner: everything</option></select></label></ActionForm>
         </section>
         {password}
         <section className="bg-surface p-6"><h2 className="pb-2 text-2xl font-extrabold">Recent changes</h2>{d.log.length ? <ul>{d.log.map((l) => <li key={l.id} className="border-t border-line py-2"><strong>{l.actor}</strong>: {l.action}{l.detail && `, ${l.detail}`}<br /><span className="text-muted">{dayAndTime(l.at)}</span></li>)}</ul> : <p>Changes to prices, hours and staff show here.</p>}</section>

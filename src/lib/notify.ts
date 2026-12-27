@@ -17,7 +17,7 @@ export async function queueForStatus(tx: Tx, o: OrderRow) {
   const payload = { name: o.name, number: orderNo(o.number), total: rand(o.totalCents), token: o.token, when: o.scheduledFor ? dayAndTime(o.scheduledFor) : 'as soon as possible' };
   const base = { tenantId: o.tenantId, orderId: o.id, template: key, payload };
   if (o.whatsappOptIn) await tx.notification.create({ data: { ...base, channel: 'whatsapp', recipient: o.phone } });
-  if (key === 'order_confirmed' || key === 'order_declined') await tx.notification.create({ data: { ...base, channel: 'email', recipient: o.email } });
+  if (o.email && (key === 'order_confirmed' || key === 'order_declined')) await tx.notification.create({ data: { ...base, channel: 'email', recipient: o.email } });
 }
 
 type Payload = Record<string, string>;

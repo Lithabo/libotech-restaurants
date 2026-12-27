@@ -65,6 +65,14 @@
   --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 800; --title-stretch: 100%; --title-space: -0.025em;
 }
 
+/* LiboTech's own pages: the kitchen pass at night, with paper dockets for colour. */
+[data-theme='platform'] {
+  --page: #ffffff; --onpage: #171c1f; --soft: #e9eef0; --surface: #ffffff; --ink: #171c1f; --muted: #4a5559; --line: #ccd5d8;
+  --action: #c8321a; --onaction: #ffffff; --accent: #fce58a; --onaccent: #171c1f; --hero: #171c1f; --onhero: #ffffff; --photo: #dfe5e7;
+  --rail: #aab6ba; --railedge: #7b888d; --corner: 6px;
+  --display: 'Archivo Variable', 'Slim Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 850; --title-stretch: 78%; --title-space: -0.015em; --shout-stretch: 66%; --shout-line: 0.92; --shout-k: 1; --word: 0.07em;
+}
+
 @layer base {
   :root { --head: 72px; --info: 0px; }
   @media (min-width: 1024px) { :root { --head: 90px; --info: 46px; } }
