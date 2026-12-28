@@ -37,13 +37,13 @@ export function ControlView({ kitchens }: { kitchens: KitchenLine[] }) {
   const live = kitchens.filter((k) => k.state === 'ACTIVE');
   const trials = live.filter((k) => k.trial !== null && k.trial > 0).length;
   return (
-    <main className="min-h-dvh bg-soft"><div className="mx-auto flex max-w-[1320px] flex-col gap-9 px-5 py-9 sm:px-8">
+    <main className="min-h-dvh bg-soft"><div className="mx-auto flex max-w-[1320px] flex-col gap-9 px-5 pt-32 pb-12 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-        <div><h1 className="shout text-[clamp(44px,5.4vw,76px)]">{live.length} {live.length === 1 ? 'kitchen' : 'kitchens'} switched on</h1><p className="tab-nums pt-3 text-xl">{whole(live.reduce((t, k) => t + k.cents, 0))} sold through them in 30 days, from {live.reduce((t, k) => t + k.orders, 0)} orders. {trials ? `${trials} on a free trial.` : 'None on a free trial.'}</p></div>
+        <div><h1 className="shout text-[clamp(34px,4.2vw,56px)]">{live.length} {live.length === 1 ? 'kitchen' : 'kitchens'} switched on</h1><p className="tab-nums pt-3 text-xl">{whole(live.reduce((t, k) => t + k.cents, 0))} sold through them in 30 days, from {live.reduce((t, k) => t + k.orders, 0)} orders. {trials ? `${trials} on a free trial.` : 'None on a free trial.'}</p></div>
         <label className="label w-full sm:w-80">Find a kitchen or owner<input type="search" value={q} onChange={(e) => setQ(e.target.value)} className="field" /></label>
       </div>
-      {waiting.length > 0 && <section><h2 className="title pb-3 text-3xl">Waiting for you</h2><p className="pb-3 text-lg">Call the owner before you approve. Approving switches ordering on and starts their free days.</p><ul>{waiting.map((k) => <Kitchen key={k.id} k={k} />)}</ul></section>}
-      <section><h2 className="title pb-3 text-3xl">Your kitchens</h2>{rest.length ? <ul className="bg-surface">{rest.map((k) => <Kitchen key={k.id} k={k} />)}</ul> : <p className="text-lg">{q ? `Nothing matches "${q}".` : 'Approved kitchens show here.'}</p>}</section>
+      {waiting.length > 0 && <section><h2 className="title pb-3 text-3xl">Waiting for you</h2><p className="pb-3 text-lg">Call the owner before you approve. Approving switches ordering on and starts their free days.</p><ul className="overflow-hidden rounded-3xl">{waiting.map((k) => <Kitchen key={k.id} k={k} />)}</ul></section>}
+      <section><h2 className="title pb-3 text-3xl">Your kitchens</h2>{rest.length ? <ul className="overflow-hidden rounded-3xl bg-surface">{rest.map((k) => <Kitchen key={k.id} k={k} />)}</ul> : <p className="text-lg">{q ? `Nothing matches "${q}".` : 'Approved kitchens show here.'}</p>}</section>
     </div></main>
   );
 }

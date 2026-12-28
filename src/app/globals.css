@@ -65,12 +65,12 @@
   --display: 'Archivo Variable', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 800; --title-stretch: 100%; --title-space: -0.025em;
 }
 
-/* LiboTech's own pages: the kitchen pass at night, with paper dockets for colour. */
+/* LiboTech's own pages: bottle green, with the colours of paper dockets inside a clean screen. */
 [data-theme='platform'] {
-  --page: #ffffff; --onpage: #171c1f; --soft: #e9eef0; --surface: #ffffff; --ink: #171c1f; --muted: #4a5559; --line: #ccd5d8;
-  --action: #c8321a; --onaction: #ffffff; --accent: #fce58a; --onaccent: #171c1f; --hero: #171c1f; --onhero: #ffffff; --photo: #dfe5e7;
-  --rail: #aab6ba; --railedge: #7b888d; --corner: 6px;
-  --display: 'Archivo Variable', 'Slim Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 850; --title-stretch: 78%; --title-space: -0.015em; --shout-stretch: 66%; --shout-line: 0.92; --shout-k: 1; --word: 0.07em;
+  --page: #ffffff; --onpage: #0f2620; --soft: #eef3f0; --surface: #ffffff; --ink: #0f2620; --muted: #4a5d56; --line: #d5dfda;
+  --action: #0f4a39; --onaction: #ffffff; --accent: #fcd95b; --onaccent: #0f2620; --hero: #0c3529; --onhero: #ffffff; --photo: #dfe8e3;
+  --rail: #aab6ba; --railedge: #7b888d; --corner: 14px;
+  --display: 'Archivo Variable', 'Wide Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 680; --title-stretch: 110%; --title-space: -0.025em; --shout-stretch: 114%; --shout-line: 1.02; --shout-k: 1; --word: 0;
 }
 
 @layer base {
@@ -93,7 +93,10 @@
   .shout-xl { font-size: calc(var(--shout-k) * clamp(62px, 8.2vw, 132px)); }
   .shout-lg { font-size: calc(var(--shout-k) * clamp(58px, 6.8vw, 96px)); }
   .shout-md { font-size: calc(var(--shout-k) * clamp(46px, 4.2vw, 62px)); }
-  [data-theme='wall'] .shout { text-transform: none; }
+  [data-theme='wall'] .shout, [data-theme='platform'] .shout { text-transform: none; }
+  [data-theme='platform'] .shout { font-weight: 680; letter-spacing: -0.035em; text-wrap: balance; }
+  [data-theme='platform'] .btn { border-radius: 999px; }
+  [data-theme='platform'] .slip { border-radius: 28px; }
   /* Each theme has its own pattern, drawn for it. */
   .band, .tiles { position: relative; overflow: hidden; }
   .band { height: 40px; }
@@ -150,6 +153,10 @@
 
 .ink { position: absolute; left: 0; width: 100px; transform-origin: left; opacity: 0; pointer-events: none; }
 .ink[data-ready] { transition: transform 0.3s var(--ease-smooth), opacity 0.2s; }
+
+/* The one moving moment on LiboTech's front page: an order lands on the screen in the hero. */
+.lands { animation: lands 0.7s var(--ease-smooth) 0.7s both; }
+@keyframes lands { from { opacity: 0; transform: translateY(-28px) scale(0.96); } }
 
 /* Small confirmations */
 .tick { animation: tick 0.24s var(--ease-smooth); }

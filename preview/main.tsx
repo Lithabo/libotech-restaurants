@@ -28,7 +28,7 @@ function App() {
       <nav aria-label="Preview screens" className="flex gap-2 overflow-x-auto border-b border-line bg-surface px-4 py-2.5 sm:px-8">{views.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={id === at ? 'page' : undefined} className={`btn min-h-11 shrink-0 px-4 py-1 ${id === at ? 'bg-ink text-surface' : 'btn-line'}`}>{name}</a>)}</nav>
       {help[at] && <p className="border-b border-line bg-[#fce58a] px-4 py-2.5 font-semibold sm:px-8">Preview with practice data. {s.say || help[at]}</p>}
       {at === 'home' && <Home />}
-      {at === 'start' && <><Top /><main className="bg-soft px-5 py-10"><h1 className="shout mx-auto max-w-2xl pb-7 text-[clamp(44px,6vw,72px)]">Open your kitchen here</h1><div className="slip mx-auto max-w-2xl p-6 sm:p-9"><StartForm base="example.co.za" plan="one" /></div></main></>}
+      {at === 'start' && <><Top /><main className="bg-soft px-5 pt-32 pb-10"><h1 className="shout mx-auto max-w-2xl pb-7 text-[clamp(38px,5vw,64px)]">Open your kitchen here</h1><div className="slip mx-auto max-w-2xl p-6 sm:p-9"><StartForm base="example.co.za" plan="one" /></div></main></>}
       {at === 'control' && <ControlView kitchens={s.all} />}
       {desk && <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-8">
         {at === 'till' && (s.shift ? <Till key={s.shift.who} menu={liveMenu()} cashier={s.shift.who} /> : <PinPad people={s.people.filter((p) => p.pin && p.active)} />)}

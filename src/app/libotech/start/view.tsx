@@ -18,7 +18,7 @@ export function StartForm({ base, plan }: { base: string; plan: string }) {
         <label className="label">Street address or area<input name="address" required maxLength={160} autoComplete="street-address" className="field" /></label>
         <label className="label">Look of your ordering website<select name="theme" className="field"><option value="docket">The docket: deep green and gold</option><option value="wall">The painted wall: bright yellow, blue and red</option></select></label>
       </fieldset>
-      <fieldset className="flex flex-col gap-4 border-t-2 border-ink pt-7"><legend className="title float-left mb-4 w-full text-3xl">You</legend>
+      <fieldset className="flex flex-col gap-4 border-t border-line pt-7"><legend className="title float-left mb-4 w-full text-3xl">You</legend>
         <label className="label">Your name<input name="owner" required maxLength={60} autoComplete="name" className="field" /></label>
         <div className="grid gap-4 sm:grid-cols-2"><label className="label">Phone<input name="phone" required type="tel" autoComplete="tel" className="field" /></label><label className="label">Email<input name="email" required type="email" autoComplete="email" className="field" /></label></div>
         <label className="label">Choose a password<input name="password" required type="password" minLength={12} autoComplete="new-password" className="field" /><span className="font-normal text-muted">At least 12 characters. Three random words work well.</span></label>
