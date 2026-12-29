@@ -63,7 +63,7 @@ test('declines a paid order and refunds it', async ({ page, browser }) => {
   await expect(page.getByText('Refunded', { exact: true })).toBeVisible();
 });
 
-test('pauses orders, creates a voucher, sets a holiday and shows sales', async ({ page, browser }) => {
+test('pauses orders, creates a promo code, sets a holiday and shows sales', async ({ page, browser }) => {
   const a = await staff(browser);
   await a.getByRole('button', { name: 'Taking orders. Pause' }).click();
   await expect(a.getByRole('button', { name: 'Orders paused. Resume' })).toBeVisible();
@@ -76,7 +76,7 @@ test('pauses orders, creates a voucher, sets a holiday and shows sales', async (
   await a.getByLabel('Code').fill('lunch20');
   await a.getByLabel('Type').selectOption('Percent off');
   await a.getByLabel('How much').fill('20');
-  await a.getByRole('button', { name: 'Create voucher' }).click();
+  await a.getByRole('button', { name: 'Create promo code' }).click();
   await expect(a.getByText('LUNCH20 is live')).toBeVisible();
   await a.getByRole('switch', { name: 'LUNCH20 active' }).click();
   await expect(a.getByRole('switch', { name: 'LUNCH20 active' })).toHaveText('Off');
@@ -152,11 +152,16 @@ test('puts the owners on the website, and only on that kitchen\'s website', asyn
 
 test('accepts only correctly signed Paystack messages', async ({ browser }) => {
   const a = await staff(browser, 'bafokota');
-  await a.getByRole('link', { name: 'Settings' }).click();
+  await a.getByRole('link', { name: 'Payments' }).click();
+  await expect(a.getByText('Paystack is not connected yet')).toBeVisible();
+  await expect(a.getByRole('link', { name: 'Open Paystack sign-up' })).toHaveAttribute('href', /dashboard\.paystack\.com/);
+  await a.getByLabel('Paystack secret key').fill(`pk_test_${'a1'.repeat(20)}`);
+  await a.getByRole('button', { name: 'Connect Paystack' }).click();
+  await expect(a.getByText('That is the public key')).toBeVisible();
   const key = `sk_test_${'a1'.repeat(20)}`;
   await a.getByLabel('Paystack secret key').fill(key);
-  await a.getByRole('button', { name: 'Save keys' }).click();
-  await expect(a.getByText('Keys saved and encrypted')).toBeVisible();
+  await a.getByRole('button', { name: 'Connect Paystack' }).click();
+  await expect(a.getByText('Connected with a test key')).toBeVisible();
   expect(await a.content()).not.toContain(key);
   const send = (body: string, sig: string) => fetch('http://127.0.0.1:3100/api/webhooks/paystack/bafokota', { method: 'POST', body, headers: { 'x-paystack-signature': sig } }).then((r) => r.status);
   const body = JSON.stringify({ event: 'charge.success', data: { id: 1, reference: 'made-up', amount: 100, currency: 'ZAR' } });
@@ -164,6 +169,12 @@ test('accepts only correctly signed Paystack messages', async ({ browser }) => {
   expect(await send(body, good)).toBe(200);
   expect(await send(body, 'bad')).toBe(401);
   expect(await send(body + ' ', good)).toBe(401);
+  await expect(a.locator('code').filter({ hasText: '/api/webhooks/paystack/bafokota' })).toBeVisible();
+  await a.getByText('Disconnect Paystack').first().click();
+  await a.getByLabel('I am sure').check();
+  await a.getByRole('button', { name: 'Disconnect Paystack' }).click();
+  await expect(a.getByText('Paystack is not connected yet')).toBeVisible();
+  expect(await send(body, good)).toBe(404);
 });
 
 test('the timed job needs its secret', async () => {

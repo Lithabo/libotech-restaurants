@@ -1,9 +1,9 @@
+import Link from 'next/link';
 import { looks } from '@/lib/samples';
 import { ActionForm } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime } from '@/lib/format';
-import { siteUrl } from '@/lib/tenant';
 import { changePassword, removePerson, saveAbout, saveKeys, savePerson, saveShop } from '../../actions';
 
 export const metadata = { title: 'Settings' };
@@ -51,9 +51,8 @@ export default async function Settings() {
           <ActionForm action={savePerson} button="Save photo" reset><p>Use an existing name to change its photo or role.</p><div className="grid gap-4 sm:grid-cols-2"><F label="Name or caption" name="name" required maxLength={60} /><F label="Role, if it is a person" name="role" placeholder="Owner" maxLength={60} /></div><label className="label">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="field" /></label></ActionForm>
         </section>
         <section className="flex flex-col gap-4 card p-6">
-          <h2 className="text-2xl font-extrabold">Connections</h2><p>Keys are encrypted and never shown again. In Paystack, set the webhook address to <code className="break-all">{await siteUrl()}/api/webhooks/paystack/{t.slug}</code></p>
+          <h2 className="text-2xl font-extrabold">WhatsApp messages</h2><p>For sending order updates by WhatsApp. Keys are encrypted and never shown again. To take card payments, go to <Link href="/admin/payments" className="font-bold underline underline-offset-4">Payments</Link>.</p>
           <ActionForm action={saveKeys} button="Save keys" reset>
-            <F label="Paystack secret key" name="paystack" type="password" autoComplete="off" placeholder={state(d.s?.paystackSecretEnc)} /><F label="Paystack signing secret" name="webhook" type="password" autoComplete="off" placeholder={state(d.s?.paystackWebhookEnc)} />
             <F label="WhatsApp phone number ID" name="phoneId" autoComplete="off" placeholder={d.s?.whatsappPhoneId ?? 'Not connected yet'} /><F label="WhatsApp access token" name="whatsapp" type="password" autoComplete="off" placeholder={state(d.s?.whatsappTokenEnc)} />
           </ActionForm>
           {d.msgs.length > 0 && <p>Messages so far: {d.msgs.map((m) => `${m._count} ${m.channel} ${m.status.toLowerCase()}`).join(', ')}.</p>}

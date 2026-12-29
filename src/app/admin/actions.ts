@@ -11,11 +11,11 @@ import { form, text, type Result } from '@/lib/form';
 import { parseRand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
 import { advanceOrder, declineOrder } from '@/lib/orders';
-import { refundPayment } from '@/lib/paystack';
+import { keyMode, refundPayment, testKey } from '@/lib/paystack';
 import { UserError } from '@/lib/pricing';
 import { sendSoon } from '@/lib/after-order';
 import { instagramName, isWhatsapp } from '@/lib/social';
-import { getTenant } from '@/lib/tenant';
+import { demoMode, getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
 export type { Result };
@@ -163,7 +163,7 @@ export async function saveVoucher(_: Result, f: FormData): Promise<Result> {
     try {
       await withTenant(tenant.id, async (tx) => {
         await tx.voucher.create({ data: { tenantId: tenant.id, code, kind, value, maxUses, minSpendCents: text(f, 'min') ? money(f, 'min', 'Smallest spend') : 0, oncePerPerson: on(f, 'once'), endsAt: ends ? new Date(`${ends}T23:59:59+02:00`) : null } });
-        await audit(tx, tenant.id, staff.name, 'Added a voucher', code);
+        await audit(tx, tenant.id, staff.name, 'Added a promo code', code);
       });
     } catch (e) { if (duplicate(e)) throw new UserError(`${code} already exists. Choose another code.`); throw e; }
     return `${code} is live`;
@@ -274,14 +274,49 @@ export async function removePerson(id: string) {
   await withTenant(tenant.id, async (tx) => { const p = await tx.person.findUnique({ where: { id } }); if (!p) return; await tx.person.delete({ where: { id } }); await audit(tx, tenant.id, staff.name, 'Removed a photo or person from the website', p.name); });
   revalidatePath('/', 'layout');
 }
+export async function savePaystack(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const secret = text(f, 'paystack'), hook = text(f, 'webhook');
+    if (/^pk_/.test(secret)) throw new UserError('That is the public key. Copy the secret key, which starts with sk_live_ or sk_test_.');
+    if (secret && !/^sk_(test|live)_\w{20,}$/.test(secret)) throw new UserError('A Paystack secret key starts with sk_test_ or sk_live_. Copy the whole key.');
+    if (hook && !hook.startsWith('whsec_')) throw new UserError('A webhook signing secret starts with whsec_.');
+    if (!secret && !hook) throw new UserError('Paste your Paystack secret key first.');
+    if (!(await allow(`paystack:${tenant.id}`, 20, 900))) throw new UserError('Too many tries. Wait 15 minutes.');
+    if (!secret && !(await paystackKeys(tenant.id))) throw new UserError('Paste your Paystack secret key as well.');
+    const check = secret && !demoMode() ? await testKey(secret) : 'ok';
+    if (check === 'refused') throw new UserError('Paystack does not accept that key. Copy it again, the whole line.');
+    // Test and live mode have their own signing secrets, so an old one must not stay behind with a new key.
+    const data = { ...(secret ? { paystackSecretEnc: encrypt(secret), paystackWebhookEnc: null } : {}), ...(hook ? { paystackWebhookEnc: encrypt(hook) } : {}) };
+    await withTenant(tenant.id, async (tx) => { await tx.tenantSecret.upsert({ where: { tenantId: tenant.id }, create: { tenantId: tenant.id, ...data }, update: data }); await audit(tx, tenant.id, staff.name, 'Connected Paystack', !secret ? 'Signing secret' : keyMode(secret) === 'live' ? 'Live key' : 'Test key'); });
+    return check === 'unsure' ? 'Key saved, but we could not reach Paystack to check it' : 'Key saved and encrypted';
+  });
+}
+export async function checkPaystack(): Promise<Result> {
+  const { tenant } = await requireStaff('OWNER');
+  return form(async () => {
+    const keys = await paystackKeys(tenant.id);
+    if (!keys) throw new UserError('Paystack is not connected.');
+    if (!(await allow(`paystack:${tenant.id}`, 20, 900))) throw new UserError('Too many tries. Wait 15 minutes.');
+    const check = demoMode() ? 'ok' : await testKey(keys.secret);
+    if (check !== 'ok') throw new UserError(check === 'refused' ? 'Paystack does not accept this key any more.' : 'We could not reach Paystack. Try again in a few minutes.');
+    return 'Working. Paystack accepts your key.';
+  });
+}
+export async function disconnectPaystack(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    if (!on(f, 'sure')) throw new UserError('Tick the box first.');
+    await withTenant(tenant.id, async (tx) => { await tx.tenantSecret.update({ where: { tenantId: tenant.id }, data: { paystackSecretEnc: null, paystackWebhookEnc: null } }); await audit(tx, tenant.id, staff.name, 'Disconnected Paystack', ''); });
+    return 'Paystack is disconnected';
+  });
+}
 export async function saveKeys(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
-    const secret = text(f, 'paystack'), hook = text(f, 'webhook'), wa = text(f, 'whatsapp'), phoneId = text(f, 'phoneId');
-    if (secret && !/^sk_(test|live)_\w{20,}$/.test(secret)) throw new UserError('A Paystack secret key starts with sk_test_ or sk_live_.');
-    if (hook && !hook.startsWith('whsec_')) throw new UserError('A Paystack signing secret starts with whsec_.');
+    const wa = text(f, 'whatsapp'), phoneId = text(f, 'phoneId');
     if (phoneId && !/^\d{6,20}$/.test(phoneId)) throw new UserError('The WhatsApp phone number ID has digits only.');
-    const data = { ...(secret ? { paystackSecretEnc: encrypt(secret) } : {}), ...(hook ? { paystackWebhookEnc: encrypt(hook) } : {}), ...(wa ? { whatsappTokenEnc: encrypt(wa) } : {}), ...(phoneId ? { whatsappPhoneId: phoneId } : {}) };
+    const data = { ...(wa ? { whatsappTokenEnc: encrypt(wa) } : {}), ...(phoneId ? { whatsappPhoneId: phoneId } : {}) };
     if (!Object.keys(data).length) throw new UserError('Fill in at least one box.');
     await withTenant(tenant.id, async (tx) => { await tx.tenantSecret.upsert({ where: { tenantId: tenant.id }, create: { tenantId: tenant.id, ...data }, update: data }); await audit(tx, tenant.id, staff.name, 'Changed connection keys', Object.keys(data).join(', ')); });
     return 'Keys saved and encrypted';

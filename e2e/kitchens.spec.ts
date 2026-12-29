@@ -102,7 +102,7 @@ test('LiboTech adds a kitchen for a client, changes it and gives the owner a new
   await a.getByLabel('Address', { exact: true }).fill('5 New Road');
   await a.getByRole('button', { name: 'Save details' }).click();
   await expect(a.getByText('Details saved')).toBeVisible();
-  await a.getByLabel('Plan').selectOption('2 to 5 kitchens');
+  await a.getByLabel('Plan').selectOption('few');
   await expect(a.getByText('Plan changed')).toBeVisible();
   await a.getByRole('button', { name: 'Make a new password' }).click();
   await a.getByRole('button', { name: 'Yes, make one' }).click();

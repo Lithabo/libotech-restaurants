@@ -44,10 +44,10 @@ export function Home() {
           <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your size</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day LiboTech switches your kitchen on.</p></div>
           <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">{plans.map((p, i) => (
             <article key={p.id} className={`flex flex-col gap-7 rounded-[28px] p-7 xl:p-9 ${i ? 'bg-surface' : 'bg-hero text-onhero'}`}>
-              <div className="lg:min-h-24"><h3 className="title text-3xl">{p.name}</h3><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}</p></div>
+              <div className="lg:min-h-32"><h3 className="title text-3xl">{p.name}</h3><p className="pt-1 text-lg font-bold">{p.size}</p><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}</p></div>
               <p className="flex min-h-14 flex-wrap items-baseline gap-x-2">{p.monthly === null ? <strong className="title text-2xl">Ask us for a price</strong> : <><strong className="title tab-nums text-5xl">R{p.monthly}</strong> {p.per}</>}</p>
               <ul className="flex flex-1 flex-col gap-3">{p.points.map((x) => <li key={x} className="flex gap-3"><Tick />{x}</li>)}</ul>
-              <Link href={`/start?plan=${p.id}`} className={`btn min-h-14 text-lg ${i ? 'btn-line' : 'bg-accent text-onaccent hover:brightness-105'}`}>Start with {p.name.toLowerCase()}</Link>
+              <Link href={`/start?plan=${p.id}`} className={`btn min-h-14 text-lg ${i ? 'btn-line' : 'bg-accent text-onaccent hover:brightness-105'}`}>Choose {p.name}</Link>
             </article>
           ))}</div>
         </div></section>

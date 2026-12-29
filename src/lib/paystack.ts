@@ -2,6 +2,8 @@ import { hmac512, sameText } from './crypto';
 
 const API = 'https://api.paystack.co';
 
+class PaystackError extends Error { constructor(message: string, readonly code: number) { super(message); } }
+
 async function call<T>(secret: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(API + path, {
     method: body ? 'POST' : 'GET',
@@ -11,8 +13,15 @@ async function call<T>(secret: string, path: string, body?: unknown): Promise<T>
     cache: 'no-store',
   });
   const json = (await res.json().catch(() => ({}))) as { status?: boolean; message?: string; data?: T };
-  if (!res.ok || !json.status || !json.data) throw new Error(`Paystack: ${json.message ?? res.status}`);
+  if (!res.ok || !json.status || !json.data) throw new PaystackError(`Paystack: ${json.message ?? res.status}`, res.status);
   return json.data;
+}
+
+export const keyMode = (secret: string): 'live' | 'test' => (secret.startsWith('sk_live_') ? 'live' : 'test');
+
+/** Asks Paystack for the account balance, which only works with a good key. The balance itself is not kept or shown. */
+export async function testKey(secret: string): Promise<'ok' | 'refused' | 'unsure'> {
+  try { await call(secret, '/balance'); return 'ok'; } catch (e) { return e instanceof PaystackError && (e.code === 401 || e.code === 403) ? 'refused' : 'unsure'; }
 }
 
 export const startPayment = (secret: string, p: { email: string; amount: number; reference: string; callback_url: string; metadata: object }) =>

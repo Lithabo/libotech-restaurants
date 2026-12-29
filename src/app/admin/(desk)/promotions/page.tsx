@@ -13,7 +13,7 @@ export default async function Promotions() {
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <section className="flex flex-col gap-5">
         <h1 className="title text-4xl">Promotions</h1>
-        {!vs.length && <p className="text-lg">No vouchers yet. Create one and share the code.</p>}
+        {!vs.length && <p className="text-lg">No promo codes yet. Create one and share the code.</p>}
         <ul className="card card-list">{vs.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5">
             <div><p className="text-xl font-extrabold">{v.code}</p><p>{v.kind === 'PERCENT' ? `${v.value}% off` : `${rand(v.value)} off`}{v.minSpendCents ? ` when meals reach ${rand(v.minSpendCents)}` : ''}{v.oncePerPerson ? ', once per person' : ''}</p><p className="text-muted">Used {v._count.uses}{v.maxUses ? ` of ${v.maxUses}` : ''} times{v.endsAt ? `. Ends ${longDate(v.endsAt)}` : ''}</p></div>
@@ -22,8 +22,8 @@ export default async function Promotions() {
         ))}</ul>
       </section>
       <section className="card p-6">
-        <h2 className="pb-4 text-2xl font-extrabold">New voucher</h2>
-        <ActionForm action={saveVoucher} button="Create voucher" reset>
+        <h2 className="pb-4 text-2xl font-extrabold">New promo code</h2>
+        <ActionForm action={saveVoucher} button="Create promo code" reset>
           <label className="label">Code<input name="code" required maxLength={20} className="field uppercase" /></label>
           <div className="grid grid-cols-2 gap-4"><label className="label">Type<select name="kind" className="field"><option value="AMOUNT">Rand off</option><option value="PERCENT">Percent off</option></select></label><label className="label">How much<input name="value" required inputMode="decimal" className="field" /></label></div>
           <div className="grid grid-cols-2 gap-4"><label className="label">Smallest spend<input name="min" inputMode="decimal" placeholder="None" className="field" /></label><label className="label">Total uses<input name="maxUses" inputMode="numeric" placeholder="No limit" className="field" /></label></div>
