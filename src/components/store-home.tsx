@@ -32,7 +32,7 @@ export function StoreHome({ t, menu, now, zones, top, shots, signedIn }: { t: Te
   const chat = onWhatsapp(t);
   const [road, ...town] = t.address.split(', ');
   const facts: [keyof typeof icons, string, string][] = (chat ? [
-    ['bag', 'Order on WhatsApp', t.whatsapp], ...(t.phone ? [['phone', 'Call the kitchen', t.phone] as const] : []), ...(t.collectionEnabled ? [['star', 'Collect it hot', 'Straight off the fire'] as const] : []), ['pin', road!, town.join(', ')],
+    ['bag', 'Order on WhatsApp', t.whatsapp], ...(t.phone ? [['phone', 'Call the kitchen', t.phone] as const] : []), ...(t.deliveryEnabled && zone ? [['bike', 'We deliver', zones.map((z) => z.name).join(', ')] as const] : t.collectionEnabled ? [['star', 'Collect it hot', 'Straight off the fire'] as const] : []), ['pin', road!, town.join(', ')],
   ] : [
     ...(t.deliveryEnabled && zone ? [['bike', `Delivery from ${rand(zone.feeCents)}`, `About ${t.prepMinutes + zone.minutes} minutes`] as const] : []),
     ...(t.collectionEnabled ? [['bag', 'Free collection', `Ready in ${t.prepMinutes} minutes`] as const] : []),
