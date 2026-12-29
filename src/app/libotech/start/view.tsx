@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ActionForm } from '@/components/admin';
 import { kinds, plans } from '@/lib/plans';
+import { looks } from '@/lib/samples';
 import { apply } from '../actions';
 
 const tidy = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -16,7 +17,7 @@ export function StartForm({ base, plan }: { base: string; plan: string }) {
         <label className="label">Web address<span className="flex items-center"><input name="slug" required maxLength={40} value={address} onChange={(e) => setSlug(e.target.value.toLowerCase())} className="field rounded-r-none" /><span className="grid min-h-12 shrink-0 place-items-center rounded-r-ui bg-ink px-3 font-semibold text-surface">.{base}</span></span></label>
         <div className="grid gap-4 sm:grid-cols-2"><label className="label">What kind of kitchen?<select name="kind" required defaultValue="" className="field"><option value="" disabled>Choose one</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select></label><label className="label">How many kitchens?<select name="plan" defaultValue={plan} className="field">{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
         <label className="label">Street address or area<input name="address" required maxLength={160} autoComplete="street-address" className="field" /></label>
-        <label className="label">Look of your ordering website<select name="theme" className="field"><option value="docket">The docket: deep green and gold</option><option value="wall">The painted wall: bright yellow, blue and red</option></select></label>
+        <label className="label">Look of your ordering website<select name="theme" className="field">{looks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       </fieldset>
       <fieldset className="flex flex-col gap-4 border-t border-line pt-7"><legend className="title float-left mb-4 w-full text-3xl">You</legend>
         <label className="label">Your name<input name="owner" required maxLength={60} autoComplete="name" className="field" /></label>

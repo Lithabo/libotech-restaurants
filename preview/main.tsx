@@ -5,7 +5,7 @@ import { KitchensView } from '@/app/admin/(desk)/kitchens/view';
 import { PeopleView } from '@/app/admin/(desk)/people/view';
 import { StockView } from '@/app/admin/(desk)/stock/view';
 import { PinPad, Till } from '@/app/admin/(desk)/till/till';
-import { ControlView } from '@/app/libotech/control/view';
+import { KitchenList } from '@/app/libotech/control/list';
 import { Home } from '@/app/libotech/home';
 import { StartForm } from '@/app/libotech/start/view';
 import { Top } from '@/app/libotech/top';
@@ -36,7 +36,7 @@ function App() {
       {help[at] && <p className="border-b border-line bg-[#fce58a] px-4 py-2.5 font-semibold sm:px-8">Preview with practice data. {s.say || help[at]}</p>}
       {at === 'home' && <Home />}
       {at === 'start' && <><Top /><main className="bg-soft px-5 pt-32 pb-10"><h1 className="shout mx-auto max-w-2xl pb-7 text-[clamp(38px,5vw,64px)]">Open your kitchen here</h1><div className="slip mx-auto max-w-2xl p-6 sm:p-9"><StartForm base="example.co.za" plan="one" /></div></main></>}
-      {at === 'control' && <ControlView kitchens={s.all} />}
+      {at === 'control' && <div data-theme="desk" className="bg-page px-4 py-6 sm:px-8"><KitchenList kitchens={s.all} /></div>}
       {desk && <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-8">
         {at === 'till' && (s.shift ? <Till key={s.shift.who} menu={liveMenu()} cashier={s.shift.who} /> : <PinPad people={s.people.filter((p) => p.pin && p.active)} />)}
         {at === 'board' && <Board orders={s.orders} canDecline />}

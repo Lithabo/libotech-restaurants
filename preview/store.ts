@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { BoardOrder } from '@/app/admin/(desk)/board';
 import type { KitchenCard } from '@/app/admin/(desk)/kitchens/view';
 import type { PersonRow } from '@/app/admin/(desk)/people/view';
-import type { KitchenLine } from '@/app/libotech/control/view';
+import type { KitchenLine } from '@/app/libotech/control/lines';
 import type { Menu } from '@/lib/menu';
 import { samples, sampleFor, type Look, type SampleId } from '@/lib/samples';
 

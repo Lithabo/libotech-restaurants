@@ -1,11 +1,21 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { quickOrder, shop, staff } from './help';
 
 const home = shop('kitchens');
 const shot = (p: Page, name: string, fullPage = false) => (process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/${name}-${p.viewportSize()!.width}.png`, fullPage }) : Promise.resolve());
 const clean = async (p: Page) => { await p.waitForTimeout(700); expect((await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]); };
 const fits = async (p: Page) => expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+async function control(browser: Browser, like: Page) {
+  const a = await (await browser.newContext({ viewport: like.viewportSize()! })).newPage();
+  await a.goto(`${home}/control`);
+  await a.getByLabel('Email').fill('control@libotech.example');
+  await a.getByLabel('Password').fill('demo-kitchen-2026');
+  await a.getByRole('button', { name: 'Sign in' }).click();
+  await expect(a.getByRole('heading', { name: /^Sold through your kitchens/ })).toBeVisible();
+  return a;
+}
 
 test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, browser }, info) => {
   const slug = `gogos-${info.project.name}`;
@@ -35,21 +45,83 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('LiboTech is checking your kitchen.')).toBeVisible();
 
-  const a = await (await browser.newContext({ viewport: page.viewportSize()! })).newPage();
-  await a.goto(`${home}/control`);
-  await a.getByLabel('Email').fill('control@libotech.example');
-  await a.getByLabel('Password').fill('demo-kitchen-2026');
-  await a.getByRole('button', { name: 'Sign in' }).click();
-  await expect(a.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
+  const a = await control(browser, page);
+  await expect(a.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   await fits(a); await clean(a); await shot(a, 'control', true);
+  await a.getByRole('link', { name: 'Kitchens', exact: true }).click();
   await a.getByLabel('Find a kitchen or owner').fill(slug);
-  await a.getByRole('button', { name: "Approve Gogo's Kitchen" }).click();
+  await expect(a.getByRole('listitem')).toHaveCount(1);
+  await fits(a); await clean(a); await shot(a, 'control-kitchens', true);
+  await a.getByRole('link', { name: "Gogo's Kitchen" }).click();
+  await a.getByRole('button', { name: "Switch on Gogo's Kitchen" }).click();
   await expect(a.getByText('Free trial, 14 days left')).toBeVisible();
   await a.getByRole('button', { name: "Switch off Gogo's Kitchen" }).click();
   await a.getByRole('button', { name: 'Yes, switch off' }).click();
   await expect(a.getByText('Switched off', { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText('LiboTech has switched this kitchen off')).toBeVisible();
+});
+
+test('LiboTech adds a kitchen for a client, changes it and gives the owner a new password', async ({ page, browser }, info) => {
+  const slug = `crisp-${info.project.name}`, a = await control(browser, page);
+  await a.getByRole('link', { name: 'Add a kitchen' }).first().click();
+  await a.getByLabel('Kitchen name').fill('Crisp Test');
+  await a.getByLabel(/^Web address/).fill('halfpast');
+  await a.getByLabel('Kind of kitchen').selectOption('Chicken takeaway');
+  await a.getByLabel('Look of the website').selectOption('Chilli red and golden yellow');
+  await a.getByLabel('Street address or area').fill('Demo Town');
+  await a.getByLabel("Owner's name").fill('Thandi Test');
+  await a.getByLabel('Phone').fill('082 123 4567');
+  await a.getByLabel('Email').fill(`${slug}@example.com`);
+  await a.getByLabel(/^Switch it on now/).check();
+  await fits(a); await clean(a); await shot(a, 'control-new', true);
+  await a.getByRole('button', { name: 'Add kitchen' }).click();
+  await expect(a.getByText('halfpast.localhost is taken')).toBeVisible();
+  await a.getByLabel(/^Web address/).fill(slug);
+  await a.getByRole('button', { name: 'Add kitchen' }).click();
+  await expect(a.getByRole('heading', { name: 'Crisp Test is added.' })).toBeVisible();
+  await expect(a.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/27821234567\?text=/);
+  await fits(a); await clean(a); await shot(a, 'control-login', true);
+  const password = () => a.getByRole('region', { name: 'Sign-in details' }).locator('dd').last().textContent();
+  const first = (await password())!;
+
+  // The client's website is ready, with the sample menu, photos and special.
+  await page.goto(shop(slug));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Crunchy, golden, gone in minutes/);
+  await expect(page.getByRole('heading', { name: 'Chicken and salad' })).toBeVisible();
+  expect(await page.locator('main img').evaluateAll((x) => Promise.all(x.map(async (i) => (await fetch((i as HTMLImageElement).src)).status)))).toEqual(expect.not.arrayContaining([404]));
+  expect(await page.locator('main img').count()).toBeGreaterThan(12);
+  await fits(page); await clean(page); await shot(page, 'crisp', true);
+  const signIn = async (word: string) => { await page.goto(`${shop(slug)}/admin/login`); await page.getByLabel('Email').fill(`${slug}@example.com`); await page.getByLabel('Password').fill(word); await page.getByRole('button', { name: 'Sign in' }).click(); };
+  await signIn(first);
+  await expect(page.getByRole('heading', { name: /on the pass/ })).toBeVisible();
+
+  await a.getByRole('link', { name: 'Open Crisp Test' }).click();
+  await expect(a.getByRole('heading', { name: 'Crisp Test', level: 1 })).toBeVisible();
+  await fits(a); await clean(a); await shot(a, 'control-kitchen', true);
+  await a.getByLabel('Address', { exact: true }).fill('5 New Road');
+  await a.getByRole('button', { name: 'Save details' }).click();
+  await expect(a.getByText('Details saved')).toBeVisible();
+  await a.getByLabel('Plan').selectOption('2 to 5 kitchens');
+  await expect(a.getByText('Plan changed')).toBeVisible();
+  await a.getByRole('button', { name: 'Make a new password' }).click();
+  await a.getByRole('button', { name: 'Yes, make one' }).click();
+  await expect(a.getByRole('heading', { name: 'Sign-in for Thandi Test' })).toBeVisible();
+  const second = (await password())!;
+  expect(second).not.toBe(first);
+  await page.goto(`${shop(slug)}/admin`);
+  await expect(page).toHaveURL(/login/);
+  await signIn(first);
+  await expect(page.getByText('That email and password do not match.')).toBeVisible();
+  await signIn(second);
+  await expect(page.getByRole('heading', { name: /on the pass/ })).toBeVisible();
+  await page.goto(shop(slug));
+  await expect(page.getByText('5 New Road').first()).toBeAttached();
+});
+
+test('nobody reaches control without signing in', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Runs once');
+  for (const p of ['', '/kitchens', '/new', '/password', '/kitchens/anything']) { await page.goto(`${home}/control${p}`); await expect(page).toHaveURL(/\/control\/login$/); }
 });
 
 test('hides the platform pages from kitchens, and kitchens from the platform', async ({ page }) => {

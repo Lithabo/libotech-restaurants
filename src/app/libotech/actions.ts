@@ -6,8 +6,10 @@ import { checkPassword, hashPassword } from '@/lib/crypto';
 import { allow, db, forgive } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
 import { kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
-import { kinds, plans } from '@/lib/plans';
+import { kitchenFields } from '@/lib/kitchen-fields';
+import { plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
+import { isLook } from '@/lib/samples';
 
 const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
@@ -15,16 +17,13 @@ export async function apply(_: Result, f: FormData): Promise<Result> {
   let slug = '';
   const r = await form(async () => {
     const p = z.object({
-      name: z.string().min(2, 'Enter the name of your kitchen.').max(60), kind: z.enum(kinds as [string, ...string[]], 'Choose what kind of kitchen it is.'), plan: z.enum(plans.map((x) => x.id) as [string, ...string[]], 'Choose how many kitchens you have.'),
-      address: z.string().min(3, 'Enter the area or street address.').max(160), owner: z.string().min(2, 'Enter your name.').max(60),
-      phone: z.string().transform((s) => s.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^(\+27|0)\d{9}$/, 'Enter a phone number like 082 123 4567.')),
-      email: z.email('Enter an email address like name@example.com.').transform((s) => s.toLowerCase()), password: z.string().min(12, 'Use at least 12 characters for the password. Three random words work well.').max(200),
+      ...kitchenFields, password: z.string().min(12, 'Use at least 12 characters for the password. Three random words work well.').max(200),
     }).parse({ ...Object.fromEntries(['name', 'kind', 'plan', 'address', 'owner', 'phone', 'email'].map((k) => [k, text(f, k)])), password: String(f.get('password') ?? '') });
     slug = makeSlug(text(f, 'slug') || p.name);
     const bad = slugProblem(slug); if (bad) throw new UserError(bad);
     if (!(await allow(`apply:${await visitorIp()}`, 12, 3600))) throw new UserError('Too many tries. Wait an hour, or contact LiboTech.');
     try {
-      await db.$queryRaw`SELECT kitchen_apply(${slug}, ${`${slug}.${kitchenBase()}`}, ${p.name}, ${p.kind}, ${p.plan}, ${text(f, 'theme') === 'wall' ? 'wall' : 'docket'}, ${p.address}, ${p.phone}, ${p.email}, ${p.owner}, ${await hashPassword(p.password)})`;
+      await db.$queryRaw`SELECT kitchen_apply(${slug}, ${`${slug}.${kitchenBase()}`}, ${p.name}, ${p.kind}, ${p.plan}, ${isLook(text(f, 'theme')) ? text(f, 'theme') : 'docket'}, ${p.address}, ${p.phone}, ${p.email}, ${p.owner}, ${await hashPassword(p.password)})`;
     } catch (e) { if (taken(e)) throw new UserError(`${slug}.${kitchenBase()} is taken. Choose another web address.`); throw e; }
     return '';
   });

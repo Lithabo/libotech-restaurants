@@ -227,7 +227,7 @@ export async function saveShop(_: Result, f: FormData): Promise<Result> {
   return form(async () => {
     const p = z.object({
       name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), promoTitle: z.string().max(40, 'Keep the special headline under 40 letters.'), promoText: z.string().max(160), promoItemId: z.string().max(40), address: z.string().max(160), phone: z.string().max(30),
-      email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(['docket', 'wall']), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
+      email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(['docket', 'wall', 'crisp']), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
     }).parse(Object.fromEntries([...f].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, String(v).trim()])));
     const heroImageId = await savePhoto(tenant.id, f.get('photo'));
     const logoImageId = await savePhoto(tenant.id, f.get('logo')), promoImageId = await savePhoto(tenant.id, f.get('promoPhoto'));

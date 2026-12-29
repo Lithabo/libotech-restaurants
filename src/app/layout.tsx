@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export async function generateViewport(): Promise<Viewport> {
   const t = await findTenant();
-  return { width: 'device-width', initialScale: 1, themeColor: t?.theme === 'wall' ? '#0b1e52' : '#072a1f' };
+  return { width: 'device-width', initialScale: 1, themeColor: t?.theme === 'wall' ? '#0b1e52' : t?.theme === 'crisp' ? '#2b0f0a' : '#072a1f' };
 }
 
 export default async function Root({ children }: { children: React.ReactNode }) {

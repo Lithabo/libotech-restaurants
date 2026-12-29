@@ -19,6 +19,8 @@ export default {
   allowedDevOrigins: ['*.localhost'],
   serverExternalPackages: ['@react-pdf/renderer', 'sharp'],
   experimental: { serverActions: { bodySizeLimit: '9mb' } },
+  // The starter menus' photos are read by the server when LiboTech adds a kitchen.
+  outputFileTracingIncludes: { '/libotech/control/**': ['./assets/samples/*'] },
   headers: async () => [
     {
       source: '/(.*)',

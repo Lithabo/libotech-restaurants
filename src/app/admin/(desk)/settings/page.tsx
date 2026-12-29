@@ -1,3 +1,4 @@
+import { looks } from '@/lib/samples';
 import { ActionForm } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
@@ -28,7 +29,7 @@ export default async function Settings() {
             <label className="label">Meal<select name="promoItemId" defaultValue={t.promoItemId ?? ''} className="field"><option value="">No special right now</option>{d.meals.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
             <F label="Special headline" name="promoTitle" value={t.promoTitle} maxLength={40} /><F label="Line under the special" name="promoText" value={t.promoText} maxLength={160} /><label className="label">Special photo<input name="promoPhoto" type="file" accept="image/jpeg,image/png,image/webp" className="field" /></label>
           </fieldset>
-          <label className="label">Look<select name="theme" defaultValue={t.theme} className="field"><option value="docket">The docket</option><option value="wall">The painted wall</option></select></label>
+          <label className="label">Look<select name="theme" defaultValue={t.theme} className="field">{looks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <F label="Address" name="address" value={t.address} /><div className="grid gap-4 sm:grid-cols-2"><F label="Phone" name="phone" value={t.phone} /><F label="Email" name="email" type="email" value={t.email} required /><F label="VAT number, if registered" name="vatNumber" value={t.vatNumber ?? ''} inputMode="numeric" /><F label="Kitchen minutes" name="prep" value={String(t.prepMinutes)} inputMode="numeric" /><F label="Smallest order in rand" name="min" value={String(t.minOrderCents / 100)} inputMode="decimal" /><F label="Rand value of one point" name="point" value={(t.pointValueCents / 100).toFixed(2)} inputMode="decimal" /></div>
           <div className="flex flex-wrap gap-x-8"><label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="delivery" defaultChecked={t.deliveryEnabled} className="size-5" />Delivery</label><label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="collection" defaultChecked={t.collectionEnabled} className="size-5" />Collection</label></div>
         </ActionForm>

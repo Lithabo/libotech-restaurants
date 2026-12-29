@@ -5,7 +5,8 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
 
 export function AdminNav({ links }: { links: [string, string][] }) {
-  const path = usePathname();
+  // LiboTech's own pages live under /libotech on the server, but not in the address people see.
+  const path = usePathname().replace(/^\/libotech/, '');
   const nav = useRef<HTMLElement>(null);
   // On a phone the tabs scroll sideways, so bring the open one into view without moving the page.
   useEffect(() => {
@@ -15,7 +16,7 @@ export function AdminNav({ links }: { links: [string, string][] }) {
   return (
     <nav ref={nav} aria-label="Dashboard" className="desk-nav">
       {links.map(([href, name]) => {
-        const here = href === '/admin' ? path === href : path.startsWith(href);
+        const here = href === '/admin' || href === '/control' ? path === href : path.startsWith(href);
         return <Link key={href} href={href} aria-current={here ? 'page' : undefined}>{name}</Link>;
       })}
     </nav>

@@ -53,6 +53,10 @@ export const samples = {
 export type SampleId = keyof typeof samples;
 export const sampleFor = (kind: string): SampleId => (kind === 'Kota or street food' ? 'kota' : kind === 'Chicken takeaway' ? 'chicken' : 'grill');
 export type Look = 'docket' | 'wall' | 'crisp';
+export const looks: [Look, string][] = [['docket', 'Deep green and gold'], ['wall', 'Bright yellow, blue and red'], ['crisp', 'Chilli red and golden yellow']];
+export const isLook = (x: string): x is Look => looks.some(([l]) => l === x);
+/** The big photo at the top of a new ordering website. The painted wall shows words instead, unless it has the cut-out kota. */
+export const heroPhoto = (kind: string, look: Look) => { const k = sampleFor(kind); return look === 'wall' && k !== 'kota' ? null : look !== 'wall' && k === 'kota' ? 'promo-kota' : samples[k].hero; };
 /** The first words on a new ordering website, until the owner writes their own. */
 export function firstWords(kind: string, look: Look): [title: string, text: string] {
   if (look === 'wall') return kind === 'Kota or street food' ? ['Kota', 'Built the way you say it, and ready when you are.'] : ['Hungry?', 'Order here, pay online, and we start cooking.'];

@@ -9,7 +9,7 @@ import { AdminNav, PauseButton } from '@/components/admin';
 import { Reveal } from '@/components/motion';
 import { StoreFrame } from '@/components/store-frame';
 import { StoreHome } from '@/components/store-home';
-import { firstWords, sampleFor, samples } from '@/lib/samples';
+import { firstWords, heroPhoto, sampleFor, samples } from '@/lib/samples';
 import type { Tenant } from '@/lib/tenant';
 import { liveMenu, makes, s, stockOf, zones, type Client, type Placed } from './store';
 
@@ -19,9 +19,9 @@ const hours = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: 600, clo
 
 /** The practice shop as the real screens expect it. */
 function tenant(c: Client): Tenant {
-  const k = sampleFor(c.kind), menu = samples[k], [heroTitle, heroText] = firstWords(c.kind, c.look);
+  const k = sampleFor(c.kind), menu = samples[k], [heroTitle, heroText] = firstWords(c.kind, c.look), hero = heroPhoto(c.kind, c.look);
   return {
-    id: 'client', slug: `preview-${c.name}`, name: c.name, theme: c.look, heroTitle, heroText, heroImageId: c.look === 'wall' && k !== 'kota' ? null : c.look !== 'wall' && k === 'kota' ? 'promo-kota.webp' : `${menu.hero}.webp`, logoImageId: c.logo || null,
+    id: 'client', slug: `preview-${c.name}`, name: c.name, theme: c.look, heroTitle, heroText, heroImageId: hero && `${hero}.webp`, logoImageId: c.logo || null,
     promoTitle: menu.special, promoText: menu.specialText, promoImageId: `${menu.specialPhoto}.webp`, promoItemId: menu.special, address: c.address, phone: c.phone, email: '', vatNumber: null, vatRateBp: 1500, paused: s.paused,
     deliveryEnabled: true, collectionEnabled: true, prepMinutes: 20, minOrderCents: 0, pointValueCents: 5, nextOrder: 1, createdAt: new Date(), state: 'ACTIVE', plan: 'one', kind: c.kind, trialEndsAt: null, groupId: null,
   };
