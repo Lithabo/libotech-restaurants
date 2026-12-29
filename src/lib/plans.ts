@@ -9,4 +9,4 @@ export const plans: { id: 'one' | 'few' | 'many'; name: string; for: string; mon
   { id: 'many', name: '6 or more', for: 'Franchises, caterers and food groups', monthly: null, per: '', points: ['Everything in 2 to 5 kitchens', 'Setup done with your team', 'A plan built around your kitchens'] },
 ];
 export const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
-export const kinds = ['Takeaway', 'Restaurant', 'Kota or street food', 'Home kitchen', 'Caterer', 'Food truck', 'Something else'];
+export const kinds = ['Takeaway', 'Restaurant', 'Chicken takeaway', 'Kota or street food', 'Home kitchen', 'Caterer', 'Food truck', 'Something else'];

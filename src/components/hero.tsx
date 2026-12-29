@@ -34,7 +34,7 @@ export function Hero({ t }: { t: Tenant }) {
       <div className="relative flex min-h-[720px] items-end overflow-hidden sm:items-center lg:min-h-[min(860px,calc(100dvh-60px))] lg:pt-15">
         {img && <div className="hero-photo absolute inset-x-0 top-0 -z-10 h-[380px] sm:h-full"><img src={img} srcSet={`${img}?w=960 960w, ${img} 2000w`} sizes="(max-width: 640px) 480px, 100vw" alt="" fetchPriority="high" className="hero-drift h-full w-full object-cover object-[72%_50%] sm:object-[72%_70%]" /></div>}
         {/* Keeps the words readable over any photo a restaurant uploads. */}
-        {img && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(10_31_24)_46%,rgb(10_31_24/0.5)_54%,rgb(10_31_24/0)_64%)] sm:bg-[linear-gradient(to_right,rgb(7_26_19/0.88)_12%,rgb(7_26_19/0.5)_38%,rgb(7_26_19/0)_58%)]" />}
+        {img && <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(var(--shade))_46%,rgb(var(--shade)/0.5)_54%,rgb(var(--shade)/0)_64%)] sm:bg-[linear-gradient(to_right,rgb(var(--shade)/0.88)_12%,rgb(var(--shade)/0.5)_38%,rgb(var(--shade)/0)_58%)]" />}
         <div className="mx-auto flex w-full max-w-[1440px] flex-col px-5 pt-10 pb-7 max-sm:gap-4 sm:gap-7 sm:pb-9 sm:px-8 lg:px-12">
           <h1 className="hero-line shout text-balance"><Words text={t.heroTitle} /></h1>
           <p className="hero-up max-w-[34ch] text-xl leading-snug font-semibold sm:text-2xl">{t.heroText}</p>

@@ -9,19 +9,26 @@ import { ControlView } from '@/app/libotech/control/view';
 import { Home } from '@/app/libotech/home';
 import { StartForm } from '@/app/libotech/start/view';
 import { Top } from '@/app/libotech/top';
-import { liveMenu, makes, s, stockOf, useStore } from './store';
+import { ClientViews, clientViews } from './client';
+import { dress, liveMenu, makes, s, stockOf, useStore, type Client } from './store';
 
 const views: [string, string][] = [['home', 'Website'], ['start', 'Join form'], ['control', 'LiboTech control'], ['till', 'Till'], ['board', 'Kitchen board'], ['stock', 'Stock'], ['people', 'People'], ['kitchens', 'My kitchens']];
 const help: Record<string, string> = {
   start: 'Fill this in with made-up details. The kitchen then waits for you in LiboTech control.', control: 'Only you see this. Approve a kitchen, change its plan or switch it off.', till: 'Practice PINs: Lindiwe 2580, Sibusiso 1470. Sell something, then open Kitchen board and Stock.',
   board: 'Orders from the counter and online land here. Tap the black button to move one along.', stock: 'Sell a meal on the till and these numbers drop.', people: 'Add a cashier with a PIN, then use that PIN on the till.', kitchens: 'One owner, several kitchens. Add one, then approve it in LiboTech control.',
 };
-const read = () => (views.some(([v]) => v === location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+/** A page made for one client says who it is for in window.CLIENT, and then shows only that client's screens. */
+const own = (window as unknown as { CLIENT?: Client }).CLIENT;
+if (own) dress(own);
+const known = (h: string) => views.some(([v]) => v === h) || clientViews.includes(h);
+const read = () => own ? (clientViews.includes(location.hash.slice(1)) && !['track'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'shop') : (views.some(([v]) => v === location.hash.slice(1)) ? location.hash.slice(1) : 'home');
 
 function App() {
   useStore();
   const [at, setAt] = useState(read);
-  useEffect(() => { const f = () => { const h = location.hash.slice(1); if (views.some(([v]) => v === h)) { setAt(h); s.say = ''; window.scrollTo(0, 0); } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const f = () => { const h = location.hash.slice(1); if (own ? clientViews.includes(h) : known(h)) { setAt(h); s.say = ''; window.scrollTo(0, 0); } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  s.at = at;
+  if (s.client) return <ClientViews at={at} />;
   const desk = ['till', 'board', 'stock', 'people', 'kitchens'].includes(at);
   return (
     <div data-theme={desk ? 'desk' : 'platform'} className="min-h-dvh bg-page font-body text-ink">
