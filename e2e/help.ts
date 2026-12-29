@@ -9,6 +9,9 @@ export async function staff(browser: Browser, slug = 'halfpast', who = 'owner') 
   await page.getByLabel('Password').fill('demo-kitchen-2026');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: /on the pass/ })).toBeVisible();
+  // Owners and managers land on Today. The board they work from is one tap away.
+  const board = page.getByRole('link', { name: 'Open the order board' });
+  if (await board.count()) { await board.click(); await expect(page).toHaveURL(/\/admin\/orders$/); await expect(page.getByRole('heading', { name: /on the pass/, level: 1 })).toBeVisible(); }
   return page;
 }
 

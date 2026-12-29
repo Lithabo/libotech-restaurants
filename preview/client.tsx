@@ -63,14 +63,14 @@ export function ClientViews({ at }: { at: string }) {
           : at === 'track' && s.placed ? <Track o={s.placed} />
           : <StoreHome t={t} menu={menu} now={now} zones={zones} top={[menu[0]!.items[0]!.id, samples[sampleFor(c.kind)].special]} signedIn={false} />}
       </StoreFrame><Reveal /></div>
-      : <div data-theme="desk" className="desk min-h-dvh bg-page font-body text-ink">
-        <header className="site-header desk-bar xl:!top-[72px]"><a href="#board" className="desk-name title">{c.name}</a><AdminNav links={[['/admin', 'Orders'], ['/admin/till', 'Till'], ['/admin/stock', 'Stock'], ['/admin/people', 'People']]} /><div className="desk-acts"><PauseButton paused={s.paused} /></div></header>
-        <main className="mx-auto max-w-[1500px] px-4 pt-6 pb-16 sm:px-8 xl:pt-9">
+      : <div data-theme="desk" data-brand={c.look} className="desk min-h-dvh font-body text-ink">
+        <header className="site-header desk-bar xl:!top-[72px]"><a href="#board" className="desk-name title"><span aria-hidden className="desk-mark">{c.name[0]}</span><span>{c.name}</span></a><AdminNav links={[['/admin', 'Orders'], ['/admin/till', 'Till'], ['/admin/stock', 'Stock'], ['/admin/people', 'People']]} /><div className="desk-acts"><PauseButton paused={s.paused} /></div></header>
+        <div className="desk-sheet"><main className="mx-auto max-w-[1500px] px-4 pt-6 pb-16 sm:px-8 xl:pt-9">
           {at === 'till' && <><p className="mb-5 rounded-[20px] bg-[#fcd95b] px-5 py-3 font-semibold">Practice PIN for Lindiwe: 2580. Type any amount for the cash in the drawer.</p>{s.shift ? <Till key={s.shift.who} menu={menu} cashier={s.shift.who} /> : <PinPad people={s.people.filter((p) => p.pin && p.active)} />}</>}
           {at === 'board' && <Board orders={s.orders} canDecline />}
           {at === 'stock' && <StockView boss stock={s.stock.map((x) => ({ ...x, meals: s.recipe.filter((r) => r.item === x.id).length }))} recipes={s.menu.flatMap((x) => x.items).map((m) => ({ id: m.id, name: m.name, canMake: makes(m.id), uses: s.recipe.filter((r) => r.meal === m.id).map((r) => ({ id: r.id, name: r.item, qty: r.qty, unit: stockOf(r.item).unit })) }))} />}
           {at === 'people' && <PeopleView people={s.people} />}
-        </main>
+        </main></div>
       </div>}
     </>
   );

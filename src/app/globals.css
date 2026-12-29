@@ -65,9 +65,13 @@
 /* The staff dashboard keeps one calm look, whatever theme the storefront wears. */
 [data-theme='desk'] {
   --page: #eef3f0; --onpage: #0f2620; --soft: #eef3f0; --surface: #ffffff; --ink: #0f2620; --muted: #4a5d56; --line: #dbe4df;
-  --action: #0f4a39; --onaction: #ffffff; --accent: #fcd95b; --onaccent: #0f2620; --photo: #dfe8e3; --side: #0c3529; --lane: #e1e9e5; --corner: 14px;
+  --action: #0f4a39; --onaction: #ffffff; --accent: #fcd95b; --onaccent: #0f2620; --photo: #dfe8e3; --side: #0c3529; --lane: #e4ebe7; --corner: 14px; --chart: #1c7d5d; --chart-soft: #a9d3c1;
   --display: 'Archivo Variable', 'Wide Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 680; --title-stretch: 110%; --title-space: -0.025em;
 }
+
+/* Each kitchen's dashboard wears that kitchen's own colours. */
+[data-theme='desk'][data-brand='crisp'] { --page: #f8f5f3; --onpage: #2b0f0a; --soft: #f5efeb; --ink: #2b0f0a; --muted: #6b4f47; --line: #e9e0da; --action: #2b0f0a; --accent: #ffb81c; --onaccent: #2b0f0a; --photo: #f0e6df; --side: #2b0f0a; --lane: #ede6e1; --chart: #d8491f; --chart-soft: #f4c3ab; }
+[data-theme='desk'][data-brand='wall'] { --page: #f4f6fc; --onpage: #0b1e52; --soft: #eef2fc; --ink: #0b1e52; --muted: #46547f; --line: #dbe2f3; --action: #0b1e52; --accent: #ffc91f; --onaccent: #0b1e52; --photo: #dfe6f8; --side: #0b1e52; --lane: #e4e9f7; --chart: #2458cf; --chart-soft: #b6c9f6; }
 
 /* LiboTech's own pages: bottle green, with the colours of paper dockets inside a clean screen. */
 [data-theme='platform'] {
@@ -160,31 +164,40 @@
   .desk .font-extrabold { font-weight: 700; }
   .desk .slip { box-shadow: none; }
 
-  /* Phones and tablets: a floating bar with the tabs under the name. Wide screens: a green panel down the side. */
-  .desk-bar { position: sticky; z-index: 20; top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; margin: 8px 8px 0; border-radius: 26px; background: var(--side); color: #fff; padding: 10px 10px 8px 18px; }
-  .desk-name { overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
-  .desk-acts { display: flex; align-items: center; gap: 4px; }
+  /* The dashboard frame. Phones and tablets: the name on top, the pages along the bottom where a thumb reaches.
+     Wide screens: everything sits on the kitchen's dark colour, and the page is one sheet laid on it. */
+  .desk { display: flow-root; background: var(--side); }
+  .desk-bar { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; color: #fff; padding: 10px 14px; }
+  .desk-name { display: flex; min-width: 0; align-items: center; gap: 11px; font-size: 18px; line-height: 1.1; }
+  .desk-mark { display: grid; width: 42px; height: 42px; flex-shrink: 0; place-items: center; overflow: hidden; border-radius: 13px; background: var(--accent); color: var(--onaccent); font-size: 22px; object-fit: cover; }
+  .desk-acts { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
   .desk-acts .btn { min-height: 44px; padding: 6px 16px; font-size: 15px; }
   .desk-pause { border-color: rgb(255 255 255 / 0.4); }
-  .desk-out { min-height: 44px; border-radius: 999px; padding-inline: 12px; font-weight: 600; }
-  .desk-out:hover { background: rgb(255 255 255 / 0.1); }
-  .desk-nav { display: flex; grid-row: 2; grid-column: 1 / -1; gap: 2px; margin-left: -8px; overflow-x: auto; scrollbar-width: none; }
-  .desk-nav a { display: flex; min-height: 44px; flex-shrink: 0; align-items: center; border-radius: 999px; padding-inline: 15px; color: rgb(255 255 255 / 0.82); font-weight: 600; transition: background-color 0.2s, color 0.2s; }
-  .desk-nav a:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
-  .desk-nav a[aria-current] { background: var(--accent); color: var(--onaccent); }
+  .desk-out { display: flex; min-height: 44px; align-items: center; gap: 11px; border-radius: 12px; padding-inline: 12px; color: rgb(255 255 255 / 0.82); font-weight: 600; }
+  .desk-out:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .desk-badge { display: grid; min-width: 22px; height: 22px; place-items: center; border-radius: 99px; background: var(--accent); color: var(--onaccent); padding-inline: 6px; font-size: 13px; font-weight: 750; }
+  .desk-nav { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: flex; gap: 2px; overflow-x: auto; border-top: 1px solid rgb(255 255 255 / 0.14); background: var(--side); padding: 6px 8px max(6px, env(safe-area-inset-bottom)); scrollbar-width: none; }
+  .desk-nav a { position: relative; display: flex; min-width: 74px; min-height: 54px; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; padding-inline: 8px; color: rgb(255 255 255 / 0.78); font-size: 13px; font-weight: 600; transition: background-color 0.2s, color 0.2s; }
+  .desk-nav a:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
+  .desk-nav a[aria-current] { background: rgb(255 255 255 / 0.14); color: #fff; }
+  .desk-nav a[aria-current] svg { color: var(--accent); }
+  .desk-nav .desk-badge { position: absolute; top: 2px; left: calc(50% + 6px); }
   .desk-bar :focus-visible { outline-offset: -3px; }
+  .desk-sheet { display: flow-root; min-height: calc(100dvh - 64px); border-radius: 24px 24px 0 0; background: var(--page); padding-bottom: 88px; }
   @media (max-width: 519px) {
-    .desk-bar { column-gap: 8px; padding-left: 16px; }
-    .desk-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; line-height: 1.1; white-space: normal; }
+    .desk-name > span:last-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; }
     .desk-acts .btn { padding-inline: 13px; font-size: 14px; }
-    .desk-out { padding-inline: 8px; font-size: 14px; }
   }
   @media (min-width: 1280px) {
-    .desk { padding-left: 256px; }
-    .desk-bar { position: fixed; top: 12px; bottom: 12px; left: 12px; display: flex; width: 232px; flex-direction: column; align-items: stretch; gap: 22px; margin: 0; overflow-y: auto; border-radius: 30px; padding: 24px 14px 14px; }
-    .desk-name { padding-inline: 14px; font-size: 21px; line-height: 1.1; white-space: normal; }
-    .desk-nav { flex-direction: column; margin: 0; overflow: visible; }
-    .desk-acts { flex-direction: column; align-items: stretch; margin-top: auto; gap: 6px; }
+    .desk { padding-left: 236px; }
+    .desk-bar { position: fixed; top: 0; bottom: 0; left: 0; width: 236px; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 18px; overflow-y: auto; padding: 20px 12px 14px; scrollbar-width: none; }
+    .desk-name { padding-inline: 8px; }
+    .desk-nav { position: static; flex-direction: column; overflow: visible; border: 0; padding: 0; }
+    .desk-nav a { min-height: 40px; flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; border-radius: 12px; padding-inline: 12px; font-size: 16px; }
+    .desk-nav a[data-break] { margin-top: 14px; }
+    .desk-nav .desk-badge { position: static; margin-left: auto; }
+    .desk-acts { flex-direction: column; align-items: stretch; margin-top: auto; gap: 2px; }
+    .desk-sheet { min-height: calc(100dvh - 20px); margin: 10px 10px 10px 0; border-radius: 26px; padding-bottom: 0; }
   }
 
   .btn-line { border: 1.5px solid currentColor; background: transparent; }
@@ -223,6 +236,10 @@
 /* Small confirmations */
 .tick { animation: tick 0.24s var(--ease-smooth); }
 .bump { animation: bump 0.32s var(--ease-smooth); }
+/* The end of today's line breathes, so the screen reads as live. */
+.now-dot::after { content: ''; position: absolute; inset: 0; border-radius: 99px; background: inherit; animation: ping 2.2s var(--ease-smooth) infinite; }
+@keyframes ping { from { transform: scale(1); opacity: 0.6; } 70%, to { transform: scale(3); opacity: 0; } }
+.no-bar { scrollbar-width: none; }
 .note { display: inline-block; animation: tick 0.28s var(--ease-smooth); }
 .draw { stroke-dasharray: 1; animation: draw 0.4s var(--ease-smooth) 0.06s both; }
 .breathe { animation: breathe 1.6s ease-in-out 3; }

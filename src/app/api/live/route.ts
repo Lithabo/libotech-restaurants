@@ -1,5 +1,6 @@
 import { currentStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
+import { keepPractising } from '@/lib/practice';
 import { getTenant } from '@/lib/tenant';
 
 /** Tells an open page that something changed; the page then reloads its own data. */
@@ -7,6 +8,7 @@ export async function GET(req: Request) {
   const tenant = await getTenant();
   const token = new URL(req.url).searchParams.get('order');
   if (!token && !(await currentStaff())) return new Response(null, { status: 401 });
+  if (!token) await keepPractising(tenant);
   const version = () =>
     withTenant(tenant.id, async (tx) => {
       const a = await tx.order.aggregate({ where: token ? { token } : { paidAt: { not: null } }, _max: { updatedAt: true }, _count: true });

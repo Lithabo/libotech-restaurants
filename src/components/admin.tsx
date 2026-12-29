@@ -2,22 +2,26 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { Icon } from './icons';
 import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
 
-export function AdminNav({ links }: { links: [string, string][] }) {
+/** Where a new group of links starts, so the list reads as a few short ones. */
+const breaks = new Set(['Menu', 'Sales', 'Hours']);
+
+export function AdminNav({ links }: { links: [href: string, name: string, waiting?: number][] }) {
   // LiboTech's own pages live under /libotech on the server, but not in the address people see.
   const path = usePathname().replace(/^\/libotech/, '');
   const nav = useRef<HTMLElement>(null);
-  // On a phone the tabs scroll sideways, so bring the open one into view without moving the page.
+  // On a phone the tabs sit at the bottom and scroll sideways, so bring the open one into view without moving the page.
   useEffect(() => {
     const bar = nav.current!, on = bar.querySelector<HTMLElement>('[aria-current]');
     if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   }, [path]);
   return (
     <nav ref={nav} aria-label="Dashboard" className="desk-nav">
-      {links.map(([href, name]) => {
+      {links.map(([href, name, waiting]) => {
         const here = href === '/admin' || href === '/control' ? path === href : path.startsWith(href);
-        return <Link key={href} href={href} aria-current={here ? 'page' : undefined}>{name}</Link>;
+        return <Link key={href} href={href} aria-current={here ? 'page' : undefined} data-break={breaks.has(name) || undefined}><Icon name={name} />{name}{!!waiting && <span aria-hidden className="desk-badge tab-nums">{waiting}</span>}</Link>;
       })}
     </nav>
   );

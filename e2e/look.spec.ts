@@ -45,10 +45,10 @@ test('customer pages are accessible and fit the screen in both themes', async ({
 test('dashboard pages are accessible and fit the screen', async ({ browser, page: p }, info) => {
   const page = await staff(browser);
   await page.setViewportSize(p.viewportSize()!);
-  for (const path of ['', '/menu', '/menu/new', '/sales', '/promotions', '/customers', '/hours', '/settings']) {
+  for (const path of ['', '/orders', '/menu', '/menu/new', '/sales', '/promotions', '/customers', '/hours', '/settings']) {
     await page.goto(`${shop('halfpast')}/admin${path}`);
     await check(page, `admin${path}`);
-    await page.screenshot({ path: `screenshots/admin${path.replaceAll('/', '-') || '-orders'}-${info.project.name}.png`, fullPage: path !== '/customers' });
+    await page.screenshot({ path: `screenshots/admin${path.replaceAll('/', '-') || '-today'}-${info.project.name}.png`, fullPage: path !== '/customers' });
   }
 });
 

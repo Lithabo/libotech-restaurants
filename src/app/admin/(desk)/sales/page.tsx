@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime, rand } from '@/lib/format';
 import { sales, type Range } from '@/lib/sales';
+import { photos } from '@/lib/today';
 
 export const metadata = { title: 'Sales' };
 const ranges: [Range, string, string, string][] = [['day', 'Today', 'today', 'this time yesterday'], ['week', '7 days', 'last 7 days', 'the 7 days before'], ['month', '30 days', 'last 30 days', 'the 30 days before']];
@@ -15,6 +16,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const wanted = (await searchParams).range;
   const [range, , name, against] = ranges.find(([k]) => k === wanted) ?? ranges[1]!;
   const d = await withTenant(tenant.id, (tx) => sales(tx, range));
+  const pics = await withTenant(tenant.id, photos);
   const shifts = await withTenant(tenant.id, (tx) => tx.shift.findMany({ where: { closedAt: { not: null } }, orderBy: { closedAt: 'desc' }, take: 10, include: { staff: { select: { name: true } } } }));
   const change = d.prevCents ? Math.round(((d.totalCents - d.prevCents) / d.prevCents) * 100) : null;
   const best = d.meals[0]?.n ?? 1;
@@ -33,8 +35,9 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
         <h2 className="pb-3 text-2xl font-extrabold">Best sellers, {name}</h2>
         {!d.meals.length && <p>Nothing sold in this period yet.</p>}
         <ul>{d.meals.map((m) => (
-          <li key={m.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-line py-2.5 sm:grid-cols-[190px_minmax(0,1fr)_90px_110px]">
-            <span className="font-bold">{m.name}</span><span aria-hidden className="grow-x col-span-2 row-start-2 h-3 bg-action sm:col-span-1 sm:row-start-auto" style={{ width: `${(m.n / best) * 100}%`, borderRadius: '99px' }} />
+          <li key={m.name} className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-line py-2.5 sm:grid-cols-[52px_190px_minmax(0,1fr)_90px_110px]">
+            {pics.byName.get(m.name) ? <img src={`/media/${pics.byName.get(m.name)}?w=480`} alt="" className="row-span-2 size-13 rounded-[14px] object-cover sm:row-span-1" /> : <span aria-hidden className="row-span-2 size-13 rounded-[14px] bg-photo sm:row-span-1" />}
+            <span className="font-bold">{m.name}</span><span aria-hidden className="grow-x col-span-2 col-start-2 row-start-2 h-3 bg-[var(--chart)] sm:col-start-auto sm:col-span-1 sm:row-start-auto" style={{ width: `${(m.n / best) * 100}%`, borderRadius: '99px' }} />
             <span className="tab-nums text-right">{m.n} sold</span><span className="tab-nums hidden text-right font-bold sm:block">{whole(m.cents)}</span>
           </li>
         ))}</ul>

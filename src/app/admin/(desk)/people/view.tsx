@@ -32,7 +32,7 @@ export function PeopleView({ people }: { people: PersonRow[] }) {
           ) : null;
         })}
       </div>
-      <section className="flex flex-col gap-4 card p-6 lg:sticky lg:top-36 xl:top-9"><h2 className="text-2xl font-extrabold">Add someone</h2>
+      <section className="flex flex-col gap-4 card p-6 lg:sticky lg:top-4 xl:top-9"><h2 className="text-2xl font-extrabold">Add someone</h2>
         <ActionForm action={addPerson} button="Add them" reset>
           <label className="label">Name<input name="name" required maxLength={60} className="field" /></label>
           <label className="label">Job<select name="role" value={role} onChange={(e) => setRole(e.target.value)} className="field">{roles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>

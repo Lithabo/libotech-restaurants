@@ -88,7 +88,7 @@ test('pauses orders, creates a voucher, sets a holiday and shows sales', async (
   await expect(a.getByText('2030-12-25')).toBeVisible();
 
   await a.getByRole('link', { name: 'Sales' }).click();
-  for (const r of ['Today', '30 days', '7 days']) { await a.getByRole('link', { name: r, exact: true }).click(); await expect(a.getByRole('heading', { name: new RegExp(r === 'Today' ? 'by hour' : 'by day') })).toBeVisible(); }
+  for (const r of ['Today', '30 days', '7 days']) { await a.getByRole('navigation', { name: 'Period' }).getByRole('link', { name: r, exact: true }).click(); await expect(a.getByRole('heading', { name: new RegExp(r === 'Today' ? 'by hour' : 'by day') })).toBeVisible(); }
   await expect(a.getByRole('heading', { name: /Best sellers/ })).toBeVisible();
   await a.getByRole('link', { name: 'Customers' }).click();
   await a.getByLabel('Find a customer').fill('leRAto');

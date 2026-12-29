@@ -5,11 +5,11 @@ import { Live } from '@/components/live';
 import { decline, moveOrder, retryRefund } from '../actions';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
-export type BoardOrder = { id: string; number: string; status: OrderStatus; type: 'DELIVERY' | 'COLLECTION'; till: boolean; table: string; how: string; name: string; phone: string; address: string; notes: string; total: string; due: string; paid: string; waited: number; lines: { id: string; text: string; extra: string }[] };
+export type BoardOrder = { id: string; number: string; status: OrderStatus; type: 'DELIVERY' | 'COLLECTION'; till: boolean; table: string; how: string; name: string; phone: string; address: string; notes: string; total: string; due: string; paid: string; waited: number; lines: { id: string; text: string; extra: string; photo?: string | null }[] };
 
 const cols: [OrderStatus, string, string][] = [['RECEIVED', 'New', 'New orders print here.'], ['ACCEPTED', 'Cooking', 'Accepted orders land here.'], ['READY', 'Ready', 'Finished orders wait here.'], ['ON_THE_ROAD', 'On the road', 'Deliveries under way show here.']];
 const cash = (o: BoardOrder) => o.how === 'in cash';
-const paper = (o: BoardOrder) => (o.till ? 'bg-[#bfe3cb]' : o.type === 'DELIVERY' ? 'bg-[#f7b9c4]' : 'bg-[#fce58a]');
+const paper = (o: BoardOrder) => (o.till ? 'bg-[#cdead7]' : o.type === 'DELIVERY' ? 'bg-[#fbd0d8]' : 'bg-[#fdeba6]');
 const verb = (o: BoardOrder) => ({ RECEIVED: 'Accept order', ACCEPTED: 'Mark ready', READY: o.type === 'DELIVERY' ? 'Send with driver' : 'Hand over', ON_THE_ROAD: 'Mark delivered' })[o.status as 'RECEIVED'];
 
 function chime(ctx: AudioContext) {
@@ -28,10 +28,10 @@ function Slip({ o, canDecline }: { o: BoardOrder; canDecline: boolean }) {
   const run = (fn: () => Promise<{ error?: string }>) => start(async () => { try { setError((await fn()).error ?? ''); } catch { setError('Not saved. Check the internet and tap again.'); } });
   return (
     <article className={`flex flex-col gap-2.5 rounded-[22px] p-4.5 ${paper(o)}`}>
-      <div className="flex items-baseline justify-between gap-2"><h3 className="title tab-nums text-3xl">{o.number}</h3><span className="font-semibold">{o.due ? '' : o.waited < 1 ? 'just now' : `${o.waited} min`}</span></div>
+      <div className="flex items-baseline justify-between gap-2"><h3 className="title tab-nums text-3xl">{o.number}</h3>{!o.due && <span className={`tab-nums rounded-full px-2.5 py-0.5 font-bold ${o.waited >= 20 && o.status !== 'ON_THE_ROAD' ? 'bg-alert text-white' : 'bg-white/60'}`}>{o.waited < 1 ? 'just now' : `${o.waited} min`}</span>}</div>
       <p className="font-semibold">{o.name}, {o.table || (o.till ? 'takeaway' : o.type === 'DELIVERY' ? 'delivery' : 'collection')}</p>
       {o.due && <p className="self-start rounded-full bg-ink px-3 py-1 font-bold text-surface">For {o.due}</p>}
-      <ul className="flex flex-col gap-1.5 border-t border-ink/20 pt-3">{o.lines.map((l) => <li key={l.id}><p className="text-lg leading-tight font-bold">{l.text}</p>{l.extra && <p className="leading-snug font-medium">{l.extra}</p>}</li>)}</ul>
+      <ul className="flex flex-col gap-2.5 border-t border-ink/20 pt-3">{o.lines.map((l) => <li key={l.id} className="flex items-start gap-3">{l.photo && <img src={`/media/${l.photo}?w=480`} alt="" className="size-12 shrink-0 rounded-[12px] object-cover" />}<div className="min-w-0"><p className="text-lg leading-tight font-bold">{l.text}</p>{l.extra && <p className="leading-snug font-medium">{l.extra}</p>}</div></li>)}</ul>
       {o.notes && <p className="rounded-[14px] bg-white/65 p-3 font-semibold">{o.notes}</p>}
       <details><summary className="min-h-8 font-bold underline">Contact and total</summary>{o.address && <p>{o.address}</p>}{o.phone && <p><a className="underline" href={`tel:${o.phone}`}>{o.phone}</a></p>}<p>Paid {o.total} {o.how} at {o.paid}</p></details>
       {error && <p role="alert" className="rounded-[14px] bg-surface p-3 font-bold text-alert">{error}</p>}
@@ -72,7 +72,7 @@ export function Board({ orders, canDecline, driver }: { orders: BoardOrder[]; ca
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="title text-4xl" aria-live="polite">{active.length === 1 ? '1 order' : `${active.length} orders`} {driver ? 'to deliver' : 'on the pass'}</h1>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold">
-          <span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#f7b9c4]" />Delivery</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#fce58a]" />Collection</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#bfe3cb]" />Counter</span>
+          <span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#f4a9b7]" />Delivery</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#f3d357]" />Collection</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#97d1ab]" />Counter</span>
           <button aria-pressed={sound} onClick={async () => { if (!sound) { audio.current ??= new AudioContext(); await audio.current.resume(); chime(audio.current); } setSound(!sound); }} className={`btn min-h-11 ${sound ? 'btn-line' : 'btn-main'}`}>{sound ? 'Sound is on' : 'Turn on order sound'}</button>
         </div>
       </div>

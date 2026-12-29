@@ -123,7 +123,7 @@ export function Till({ menu, cashier, tables = 12 }: { menu: Menu; cashier: stri
           {!menu.length && <p className="text-lg">Add meals under Menu first. They show here straight away.</p>}
         </section>
 
-        <section id="order" aria-label="This order" className="scroll-mt-40 lg:sticky lg:top-36 xl:top-9">
+        <section id="order" aria-label="This order" className="scroll-mt-40 lg:sticky lg:top-4 xl:top-9">
           <div className="slip flex flex-col gap-4 p-5">
             {done && !count ? (
               <div role="status" className="flex flex-col gap-1 rounded-[18px] bg-[#cfe8d6] p-4"><p className="title text-3xl">No. {orderNo(done.number)}</p><p className="text-lg font-semibold">Sent to the kitchen, {rand(done.totalCents)} paid</p>{done.cash && <p className="text-2xl font-extrabold">{done.changeCents ? `Give ${rand(done.changeCents)} change` : 'No change to give'}</p>}</div>
@@ -165,7 +165,7 @@ export function Till({ menu, cashier, tables = 12 }: { menu: Menu; cashier: stri
           </div>
         </section>
       </div>
-      {count > 0 && <a href="#order" className="btn btn-main tab-nums sticky bottom-3 z-10 min-h-14 text-lg shadow-lg lg:hidden">{count} on the order, {rand(total)}</a>}
+      {count > 0 && <a href="#order" className="btn btn-main tab-nums sticky bottom-24 z-10 min-h-14 text-lg shadow-lg lg:hidden">{count} on the order, {rand(total)}</a>}
       {open && <MealSheet key={open.id} item={open} plain onAdd={add} onClose={() => setOpen(null)} />}
     </div>
   );
