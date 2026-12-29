@@ -11,7 +11,10 @@ export async function openState(tx: Tx, t: Tenant) {
   return {
     hours,
     open: t.state === 'ACTIVE' && !t.paused && !!until,
-    short: t.state !== 'ACTIVE' ? 'Opening soon' : t.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now',
+    short: t.state !== 'ACTIVE' ? 'Online orders soon' : t.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now',
     text: t.state !== 'ACTIVE' ? 'This kitchen is not taking online orders yet.' : t.paused ? 'The kitchen has paused orders for now.' : until ? `Open now, until ${end}.` : 'Closed now. You can order for later.',
   };
 }
+
+/** Until LiboTech switches a kitchen on, customers order on WhatsApp, if it has a number. */
+export const onWhatsapp = (t: Tenant) => t.state === 'PENDING' && !!t.whatsapp;

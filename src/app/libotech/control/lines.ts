@@ -7,8 +7,7 @@ export const line = (k: KitchenRow, site: string): KitchenLine => ({ id: k.id, n
 export const whole = (c: number) => rand(Math.round(c / 100) * 100);
 export const count = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export const status = (k: KitchenLine) => (k.state === 'PENDING' ? 'Waiting for you' : k.state === 'SUSPENDED' ? 'Switched off' : k.trial === null ? 'On' : k.trial > 0 ? `Free trial, ${count(k.trial, 'day')} left` : 'Free trial ended');
-const intl = (phone: string) => phone.replace(/\D/g, '').replace(/^0/, '27');
-export const whatsapp = (phone: string, words = '') => `https://wa.me/${intl(phone)}${words ? `?text=${encodeURIComponent(words)}` : ''}`;
+export { whatsapp } from '@/lib/social';
 /** What needs a person at LiboTech to act, most urgent first. A kitchen gets the first week of its trial before we ask about orders. */
 export function todo(kitchens: KitchenLine[]): { k: KitchenLine; why: string }[] {
   const on = kitchens.filter((k) => k.state === 'ACTIVE');

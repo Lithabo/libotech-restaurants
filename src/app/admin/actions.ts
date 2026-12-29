@@ -1,4 +1,5 @@
 'use server';
+import { looks } from '@/lib/samples';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import sharp from 'sharp';
@@ -13,6 +14,7 @@ import { advanceOrder, declineOrder } from '@/lib/orders';
 import { refundPayment } from '@/lib/paystack';
 import { UserError } from '@/lib/pricing';
 import { sendSoon } from '@/lib/after-order';
+import { instagramName, isWhatsapp } from '@/lib/social';
 import { getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
@@ -226,20 +228,51 @@ export async function saveShop(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
     const p = z.object({
-      name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), promoTitle: z.string().max(40, 'Keep the special headline under 40 letters.'), promoText: z.string().max(160), promoItemId: z.string().max(40), address: z.string().max(160), phone: z.string().max(30),
-      email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(['docket', 'wall', 'crisp']), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
+      name: z.string().min(2, 'Enter the restaurant name.').max(60), heroTitle: z.string().min(1, 'Enter a headline.').max(60), heroText: z.string().max(200), promoTitle: z.string().max(40, 'Keep the special headline under 40 letters.'), promoText: z.string().max(160), promoItemId: z.string().max(40), menuNote: z.string().max(160), address: z.string().max(160), phone: z.string().max(30), whatsapp: z.string().max(30).refine((s) => !s || isWhatsapp(s), 'Enter the WhatsApp number like 082 123 4567.'),
+      instagram: z.string().max(120).transform((s) => (s ? instagramName(s) : '')).refine((s) => s !== null, 'Enter the Instagram name like @yourkitchen.').transform((s) => s ?? ''),
+      email: z.email('Enter an email address.'), vatNumber: z.string().regex(/^(\d{10})?$/, 'A VAT number has 10 digits.'), theme: z.enum(looks.map(([id]) => id)), prep: z.coerce.number('Enter kitchen minutes.').int().min(5, 'Allow at least 5 kitchen minutes.').max(240),
     }).parse(Object.fromEntries([...f].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, String(v).trim()])));
     const heroImageId = await savePhoto(tenant.id, f.get('photo'));
-    const logoImageId = await savePhoto(tenant.id, f.get('logo')), promoImageId = await savePhoto(tenant.id, f.get('promoPhoto'));
+    const logoImageId = await savePhoto(tenant.id, f.get('logo')), wordmarkImageId = await savePhoto(tenant.id, f.get('wordmark')), promoImageId = await savePhoto(tenant.id, f.get('promoPhoto'));
     const { prep, vatNumber, promoItemId, ...rest } = p;
     const delivery = on(f, 'delivery'), collection = on(f, 'collection');
     if (!delivery && !collection) throw new UserError('Keep delivery or collection on. To stop orders, pause them instead.');
     await withTenant(tenant.id, async (tx) => {
-      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(promoImageId ? { promoImageId } : {}) } });
+      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(wordmarkImageId ? { wordmarkImageId } : on(f, 'noWordmark') ? { wordmarkImageId: null } : {}), ...(promoImageId ? { promoImageId } : {}) } });
       await audit(tx, tenant.id, staff.name, 'Changed restaurant details');
     });
     return 'Details saved';
   });
+}
+export async function saveAbout(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const aboutText = z.string().max(700, 'Keep your story under 700 letters.').parse(text(f, 'about').replace(/\r/g, ''));
+    const photo = await savePhoto(tenant.id, f.get('photo'));
+    await withTenant(tenant.id, async (tx) => {
+      await tx.tenant.update({ where: { id: tenant.id }, data: { aboutText, ...(photo ? { aboutImageId: photo } : on(f, 'remove') ? { aboutImageId: null } : {}) } });
+      await audit(tx, tenant.id, staff.name, 'Changed About us');
+    });
+    return 'About us saved';
+  });
+}
+export async function savePerson(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const name = z.string().min(2, 'Enter a name.').max(60).parse(text(f, 'name'));
+    const role = z.string().max(60).parse(text(f, 'role')), imageId = await savePhoto(tenant.id, f.get('photo'));
+    await withTenant(tenant.id, async (tx) => {
+      const sort = await tx.person.count();
+      await tx.person.upsert({ where: { tenantId_name: { tenantId: tenant.id, name } }, create: { tenantId: tenant.id, name, role, imageId, sort }, update: { role, ...(imageId ? { imageId } : {}) } });
+      await audit(tx, tenant.id, staff.name, 'Changed a photo or person on the website', name);
+    });
+    return `${name} saved`;
+  });
+}
+export async function removePerson(id: string) {
+  const { tenant, staff } = await requireStaff('OWNER');
+  await withTenant(tenant.id, async (tx) => { const p = await tx.person.findUnique({ where: { id } }); if (!p) return; await tx.person.delete({ where: { id } }); await audit(tx, tenant.id, staff.name, 'Removed a photo or person from the website', p.name); });
+  revalidatePath('/', 'layout');
 }
 export async function saveKeys(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');

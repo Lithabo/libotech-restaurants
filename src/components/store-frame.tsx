@@ -2,16 +2,17 @@ import Link from 'next/link';
 import { CartProvider } from './cart';
 import { MainNav, OrderButton, PhoneMenu } from './header';
 import { Logo } from './logo';
+import { Social } from './social';
 import { rand } from '@/lib/format';
 import type { Menu } from '@/lib/menu';
 import type { Tenant } from '@/lib/tenant';
 
 /** The header, footer and docket around every page of a kitchen's ordering website. */
-export function StoreFrame({ t, menu, now, fee, signedIn, children }: { t: Tenant; menu: Menu; now: { open: boolean; short: string }; fee: number | null; signedIn: boolean; children: React.ReactNode }) {
+export function StoreFrame({ t, menu, now, fee, about, signedIn, children }: { t: Tenant; menu: Menu; now: { open: boolean; short: string }; fee: number | null; about: boolean; signedIn: boolean; children: React.ReactNode }) {
   const modes = [...(t.deliveryEnabled ? ['DELIVERY' as const] : []), ...(t.collectionEnabled ? ['COLLECTION' as const] : [])];
   const account = signedIn ? 'Your orders' : 'Sign in';
   const special = menu.some((c) => c.items.some((m) => m.id === t.promoItemId));
-  const links: [string, string][] = [['/#menu', 'Menu'], ...(special ? [['/#special', 'Special'] as [string, string]] : []), ...(t.pointValueCents ? [['/#rewards', 'Rewards'] as [string, string]] : []), ['/#visit', 'Visit us']];
+  const links: [string, string][] = [['/#menu', 'Menu'], ...(special ? [['/#special', 'Special'] as [string, string]] : []), ...(t.pointValueCents ? [['/#rewards', 'Rewards'] as [string, string]] : []), ...(about ? [['/#about', 'About us'] as [string, string]] : []), ['/#visit', 'Visit us']];
   const tel = `tel:${t.phone.replace(/\s/g, '')}`;
   const wide = 'mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12';
   const foot = 'inline-flex min-h-11 items-center underline-offset-8 hover:underline';
@@ -43,7 +44,7 @@ export function StoreFrame({ t, menu, now, fee, signedIn, children }: { t: Tenan
             <div className="sm:col-span-2 lg:col-span-1"><Logo t={t} big /></div>
             <nav aria-label="Order" className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">Order</h2>{links.slice(0, -1).map(([href, name]) => <Link key={href} href={href} className={foot}>{name}</Link>)}</nav>
             <nav aria-label="Your account" className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">You</h2><Link href="/account" className={foot}>{account}</Link><Link href="/checkout" className={foot}>Your docket</Link><Link href="/admin" className={foot} prefetch={false}>Staff</Link></nav>
-            <div className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">Find us</h2><p className="py-2 text-lg">{t.address}</p>{t.phone && <a href={tel} className={foot}>{t.phone}</a>}<Link href="/#visit" className={foot}>Hours and directions</Link></div>
+            <div className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">Find us</h2><p className="py-2 text-lg">{t.address}</p>{t.phone && <a href={tel} className={foot}>{t.phone}</a>}<Social t={t} className={foot} /><Link href="/#visit" className={foot}>Hours and directions</Link></div>
           </div>
           <p className="border-t border-onfoot/25 pt-6">© 2017 Lithabo Holdings. Developed by LiboTech.</p>
         </div>

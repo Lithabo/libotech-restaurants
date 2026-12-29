@@ -9,10 +9,10 @@ test('orders for delivery, survives a declined card, and watches the kitchen liv
   await page.getByLabel('Your area').selectOption({ label: 'Town centre, R25' });
   await page.getByLabel('Street address').fill('4 Test Road');
   await details(page, `delivery-${Date.now()}@example.com`);
-  await page.getByLabel('Voucher code').fill('nope');
+  await page.getByLabel('Promo code').fill('nope');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByText('That voucher code is not active')).toBeVisible();
-  await page.getByLabel('Voucher code').fill('first50');
+  await expect(page.getByText('That promo code is not active')).toBeVisible();
+  await page.getByLabel('Promo code').fill('first50');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByText('FIRST50 takes R50 off')).toBeVisible();
   await page.getByRole('button', { name: 'Pay R249' }).click();

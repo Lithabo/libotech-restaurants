@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Menu, MenuMeal } from '@/lib/menu';
 import { rand } from '@/lib/format';
 import { useCart } from './cart';
+import { Chat, mealChat } from './social';
 import { ItemSheet } from './item-sheet';
 
 /** Big ways into the menu, one per section, each with its first photo. */
@@ -28,7 +29,7 @@ export function Cravings({ menu }: { menu: Menu }) {
 }
 
 /** The one special an owner picks under Settings. */
-export function Special({ item, title, text, imageId }: { item: MenuMeal; title: string; text: string; imageId: string | null }) {
+export function Special({ item, title, text, imageId, chat }: { chat: { name: string; whatsapp: string } | null; item: MenuMeal; title: string; text: string; imageId: string | null }) {
   const { add } = useCart();
   const [open, setOpen] = useState(0);
   const [done, setDone] = useState(false);
@@ -41,7 +42,7 @@ export function Special({ item, title, text, imageId }: { item: MenuMeal; title:
           <p className="max-w-[36ch] text-xl leading-snug font-semibold lg:text-2xl">{text || item.description}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-1">
             <span className="shout tab-nums rounded-full bg-hot px-6 py-3.5 text-[32px] leading-none text-white">{rand(item.priceCents)}</span>
-            {item.available ? <button type="button" onClick={() => { if (item.groups.length) return setOpen(Date.now()); add({ itemId: item.id, optionIds: [], qty: 1, note: '' }); setDone(true); }} className="btn min-h-15 bg-foot px-9 text-xl text-onfoot hover:brightness-125">Get this special</button> : <span className="text-xl font-bold">Sold out for now</span>}
+            {item.available ? chat ? <a {...mealChat(chat, item.name)} className="btn min-h-15 bg-[var(--cta,var(--foot))] px-8 text-xl text-[var(--oncta,var(--onfoot))] hover:brightness-125"><Chat />Order on WhatsApp</a> : <button type="button" onClick={() => { if (item.groups.length) return setOpen(Date.now()); add({ itemId: item.id, optionIds: [], qty: 1, note: '' }); setDone(true); }} className="btn min-h-15 bg-[var(--cta,var(--foot))] px-9 text-xl text-[var(--oncta,var(--onfoot))] hover:brightness-125">Get this special</button> : <span className="text-xl font-bold">Sold out for now</span>}
             <span role="status" className="sr-only">{done ? `${item.name} added to your docket` : ''}</span>
           </div>
         </div>

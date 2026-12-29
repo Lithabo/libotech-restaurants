@@ -78,6 +78,12 @@ model Tenant {
   promoText         String       @default("")
   promoImageId      String?
   promoItemId       String?
+  aboutText         String       @default("")
+  aboutImageId      String?
+  whatsapp          String       @default("")
+  instagram         String       @default("")
+  wordmarkImageId   String?
+  menuNote          String       @default("")
   address           String
   phone             String
   email             String
@@ -145,6 +151,18 @@ model DeliveryZone {
   name     String
   feeCents Int
   minutes  Int    @default(20)
+
+  @@unique([tenantId, name])
+}
+
+/// An owner shown on the website. Not a login.
+model Person {
+  id       String  @id @default(cuid())
+  tenantId String
+  name     String
+  role     String  @default("Owner")
+  imageId  String?
+  sort     Int     @default(0)
 
   @@unique([tenantId, name])
 }

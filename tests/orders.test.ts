@@ -88,6 +88,16 @@ describe('vouchers and points', () => {
     const tries = await Promise.allSettled([1, 2, 3, 4, 5].map((n) => placeOrder('one', order('one', { email: `v${n}@example.com`, voucherCode: 'once' }))));
     expect(tries.filter((t) => t.status === 'fulfilled')).toHaveLength(1);
   });
+  it('charges Paystack the price after the promo code, and accepts exactly that amount', async () => {
+    await withTenant('one', (tx) => tx.voucher.create({ data: { tenantId: 'one', code: 'TENOFF', kind: 'PERCENT', value: 10 } }));
+    const full = await placeOrder('one', order('one', { email: 'full@example.com' })), less = await placeOrder('one', order('one', { email: 'less@example.com', voucherCode: 'tenoff' }));
+    const saved = await withTenant('one', (tx) => tx.order.findUniqueOrThrow({ where: { id: less.orderId }, include: { payment: true } }));
+    expect(saved.discountCents).toBe(Math.floor(saved.subtotalCents / 10));
+    expect(less.totalCents).toBe(full.totalCents - saved.discountCents);
+    expect(saved.payment!.amountCents).toBe(less.totalCents);
+    expect(await confirmPayment('one', { reference: less.reference, amount: less.totalCents, currency: 'ZAR', eventKey: 'promo-1' })).not.toBe('mismatch');
+    expect((await withTenant('one', (tx) => tx.payment.findUniqueOrThrow({ where: { orderId: less.orderId } }))).status).toBe('PAID');
+  });
   it('earns points on completion, spends them once, and needs a proven email', async () => {
     const first = await placeOrder('one', order('one', { email: 'points@example.com' }));
     await pay('one', first);

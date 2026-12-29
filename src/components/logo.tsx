@@ -2,6 +2,8 @@ import type { Tenant } from '@/lib/tenant';
 
 /** The restaurant's own logo beside its name. Without one, its first letter stands in. */
 export function Logo({ t, big, bar }: { t: Tenant; big?: boolean; bar?: boolean }) {
+  // A wide logo already holds the name, so the name is not written beside it again.
+  if (t.wordmarkImageId) return <img src={`/media/${t.wordmarkImageId}`} alt={t.name} className={`w-auto max-w-none ${big ? 'h-24' : bar ? 'h-13' : 'h-11 max-[359px]:h-9'}`} />;
   const words = t.name.split(' ');
   const size = big ? 'size-20' : bar ? 'size-13' : 'size-11 max-[359px]:size-10';
   return (

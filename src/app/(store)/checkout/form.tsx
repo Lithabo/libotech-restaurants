@@ -111,12 +111,12 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
         <div className="slip px-6 py-6">
           <h2 className="title text-2xl">Your docket</h2>
           <DocketLines />
-          <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Voucher code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
+          <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Promo code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
           <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
           {me && me.points > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.points} onChange={(e) => setOpt({ ...opt, points: e.target.checked })} />Use my {me.points} points, worth {rand(me.points * shop.pointValueCents)}</label>}
           <div className="tab-nums flex flex-col gap-1.5 border-t border-line pt-3 text-lg">
             <Row a="Meals" b={rand(cart.subtotalCents)} />
-            {totals.discountCents > 0 && <Row a={`Voucher ${voucher!.code}`} b={rand(-totals.discountCents)} />}
+            {totals.discountCents > 0 && <Row a={`Promo code ${voucher!.code}`} b={rand(-totals.discountCents)} />}
             {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
             {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
             <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Total</span><span className="title text-3xl">{rand(totals.totalCents)}</span></div>

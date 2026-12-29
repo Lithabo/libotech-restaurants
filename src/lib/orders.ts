@@ -39,7 +39,7 @@ export async function pointsBalance(tx: Tx, customerId: string): Promise<number>
 /** Checks a code and explains, in plain words, why it cannot be used. */
 export async function checkVoucher(tx: Tx, code: string, email: string, subtotalCents: number, now: Date) {
   const v = await tx.voucher.findFirst({ where: { code: code.trim().toUpperCase(), active: true } });
-  if (!v || (v.endsAt && v.endsAt < now)) throw new UserError('That voucher code is not active. Check the spelling.');
+  if (!v || (v.endsAt && v.endsAt < now)) throw new UserError('That promo code is not active. Check the spelling.');
   if (subtotalCents < v.minSpendCents) throw new UserError(`${v.code} needs meals worth at least R${v.minSpendCents / 100}.`);
   if (v.maxUses !== null && (await tx.voucherUse.count({ where: { voucherId: v.id } })) >= v.maxUses) throw new UserError(`${v.code} has been fully used.`);
   if (v.oncePerPerson && email && (await tx.voucherUse.count({ where: { voucherId: v.id, email } }))) throw new UserError(`${v.code} can be used once per person.`);

@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Menu, MenuMeal } from '@/lib/menu';
 import { rand } from '@/lib/format';
 import { useCart } from './cart';
+import { Chat, mealChat } from './social';
 import { ItemSheet } from './item-sheet';
 
-export function MenuList({ menu, favourites }: { menu: Menu; favourites: string[] }) {
+export function MenuList({ menu, favourites, chat }: { menu: Menu; favourites: string[]; chat: { name: string; whatsapp: string } | null }) {
   const { add, just } = useCart();
   const [open, setOpen] = useState<{ meal: MenuMeal; at: number } | null>(null);
   const [said, setSaid] = useState('');
@@ -47,7 +48,7 @@ export function MenuList({ menu, favourites }: { menu: Menu; favourites: string[
                     <p className="text-[15px] leading-normal text-muted">{m.description}</p>
                     <div className={`flex items-center justify-between gap-3 pt-3 ${c.items.length === 1 ? 'mt-auto sm:mt-2' : 'mt-auto'}`}>
                       <span className="title tab-nums text-xl">{rand(m.priceCents)}</span>
-                      {m.available ? <button type="button" onClick={() => tap(m)} aria-label={m.groups.length ? `Choose options for ${m.name}` : `Add ${m.name}`} className="btn btn-main min-w-12 px-3.5">{just === m.id ? <span className="tick inline-flex items-center gap-1.5"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path className="draw" pathLength="1" d="m3 9.500 4 4 8-9" /></svg>Added</span> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M10 3v14M3 10h14" /></svg>}</button> : <span className="font-semibold text-alert">Sold out</span>}
+                      {m.available ? chat ? <a {...mealChat(chat, m.name)} aria-label={`Order ${m.name} on WhatsApp`} className="btn btn-main min-w-12 px-3"><Chat /></a> : <button type="button" onClick={() => tap(m)} aria-label={m.groups.length ? `Choose options for ${m.name}` : `Add ${m.name}`} className="btn btn-main min-w-12 px-3.5">{just === m.id ? <span className="tick inline-flex items-center gap-1.5"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path className="draw" pathLength="1" d="m3 9.500 4 4 8-9" /></svg>Added</span> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M10 3v14M3 10h14" /></svg>}</button> : <span className="font-semibold text-alert">Sold out</span>}
                     </div>
                   </div>
                 </li>

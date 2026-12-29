@@ -108,6 +108,48 @@ test('keeps kitchen staff out of money pages, and one shop\'s staff out of the o
   await expect(k).toHaveURL(/admin\/login/);
 });
 
+test('puts the owners on the website, and only on that kitchen\'s website', async ({ page, browser }) => {
+  const a = await staff(browser), site = `${shop('halfpast')}/`;
+  await page.goto(site);
+  await expect(page.locator('#about')).toHaveCount(0);
+  await a.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveCount(0);
+  await a.getByLabel('WhatsApp number').fill('082 555 0101');
+  await a.getByLabel('Instagram name').fill('https://instagram.com/halfpast.test');
+  await a.getByRole('button', { name: 'Save details' }).click();
+  await expect(a.getByText('Details saved')).toBeVisible();
+  await a.getByLabel('Your story').fill('We started with one pan.\nNow we feed the whole street.');
+  await a.getByRole('button', { name: 'Save About us' }).click();
+  await expect(a.getByText('About us saved')).toBeVisible();
+  const owner = a.locator('form').filter({ has: a.getByRole('button', { name: 'Save photo' }) });
+  await owner.getByLabel('Name or caption').fill('Zola Test');
+  await owner.getByLabel('Role').fill('Founder');
+  await owner.getByLabel('Photo').setInputFiles('scripts/photos/fries.jpg');
+  await owner.getByRole('button', { name: 'Save photo' }).click();
+  await expect(a.getByRole('button', { name: 'Remove Zola Test' })).toBeVisible();
+  await page.goto(site);
+  await page.getByRole('navigation').getByRole('link', { name: 'About us' }).first().click();
+  await expect(page.locator('#visit').getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/27825550101/);
+  await expect(page.locator('#visit').getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/halfpast.test/');
+  const about = page.getByRole('region', { name: 'About us' });
+  await expect(about.getByRole('heading', { name: 'Zola Test' })).toBeVisible();
+  await expect(about.getByText('Now we feed the whole street.')).toBeVisible();
+  await expect.poll(() => about.getByRole('img', { name: 'Zola Test' }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await page.goto(`${shop('bafokota')}/`);
+  await expect(page.locator('#about')).toHaveCount(0);
+  await a.getByRole('button', { name: 'Remove Zola Test' }).click();
+  await expect(a.getByRole('button', { name: 'Remove Zola Test' })).toHaveCount(0);
+  await a.getByLabel('WhatsApp number').fill('');
+  await a.getByLabel('Instagram name').fill('');
+  await a.getByRole('button', { name: 'Save details' }).click();
+  await expect(a.getByText('Details saved')).toBeVisible();
+  await a.getByLabel('Your story').fill('');
+  await a.getByRole('button', { name: 'Save About us' }).click();
+  await expect(a.getByText('About us saved')).toBeVisible();
+  await page.goto(site);
+  await expect(page.locator('#about')).toHaveCount(0);
+});
+
 test('accepts only correctly signed Paystack messages', async ({ browser }) => {
   const a = await staff(browser, 'bafokota');
   await a.getByRole('link', { name: 'Settings' }).click();

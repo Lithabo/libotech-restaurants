@@ -62,6 +62,15 @@
   --t1: #ffb81c; --t2: #b3200c; --t3: #2b0f0a; --t4: #ffd98a;
   --display: 'Bowlby One', 'Wide Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 400; --title-stretch: 100%; --title-space: 0; --shout-stretch: 100%; --shout-line: 1; --word: 0;
 }
+/* Fire: charcoal, coals and the lime of fresh salad. Lettering narrow and tall, like a braai poster. */
+[data-theme='flame'] {
+  --page: #ffffff; --onpage: #171311; --soft: #f4f3ee; --surface: #ffffff; --ink: #171311; --muted: #5d554f; --line: #e2ded6;
+  --action: #c9240f; --onaction: #ffffff; --accent: #ffc21a; --onaccent: #171311; --hero: #100e0c; --onhero: #ffffff;
+  --bar: #100e0c; --onbar: #ffffff; --strip: #c9240f; --mark: #100e0c; --onmark: #ffffff; --name: 24px; --pop: #100e0c; --onpop: #ffffff; --hot: #c9240f;
+  --foot: #100e0c; --onfoot: #ffffff; --cta: #7bc22e; --oncta: #171311; --photo: #f4f3ee; --corner: 14px; --shade: 16 14 12;
+  --t1: #f0321e; --t2: #7bc22e; --t3: #ffc21a; --t4: #171311;
+  --display: 'Archivo Variable', 'Wide Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 780; --title-stretch: 82%; --title-space: -0.015em; --shout-stretch: 70%; --shout-line: 0.94; --word: 0;
+}
 /* The staff dashboard keeps one calm look, whatever theme the storefront wears. */
 [data-theme='desk'] {
   --page: #eef3f0; --onpage: #0f2620; --soft: #eef3f0; --surface: #ffffff; --ink: #0f2620; --muted: #4a5d56; --line: #dbe4df;
@@ -71,6 +80,7 @@
 
 /* Each kitchen's dashboard wears that kitchen's own colours. */
 [data-theme='desk'][data-brand='crisp'] { --page: #f8f5f3; --onpage: #2b0f0a; --soft: #f5efeb; --ink: #2b0f0a; --muted: #6b4f47; --line: #e9e0da; --action: #2b0f0a; --accent: #ffb81c; --onaccent: #2b0f0a; --photo: #f0e6df; --side: #2b0f0a; --lane: #ede6e1; --chart: #d8491f; --chart-soft: #f4c3ab; }
+[data-theme='desk'][data-brand='flame'] { --page: #f6f5f1; --onpage: #171311; --soft: #f1efe9; --ink: #171311; --muted: #5d554f; --line: #e2ded6; --action: #171311; --accent: #ffc21a; --onaccent: #171311; --photo: #ebe8e0; --side: #100e0c; --lane: #eae7df; --chart: #d8321c; --chart-soft: #f3bdb0; }
 [data-theme='desk'][data-brand='wall'] { --page: #f4f6fc; --onpage: #0b1e52; --soft: #eef2fc; --ink: #0b1e52; --muted: #46547f; --line: #dbe2f3; --action: #0b1e52; --accent: #ffc91f; --onaccent: #0b1e52; --photo: #dfe6f8; --side: #0b1e52; --lane: #e4e9f7; --chart: #2458cf; --chart-soft: #b6c9f6; }
 
 /* LiboTech's own pages: bottle green, with the colours of paper dockets inside a clean screen. */
@@ -101,6 +111,7 @@
   /* Big lettering for the front pages. */
   .shout { font-family: var(--display); font-weight: var(--title-weight); font-stretch: var(--shout-stretch); line-height: var(--shout-line); letter-spacing: -0.04em; }
   :is([data-theme='wall'], [data-theme='crisp']) .shout { letter-spacing: -0.012em; }
+  [data-theme='flame'] .shout { font-weight: 850; letter-spacing: -0.018em; }
   .shout-xl { font-size: clamp(40px, 5vw, 78px); }
   .shout-lg { font-size: clamp(34px, 3.9vw, 58px); }
   .shout-md { font-size: clamp(22px, 1.9vw, 27px); }
@@ -110,6 +121,11 @@
   [data-theme='platform'] .shout-md { font-size: clamp(46px, 4.2vw, 62px); }
   .hero-line { max-width: 9.5ch; font-size: clamp(46px, min(6.9vw, 12vh), 112px); line-height: 1; letter-spacing: -0.05em; }
   [data-theme='crisp'] .hero-line { letter-spacing: -0.015em; line-height: 1.02; font-size: clamp(44px, min(6.4vw, 11.5vh), 104px); }
+  [data-theme='flame'] .hero-line { max-width: 8ch; letter-spacing: -0.02em; line-height: 0.88; font-size: clamp(74px, min(10.4vw, 17vh), 172px); }
+  [data-theme='flame'] .shout-xl { font-size: clamp(60px, 8vw, 124px); }
+  [data-theme='flame'] .shout-lg { font-size: clamp(46px, 5.4vw, 80px); }
+  [data-theme='flame'] .shout-md { font-size: clamp(26px, 2.3vw, 34px); }
+  [data-theme='flame'] #special .shout-xl { color: var(--accent); }
   .rays::before { content: ''; position: absolute; z-index: -1; inset: -40% -10%; transform-origin: 50% 45.6%; background: repeating-conic-gradient(from 4.5deg at 50% 45.6%, var(--hero) 0 9deg, #2458cf 9deg 18deg); }
   .btn { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 10px 22px; font-weight: 700; text-align: center; transition: filter 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.18s var(--ease-smooth); }
   .btn:active:not(:disabled), .press:active { transform: scale(0.97); }

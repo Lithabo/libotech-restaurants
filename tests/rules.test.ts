@@ -1,3 +1,4 @@
+import { instagramName, isWhatsapp, whatsapp } from '@/lib/social';
 import { describe, expect, it } from 'vitest';
 import { orderTotals, priceLine, voucherDiscount, type ItemData } from '@/lib/pricing';
 import { openUntil, slots, type Hours } from '@/lib/hours';
@@ -96,4 +97,17 @@ it('protects secrets and passwords', async () => {
   expect(decrypt(encrypt('sk_test'))).toBe('sk_test');
   const h = await hashPassword('right');
   expect([await checkPassword('right', h), await checkPassword('wrong', h)]).toEqual([true, false]);
+});
+
+describe('WhatsApp and Instagram', () => {
+  it('turns local numbers into WhatsApp links', () => {
+    expect(whatsapp('082 123 4567')).toBe('https://wa.me/27821234567');
+    expect(whatsapp('+27 82 123 4567')).toBe('https://wa.me/27821234567');
+    expect(isWhatsapp('082 123')).toBe(false);
+  });
+  it('reads an Instagram name however it is pasted', () => {
+    for (const x of ['@Zip.Nuz_za', 'zip.nuz_za', 'https://www.instagram.com/zip.nuz_za/?hl=en', 'instagram.com/zip.nuz_za']) expect(instagramName(x)).toBe('zip.nuz_za');
+    expect(instagramName('Zip Nuz')).toBeNull();
+    expect(instagramName('javascript:alert(1)')).toBeNull();
+  });
 });
