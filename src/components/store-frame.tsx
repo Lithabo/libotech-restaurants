@@ -2,17 +2,18 @@ import Link from 'next/link';
 import { CartProvider } from './cart';
 import { MainNav, OrderButton, PhoneMenu } from './header';
 import { Logo } from './logo';
-import { Social } from './social';
+import { Chat, Phone, Social } from './social';
 import { rand } from '@/lib/format';
 import type { Menu } from '@/lib/menu';
 import { hasCatering } from '@/lib/shop';
+import { whatsapp } from '@/lib/social';
 import type { Tenant } from '@/lib/tenant';
 
 /** The header, footer and docket around every page of a kitchen's ordering website. */
 export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, children }: { t: Tenant; menu: Menu; now: { open: boolean; short: string }; fee: number | null; about: boolean; signedIn: boolean; accounts: boolean; children: React.ReactNode }) {
   const modes = [...(t.deliveryEnabled ? ['DELIVERY' as const] : []), ...(t.collectionEnabled ? ['COLLECTION' as const] : [])];
   const account = signedIn ? 'Your orders' : 'Sign in';
-  const special = menu.some((c) => c.items.some((m) => m.id === t.promoItemId));
+  const special = menu.flatMap((c) => c.items).find((m) => m.id === t.promoItemId);
   const links: [string, string][] = [['/#menu', 'Menu'], ...(special ? [['/#special', 'Special'] as [string, string]] : []), ...(accounts && (t.pointValueCents || t.freeMealEvery > 1) ? [['/#rewards', 'Rewards'] as [string, string]] : []), ...(hasCatering(t) ? [['/#catering', 'Catering'] as [string, string]] : []), ...(about ? [['/#about', 'About us'] as [string, string]] : []), ['/#visit', 'Visit us']];
   const tel = `tel:${t.phone.replace(/\s/g, '')}`;
   const wide = 'mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12';
@@ -35,7 +36,13 @@ export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, child
         <div className="ml-auto flex shrink-0 items-center gap-1 lg:gap-3">
           {accounts && <Link href="/account" className="navlink max-lg:hidden"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="6.500" r="3.700" /><path d="M2.800 18c.9-3.800 3.700-5.600 7.200-5.600s6.300 1.800 7.200 5.600" /></svg>{account}</Link>}
           <OrderButton />
-          <PhoneMenu links={[...links, ...(accounts ? [['/account', account] as [string, string]] : [])]} foot={now.short}><Logo t={t} /></PhoneMenu>
+          <PhoneMenu
+            special={special ? { href: '/#special', name: t.promoTitle || special.name, photo: t.promoImageId ?? special.imageId, note: rand(special.priceCents) } : null}
+            sections={menu.map((c) => ({ href: `/#c-${c.id}`, name: c.name, photo: (c.items.find((m) => m.imageId && m.id !== t.promoItemId) ?? c.items.find((m) => m.imageId))?.imageId ?? null }))}
+            links={[['/#menu', 'Whole menu'], ...links.filter(([href]) => href !== '/#menu' && href !== '/#special'), ...(accounts ? [['/account', account] as [string, string]] : [])]}
+            open={now.open} status={now.short}
+            reach={<>{t.whatsapp && <a href={whatsapp(t.whatsapp, `Hi ${t.name}`)} target="_blank" rel="noreferrer" className="btn order-cta"><Chat />WhatsApp</a>}{t.phone && <a href={tel} className="btn border-2 border-onbar/45"><Phone />Call us</a>}</>}
+          ><Logo t={t} /></PhoneMenu>
         </div>
       </header>
       <main id="main">{children}</main>

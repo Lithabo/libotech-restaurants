@@ -64,6 +64,12 @@ test('the header, the special and the phone menu lead into an order', async ({ b
     const menu = page.getByRole('dialog', { name: 'Site menu' });
     await check(page, 'site menu');
     await page.screenshot({ path: `screenshots/sitemenu-${info.project.name}.png` });
+    // Every section of the food menu has its own way in.
+    const tile = menu.locator('.food-tile').last(), section = (await tile.textContent())!;
+    await tile.click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('heading', { name: section, exact: true, level: 3 })).toBeInViewport();
+    await page.getByRole('button', { name: 'Open the site menu' }).click();
     await menu.getByRole('link', { name: 'Rewards' }).click();
     await expect(menu).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Every order pays you back' })).toBeInViewport();
