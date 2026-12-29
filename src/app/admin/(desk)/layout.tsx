@@ -15,9 +15,10 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
   const practice = isPractice(tenant);
   if (practice) await keepPractising(tenant);
   const boss = staff.role === 'OWNER' || staff.role === 'MANAGER', cook = boss || staff.role === 'KITCHEN';
-  const { fresh, state } = await withTenant(tenant.id, async (tx) => ({ fresh: staff.role === 'DRIVER' ? 0 : await tx.order.count({ where: { status: 'RECEIVED' } }), state: await openState(tx, tenant) }));
+  const { fresh, asks, state } = await withTenant(tenant.id, async (tx) => ({ fresh: staff.role === 'DRIVER' ? 0 : await tx.order.count({ where: { status: 'RECEIVED' } }), asks: boss ? await tx.cateringRequest.count({ where: { done: false } }) : 0, state: await openState(tx, tenant) }));
   const links: [string, string, number?][] = boss ? [['/admin', 'Today'], ['/admin/orders', 'Orders', fresh]] : [['/admin', staff.role === 'DRIVER' ? 'Deliveries' : 'Orders', fresh]];
   if (boss || staff.role === 'CASHIER') links.push(['/admin/till', 'Till']);
+  if (boss) links.push(['/admin/catering', 'Catering', asks]);
   if (cook) links.push(['/admin/menu', 'Menu'], ['/admin/stock', 'Stock']);
   if (boss) links.push(['/admin/sales', 'Sales'], ['/admin/customers', 'Customers'], ['/admin/promotions', 'Promotions'], ['/admin/hours', 'Hours']);
   if (staff.role === 'OWNER') links.push(['/admin/payments', 'Payments'], ['/admin/people', 'People'], ['/admin/kitchens', 'Kitchens']);

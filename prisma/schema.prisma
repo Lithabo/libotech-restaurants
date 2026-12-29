@@ -84,6 +84,14 @@ model Tenant {
   instagram         String       @default("")
   wordmarkImageId   String?
   menuNote          String       @default("")
+  cateringEnabled   Boolean      @default(false)
+  cateringText      String       @default("")
+  cateringImageId   String?
+  lat               Float?
+  lng               Float?
+  freeMealEvery     Int          @default(0)
+  freeMealMaxCents  Int          @default(10000)
+  freeMealFrom      DateTime?
   address           String
   phone             String
   email             String
@@ -151,8 +159,26 @@ model DeliveryZone {
   name     String
   feeCents Int
   minutes  Int    @default(20)
+  lat      Float?
+  lng      Float?
 
   @@unique([tenantId, name])
+}
+
+/// Someone asking for a price for a function. The owner answers by phone or WhatsApp.
+model CateringRequest {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  phone     String
+  date      String
+  guests    Int
+  place     String   @default("")
+  message   String   @default("")
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, done])
 }
 
 /// An owner shown on the website. Not a login.
@@ -311,6 +337,7 @@ model Order {
   subtotalCents  Int
   discountCents  Int          @default(0)
   loyaltyCents   Int          @default(0)
+  freeMealCents  Int          @default(0)
   deliveryCents  Int          @default(0)
   totalCents     Int
   vatCents       Int

@@ -17,6 +17,9 @@ type Cart = {
   setQty: (key: string, qty: number) => void;
   replace: (lines: Omit<Line, 'key'>[]) => void;
   clear: () => void;
+  /** The last order paid for on this phone, without anything that is sold out or gone. */
+  usual: PricedLine[];
+  keepUsual: () => void;
   /** The meal added a moment ago, so its button can say so. */
   just: string;
 };
@@ -31,8 +34,20 @@ const merge = (lines: Line[], add: Omit<Line, 'key'>): Line[] => {
     : [...lines, { ...add, key }];
 };
 
+const price = (lines: Line[], items: Map<string, MenuMeal>) => lines.flatMap((l): PricedLine[] => {
+  const item = items.get(l.itemId);
+  if (!item) return [];
+  try {
+    const p = priceLine(item, l.optionIds, l.qty);
+    return [{ ...l, item, ...p, detail: [...p.options.map((o) => o.name), l.note].filter(Boolean).join(', '), problem: null }];
+  } catch (e) {
+    return [{ ...l, item, unitCents: 0, lineCents: 0, detail: '', problem: (e as Error).message }];
+  }
+});
+
 export function CartProvider({ shop, menu, modes, children }: { shop: string; menu: Menu; modes: Mode[]; children: React.ReactNode }) {
   const [lines, setLines] = useState<Line[]>([]);
+  const [last, setLast] = useState<Line[]>([]);
   const [mode, setMode] = useState<Mode>(modes[0] ?? 'COLLECTION');
   const [ready, setReady] = useState(false);
   const [just, setJust] = useState('');
@@ -46,6 +61,7 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
         setLines(saved.lines);
         if (modes.includes(saved.mode)) setMode(saved.mode);
       }
+      setLast(JSON.parse(localStorage.getItem(`usual:${shop}`) ?? '[]') as Line[]);
     } catch { /* a blocked or damaged store just means an empty docket */ }
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,27 +71,18 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
     try { localStorage.setItem(store, JSON.stringify({ lines, mode })); } catch { /* still works for this visit */ }
   }, [lines, mode, ready, store]);
 
-  const priced = useMemo(() => {
-    const items = new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i]));
-    return lines.flatMap((l): PricedLine[] => {
-      const item = items.get(l.itemId);
-      if (!item) return [];
-      try {
-        const p = priceLine(item, l.optionIds, l.qty);
-        return [{ ...l, item, ...p, detail: [...p.options.map((o) => o.name), l.note].filter(Boolean).join(', '), problem: null }];
-      } catch (e) {
-        return [{ ...l, item, unitCents: 0, lineCents: 0, detail: '', problem: (e as Error).message }];
-      }
-    });
-  }, [lines, menu]);
+  const items = useMemo(() => new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i])), [menu]);
+  const priced = useMemo(() => price(lines, items), [lines, items]);
+  const usual = useMemo(() => price(last, items).filter((l) => !l.problem), [last, items]);
+  const keepUsual = useCallback(() => { if (lines.length) { try { localStorage.setItem(`usual:${shop}`, JSON.stringify(lines)); } catch { /* nothing to repeat next time */ } setLast(lines); } }, [lines, shop]);
 
-  const add = useCallback((l: Omit<Line, 'key'>) => { setLines((x) => merge(x, l)); setJust(l.itemId); }, []);
+  const add = useCallback(({ itemId, optionIds, qty, note }: Omit<Line, 'key'>) => { const l = { itemId, optionIds, qty, note }; setLines((x) => merge(x, l)); setJust(l.itemId); }, []);
   const setQty = useCallback((key: string, qty: number) => setLines((x) => (qty < 1 ? x.filter((l) => l.key !== key) : x.map((l) => (l.key === key ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)))), []);
-  const replace = useCallback((ls: Omit<Line, 'key'>[]) => setLines(ls.reduce<Line[]>(merge, [])), []);
+  const replace = useCallback((ls: Omit<Line, 'key'>[]) => setLines(ls.map(({ itemId, optionIds, qty, note }) => ({ itemId, optionIds, qty, note })).reduce<Line[]>(merge, [])), []);
   const clear = useCallback(() => setLines([]), []);
 
   return (
-    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear, just }}>
+    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear, just, usual, keepUsual }}>
       {children}
     </Ctx.Provider>
   );

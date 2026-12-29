@@ -17,4 +17,6 @@ export const clock = (d: Date) => new Intl.DateTimeFormat('en-ZA', { ...zone, ho
 export const dayAndTime = (d: Date) =>
   `${new Intl.DateTimeFormat('en-ZA', { ...zone, weekday: 'short', day: 'numeric', month: 'short' }).format(d)}, ${clock(d)}`;
 export const longDate = (d: Date) => new Intl.DateTimeFormat('en-ZA', { ...zone, day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+/** "2027-01-16" as "16 January 2027". */
+export const dayName = (date: string) => longDate(new Date(`${date}T12:00:00+02:00`));
 export const orderNo = (n: number) => String(n).padStart(4, '0');

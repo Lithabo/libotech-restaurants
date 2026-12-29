@@ -62,6 +62,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         )}
         <div className="tab-nums flex flex-col gap-1.5 border-t border-line pt-4 text-lg">
           {o.items.map((i) => { const extra = [...(i.options as { name: string }[]).map((x) => x.name), i.note].filter(Boolean).join(', '); return <div key={i.id}><div className="flex justify-between gap-4"><span>{i.qty} {i.name}</span><span>{rand(i.lineCents)}</span></div>{extra && <p className="text-[15px] text-muted">{extra}</p>}</div>; })}
+          {o.freeMealCents > 0 && <div className="flex justify-between"><span>Free meal</span><span>{rand(-o.freeMealCents)}</span></div>}
           {o.discountCents > 0 && <div className="flex justify-between"><span>Voucher {o.voucherCode}</span><span>{rand(-o.discountCents)}</span></div>}
           {o.loyaltyCents > 0 && <div className="flex justify-between"><span>{o.pointsRedeemed} points</span><span>{rand(-o.loyaltyCents)}</span></div>}
           {o.type === 'DELIVERY' && <div className="flex justify-between"><span>Delivery</span><span>{rand(o.deliveryCents)}</span></div>}

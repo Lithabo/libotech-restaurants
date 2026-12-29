@@ -18,3 +18,5 @@ export async function openState(tx: Tx, t: Tenant) {
 
 /** Until LiboTech switches a kitchen on, customers order on WhatsApp, if it has a number. */
 export const onWhatsapp = (t: Tenant) => t.state === 'PENDING' && !!t.whatsapp;
+
+export const hasCatering = (t: Tenant) => t.cateringEnabled && t.state !== 'SUSPENDED';

@@ -28,4 +28,6 @@ export async function siteUrl() {
   return `${proto}://${host}`;
 }
 
+/** Customers sign in with a code we email them, so without an email service there is nothing to sign in with. */
+export const canSignIn = () => demoMode() || !!process.env.RESEND_API_KEY;
 export const demoMode = () => process.env.DEMO_MODE === '1';

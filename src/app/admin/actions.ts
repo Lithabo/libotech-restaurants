@@ -15,7 +15,8 @@ import { keyMode, refundPayment, testKey } from '@/lib/paystack';
 import { UserError } from '@/lib/pricing';
 import { sendSoon } from '@/lib/after-order';
 import { instagramName, isWhatsapp } from '@/lib/social';
-import { demoMode, getTenant } from '@/lib/tenant';
+import { findPlace } from '@/lib/places';
+import { canSignIn, demoMode, getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
 export type { Result };
@@ -208,6 +209,68 @@ export async function removeSpecial(id: string) {
   const { tenant } = await requireStaff('OWNER', 'MANAGER');
   await withTenant(tenant.id, (tx) => tx.specialHours.deleteMany({ where: { id } }));
   revalidatePath('/', 'layout');
+}
+export async function saveCatering(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const cateringText = z.string().max(240, 'Keep the words under 240 letters.').parse(text(f, 'words')), cateringEnabled = on(f, 'on');
+    const photo = await savePhoto(tenant.id, f.get('photo'));
+    await withTenant(tenant.id, async (tx) => { await tx.tenant.update({ where: { id: tenant.id }, data: { cateringText, cateringEnabled, ...(photo ? { cateringImageId: photo } : {}) } }); await audit(tx, tenant.id, staff.name, cateringEnabled ? 'Changed catering' : 'Switched off catering'); });
+    return cateringEnabled ? 'Saved. Catering is on your website.' : 'Saved. Catering is off.';
+  });
+}
+export async function setCateringDone(id: string, done: boolean) {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  await withTenant(tenant.id, (tx) => tx.cateringRequest.updateMany({ where: { id }, data: { done } }));
+  revalidatePath('/', 'layout');
+}
+export async function removeCatering(id: string) {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  await withTenant(tenant.id, (tx) => tx.cateringRequest.deleteMany({ where: { id, done: true } }));
+  revalidatePath('/', 'layout');
+}
+export async function saveFreeMeal(_: Result, f: FormData): Promise<Result> {
+  const { tenant, staff } = await requireStaff('OWNER');
+  return form(async () => {
+    const start = on(f, 'on');
+    if (start && !canSignIn()) throw new UserError('Customers cannot sign in yet, so we cannot count their orders. Ask LiboTech to connect email first.');
+    const every = z.coerce.number('Enter which order is free.').int().min(3, 'Make it the 3rd order or later.').max(30, 'Make it the 30th order or sooner.').parse(text(f, 'every')), max = money(f, 'max', 'The most you give');
+    if (!max) throw new UserError('The free meal must be worth more than zero.');
+    const was = tenant.freeMealEvery > 1;
+    await withTenant(tenant.id, async (tx) => {
+      await tx.tenant.update({ where: { id: tenant.id }, data: { freeMealEvery: start ? every : 0, freeMealMaxCents: max, ...(start && !was ? { freeMealFrom: new Date() } : {}) } });
+      await audit(tx, tenant.id, staff.name, start ? 'Switched on free meals' : 'Switched off free meals', start ? `Every ${every}th order, up to R${max / 100}` : '');
+    });
+    return start ? 'Free meals are on' : 'Free meals are off';
+  });
+}
+/** Puts the kitchen and its areas on the map. Anything the owner already placed stays where it is. */
+export async function findAreas(): Promise<Result> {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    if (!(await allow(`places:${tenant.id}`, 10, 3600))) throw new UserError('Too many tries. Wait an hour and try again.');
+    const zones = await withTenant(tenant.id, (tx) => tx.deliveryZone.findMany({ where: { lat: null }, take: 15 }));
+    let shop = tenant.lat !== null && tenant.lng !== null ? { lat: tenant.lat, lng: tenant.lng } : null;
+    if (!shop && tenant.address) { shop = await findPlace(tenant.address); if (shop) await withTenant(tenant.id, (tx) => tx.tenant.update({ where: { id: tenant.id }, data: shop! })); }
+    const lost: string[] = [];
+    for (const z of zones) {
+      await pause();
+      const at = await findPlace(z.name, shop);
+      if (at) await withTenant(tenant.id, (tx) => tx.deliveryZone.update({ where: { id: z.id }, data: at })); else lost.push(z.name);
+    }
+    if (lost.length) throw new UserError(`We could not find ${lost.join(', ')}. Use the full name of the area, with the nearest town.`);
+    return 'Your areas are on the map';
+  });
+}
+/** The map service allows one question a second. */
+const pause = () => (demoMode() ? Promise.resolve() : new Promise((r) => setTimeout(r, 1100)));
+export async function movePin(id: string, lat: number, lng: number): Promise<Result> {
+  const { tenant } = await requireStaff('OWNER', 'MANAGER');
+  return form(async () => {
+    const at = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).parse({ lat, lng });
+    await withTenant(tenant.id, async (tx) => { if (id === 'shop') await tx.tenant.update({ where: { id: tenant.id }, data: at }); else await tx.deliveryZone.updateMany({ where: { id }, data: at }); });
+    return '';
+  });
 }
 export async function saveZone(_: Result, f: FormData): Promise<Result> {
   const { tenant } = await requireStaff('OWNER', 'MANAGER');

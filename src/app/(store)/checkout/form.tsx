@@ -4,15 +4,16 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { useCart } from '@/components/cart';
 import { DocketLines, ModePicker } from '@/components/docket';
 import { rand } from '@/lib/format';
-import { orderTotals } from '@/lib/pricing';
+import type { Card } from '@/lib/meal-card';
+import { freeMealValue, orderTotals } from '@/lib/pricing';
 import { checkout, tryVoucher } from '../actions';
 
 type Time = { iso: string; day: string; time: string };
 type Props = {
-  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
+  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; freeMealMaxCents: number; rewards: boolean; whatsapp: boolean; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
   zones: { id: string; name: string; feeCents: number; minutes: number; times: Time[] }[];
   collectTimes: Time[];
-  me: { name: string; email: string; phone: string; points: number; address: string; zone: string } | null;
+  me: { name: string; email: string; phone: string; points: number; card: Card | null; address: string; zone: string } | null;
 };
 const Row = ({ a, b }: { a: string; b: string }) => <div className="flex justify-between gap-4"><span>{a}</span><span>{b}</span></div>;
 
@@ -21,7 +22,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
   const delivery = cart.mode === 'DELIVERY';
   const [f, setF] = useState({ name: me?.name ?? '', phone: me?.phone ?? '', email: me?.email ?? '', address: me?.address ?? '', zone: me?.zone || (zones.length === 1 ? zones[0]!.id : ''), notes: '', when: shop.openNow ? '' : 'later', day: '', iso: '', code: '' });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const [opt, setOpt] = useState({ whatsapp: true, marketing: false, points: false });
+  const [opt, setOpt] = useState({ whatsapp: shop.whatsapp, marketing: false, points: false, meal: false });
   const [voucher, setVoucher] = useState<{ code: string; discountCents: number } | null>(null);
   const [voucherNote, setVoucherNote] = useState('');
   const [problem, setProblem] = useState<{ error: string; field?: string } | null>(null);
@@ -37,8 +38,9 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
   const day = days.includes(f.day) ? f.day : (days[0] ?? '');
   const dayTimes = times.filter((t) => t.day === day);
   const iso = dayTimes.some((t) => t.iso === f.iso) ? f.iso : (dayTimes[0]?.iso ?? '');
+  const mealOff = me?.card?.ready ? freeMealValue(cart.lines.map((l) => l.unitCents), shop.freeMealMaxCents) : 0;
   const totals = orderTotals({
-    subtotalCents: cart.subtotalCents, voucher: voucher ? { code: voucher.code, kind: 'AMOUNT', value: voucher.discountCents, minSpendCents: 0 } : null,
+    subtotalCents: cart.subtotalCents, freeMealCents: opt.meal ? mealOff : 0, voucher: voucher ? { code: voucher.code, kind: 'AMOUNT', value: voucher.discountCents, minSpendCents: 0 } : null,
     points: opt.points ? (me?.points ?? 0) : 0, pointValueCents: shop.pointValueCents, deliveryCents: delivery ? (zone?.feeCents ?? 0) : 0, vatRateBp: shop.vatRateBp,
   });
 
@@ -50,7 +52,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
         const r = await checkout({
           lines: cart.lines.map((l) => ({ itemId: l.itemId, optionIds: l.optionIds, qty: l.qty, note: l.note })), type: cart.mode,
           name: f.name, phone: f.phone, email: f.email, zoneId: delivery ? f.zone : undefined, address: delivery ? f.address : undefined, notes: f.notes,
-          scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
+          scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, useFreeMeal: opt.meal && mealOff > 0, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
         });
         if ('url' in r) window.location.assign(r.url);
         else setProblem(r);
@@ -94,7 +96,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
           ) : <p>{delivery && !zone ? 'Choose your area to see delivery times.' : 'No times are open in the next three days.'}</p>)}
         </section>
         <section className="flex flex-col gap-5 rounded-[28px] border border-line bg-surface p-5 text-ink sm:p-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && <Link href="/account" className="font-bold underline">Sign in to use points</Link>}</div>
+          <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && shop.rewards && <Link href="/account" className="font-bold underline">Sign in to use {shop.pointValueCents ? 'points' : 'your meal card'}</Link>}</div>
           <label className="label">Name<input required className="field" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} {...invalid('name')} /></label>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="label">Cell number<input required className="field" type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} {...invalid('phone')} /></label>
@@ -102,7 +104,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
           </div>
           <label className="label">Note for the kitchen or driver<input className="field" maxLength={300} value={f.notes} onChange={set('notes')} /></label>
           <div>
-            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.whatsapp} onChange={(e) => setOpt({ ...opt, whatsapp: e.target.checked })} />Send order updates to my WhatsApp</label>
+            {shop.whatsapp && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.whatsapp} onChange={(e) => setOpt({ ...opt, whatsapp: e.target.checked })} />Send order updates to my WhatsApp</label>}
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.marketing} onChange={(e) => setOpt({ ...opt, marketing: e.target.checked })} />Tell me about specials and vouchers</label>
           </div>
         </section>
@@ -113,14 +115,16 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
           <DocketLines />
           <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Promo code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
           <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
-          {me && me.points > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.points} onChange={(e) => setOpt({ ...opt, points: e.target.checked })} />Use my {me.points} points, worth {rand(me.points * shop.pointValueCents)}</label>}
+          {mealOff > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.meal} onChange={(e) => setOpt({ ...opt, meal: e.target.checked })} />Use my free meal, worth {rand(mealOff)}</label>}
+          {me && me.points > 0 && shop.pointValueCents > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.points} onChange={(e) => setOpt({ ...opt, points: e.target.checked })} />Use my {me.points} points, worth {rand(me.points * shop.pointValueCents)}</label>}
           <div className="tab-nums flex flex-col gap-1.5 border-t border-line pt-3 text-lg">
             <Row a="Meals" b={rand(cart.subtotalCents)} />
+            {totals.freeMealCents > 0 && <Row a="Free meal" b={rand(-totals.freeMealCents)} />}
             {totals.discountCents > 0 && <Row a={`Promo code ${voucher!.code}`} b={rand(-totals.discountCents)} />}
             {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
             {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
             <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Total</span><span className="title text-3xl">{rand(totals.totalCents)}</span></div>
-            <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}You earn {totals.pointsEarned} points.</p>
+            <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}{shop.rewards && shop.pointValueCents > 0 ? `You earn ${totals.pointsEarned} points.` : ''}</p>
           </div>
           {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 rounded-[14px] border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
           <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : `Pay ${rand(totals.totalCents)}`}</button>

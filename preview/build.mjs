@@ -9,7 +9,7 @@ const out = resolve(process.argv[2] ?? 'preview/out'), here = resolve('preview')
 for (const d of ['media', 'kitchens', 'fonts']) mkdirSync(`${out}/${d}`, { recursive: true });
 const fake = (n) => ({ path: `${here}/fake/${n}` });
 await build({
-  entryPoints: [`${here}/main.tsx`], outfile: `${out}/app.js`, bundle: true, minify: true, jsx: 'automatic', target: 'es2022', format: 'iife', define: { 'process.env.NODE_ENV': '"production"' }, alias: { '@': resolve('src') },
+  entryPoints: [`${here}/main.tsx`], outfile: `${out}/app.js`, bundle: true, minify: true, jsx: 'automatic', target: 'es2022', format: 'iife', loader: { '.png': 'dataurl' }, define: { 'process.env.NODE_ENV': '"production"' }, alias: { '@': resolve('src') },
   plugins: [{ name: 'practice', setup(b) {
     b.onResolve({ filter: /(till|stock|people|kitchen)-actions$/ }, (a) => fake(`${a.path.split('/').pop()}.ts`));
     b.onResolve({ filter: /(admin|\.\.)\/actions$/ }, (a) => fake(a.importer.includes('(store)') ? 'store-actions.ts' : a.importer.includes('libotech/') ? 'platform-actions.ts' : 'actions.ts'));

@@ -5,11 +5,13 @@ import { currentCustomer, signInCustomer, signOut, visitorIp } from '@/lib/auth'
 import { sha256, sameText, sixDigits } from '@/lib/crypto';
 import { allow, uncount, withTenant } from '@/lib/db';
 import { demoKeys, paystackKeys } from '@/lib/keys';
+import { hasCatering } from '@/lib/shop';
 import { sendSoon } from '@/lib/after-order';
 import { abandonOrder, checkVoucher, confirmPayment, placeOrder } from '@/lib/orders';
 import { startPayment } from '@/lib/paystack';
 import { UserError, voucherDiscount } from '@/lib/pricing';
-import { demoMode, getTenant, siteUrl } from '@/lib/tenant';
+import { canSignIn, demoMode, getTenant, siteUrl } from '@/lib/tenant';
+import { local } from '@/lib/hours';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter an email address like name@example.com.'));
 const phone = z.string().transform((s) => s.replace(/[\s()-]/g, '').replace(/^0(?=\d{9}$)/, '+27').replace(/^27(?=\d{9}$)/, '+27'))
@@ -26,6 +28,7 @@ const Order = z.object({
   notes: z.string().max(300).optional(),
   voucherCode: z.string().max(30).optional(),
   usePoints: z.boolean().optional(),
+  useFreeMeal: z.boolean().optional(),
   whatsappOptIn: z.boolean(),
   marketingOptIn: z.boolean().optional(),
 });
@@ -81,10 +84,29 @@ export async function tryVoucher(code: string, who: string, subtotalCents: numbe
   }
 }
 
+const Catering = z.object({
+  name: z.string().trim().min(2, 'Enter your name.').max(80), phone,
+  date: z.iso.date('Choose the date of your function.'),
+  guests: z.coerce.number('Enter how many people.').int().min(1, 'Enter how many people.').max(5000, 'For more than 5 000 people, please call us.'),
+  place: z.string().trim().min(2, 'Tell us where the function is.').max(120), message: z.string().trim().max(600),
+});
+export type CateringState = { error?: string; sent?: { name: string; phone: string; date: string; guests: number; place: string; message: string } };
+export async function askCatering(_: CateringState, form: FormData): Promise<CateringState> {
+  const t = await getTenant();
+  if (!hasCatering(t)) return { error: `Please call ${t.phone} about catering.` };
+  const p = Catering.safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: p.error.issues[0]!.message };
+  if (p.data.date < local(new Date()).date) return { error: 'That date has passed. Choose another one.' };
+  if (!(await allow(`catering:${t.id}:${await visitorIp()}`, 6, 3600))) return { error: `You have sent a few requests already. Please call ${t.phone}.` };
+  await withTenant(t.id, (tx) => tx.cateringRequest.create({ data: { tenantId: t.id, ...p.data } }));
+  return { sent: p.data };
+}
+
 export type CodeState = { step: 'email' | 'code'; email: string; error?: string; demoCode?: string };
 
 export async function askForCode(_: CodeState, form: FormData): Promise<CodeState> {
   const t = await getTenant();
+  if (!canSignIn()) return { step: 'email', email: '', error: `Signing in is not ready yet. Call ${t.phone} if you need help with an order.` };
   const e = email.safeParse(String(form.get('email') ?? ''));
   if (!e.success) return { step: 'email', email: String(form.get('email') ?? ''), error: e.error.issues[0]!.message };
   if (!(await allow(`code:${t.id}:${e.data}`, 5, 900)) || !(await allow(`code-ip:${t.id}:${await visitorIp()}`, 20, 900))) return { step: 'email', email: e.data, error: 'Too many codes asked for. Wait 15 minutes and try again.' };

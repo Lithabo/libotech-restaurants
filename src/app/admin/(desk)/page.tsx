@@ -26,6 +26,7 @@ export default async function Today() {
   const d = await withTenant(tenant.id, async (tx) => ({
     curve: await dayCurve(tx, now), day: await sales(tx, 'day', now), week: await sales(tx, 'week', now), live: await liveOrders(tx), pics: await photos(tx), out: await missing(tx),
     low: (await tx.stockItem.findMany({ where: { archived: false } })).filter((s) => s.qty <= s.lowAt), meals: await tx.menuItem.count({ where: { archived: false } }),
+    asks: await tx.cateringRequest.count({ where: { done: false } }),
     refunds: await tx.order.count({ where: { status: 'DECLINED', payment: { status: 'REFUND_PENDING' } } }),
   }));
   const weekday = new Intl.DateTimeFormat('en-ZA', { weekday: 'long', timeZone: 'Africa/Johannesburg' }).format(now);
@@ -34,6 +35,7 @@ export default async function Today() {
   const best = d.day.meals.length ? d.day.meals : d.week.meals, span = d.day.meals.length ? 'today' : 'this week', star = best[0];
   const jobs: [string, string, string, string][] = [
     ...(d.refunds ? [[`${d.refunds} ${d.refunds === 1 ? 'refund' : 'refunds'} to finish`, 'Declined, but the money is not back yet', '/admin/orders', 'Finish'] as [string, string, string, string]] : []),
+    ...(d.asks ? [[`${d.asks} catering ${d.asks === 1 ? 'request' : 'requests'} to answer`, 'Someone is waiting for a price', '/admin/catering', 'Answer'] as [string, string, string, string]] : []),
     ...(!d.meals ? [['Add your first meal', 'Your website has nothing to sell yet', '/admin/menu/new', 'Add'] as [string, string, string, string]] : []),
     ...(d.out.size ? [[`${d.out.size} ${d.out.size === 1 ? 'meal is' : 'meals are'} sold out`, `No ${[...new Set(d.out.values())].join(', ').toLowerCase()} left`, '/admin/menu', 'See'] as [string, string, string, string]] : []),
     ...d.low.slice(0, 4).map((s): [string, string, string, string] => [s.name, s.qty <= 0 ? 'Finished' : `${amount(s.qty, s.unit)} left, you wanted a warning at ${amount(s.lowAt, s.unit)}`, '/admin/stock', 'Restock']),

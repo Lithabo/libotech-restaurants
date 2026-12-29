@@ -1,5 +1,7 @@
 import { About } from './about';
 import { PhoneDocket, SideDocket } from './docket';
+import { Catering } from './catering';
+import { Usual } from './usual';
 import { Cravings, Special } from './front';
 import { Hero } from './hero';
 import { MenuList } from './menu-list';
@@ -8,7 +10,7 @@ import { Chat } from './social';
 import { Visit } from './visit';
 import { rand } from '@/lib/format';
 import type { Hours } from '@/lib/hours';
-import { onWhatsapp } from '@/lib/shop';
+import { hasCatering, onWhatsapp } from '@/lib/shop';
 import { whatsapp } from '@/lib/social';
 import type { Shot } from '@/lib/people';
 import type { Menu } from '@/lib/menu';
@@ -23,9 +25,9 @@ const icons = {
   card: 'M4 9h26v17H4zM4 15h26M9 21h6',
 };
 
-type Zone = { id: string; name: string; feeCents: number; minutes: number };
+type Zone = { id: string; name: string; feeCents: number; minutes: number; lat: number | null; lng: number | null };
 /** The front page of a kitchen's ordering website. */
-export function StoreHome({ t, menu, now, zones, top, shots, signedIn }: { t: Tenant; menu: Menu; now: { text: string; hours: Hours[] }; zones: Zone[]; top: string[]; shots: Shot[]; signedIn: boolean }) {
+export function StoreHome({ t, menu, now, zones, top, shots, signedIn, accounts }: { t: Tenant; menu: Menu; now: { text: string; hours: Hours[] }; zones: Zone[]; top: string[]; shots: Shot[]; signedIn: boolean; accounts: boolean }) {
   const zone = zones[0];
   const docket = { delivery: t.deliveryEnabled, collection: t.collectionEnabled, fromFee: zone?.feeCents ?? null, openText: now.text, canOrder: !t.paused };
   const special = menu.flatMap((c) => c.items).find((m) => m.id === t.promoItemId);
@@ -36,7 +38,7 @@ export function StoreHome({ t, menu, now, zones, top, shots, signedIn }: { t: Te
   ] : [
     ...(t.deliveryEnabled && zone ? [['bike', `Delivery from ${rand(zone.feeCents)}`, `About ${t.prepMinutes + zone.minutes} minutes`] as const] : []),
     ...(t.collectionEnabled ? [['bag', 'Free collection', `Ready in ${t.prepMinutes} minutes`] as const] : []),
-    ...(t.pointValueCents ? [['star', 'Points on every order', `${t.pointValueCents}% back on meals`] as const] : []),
+    ...(t.pointValueCents && accounts ? [['star', 'Points on every order', `${t.pointValueCents}% back on meals`] as const] : []),
     ['card', 'Pay safely online', 'Through Paystack'],
   ]).map((f) => [...f] as [keyof typeof icons, string, string]);
   return (
@@ -53,11 +55,13 @@ export function StoreHome({ t, menu, now, zones, top, shots, signedIn }: { t: Te
             <div className="max-w-[62ch] text-lg">{chat && <p className="font-bold">Online ordering opens soon. For now, order on WhatsApp.</p>}{t.menuNote && <p>{t.menuNote}</p>}</div>
             {chat && <a href={whatsapp(t.whatsapp, `Hi ${t.name}, I would like to order.`)} target="_blank" rel="noreferrer" className="btn btn-main"><Chat />Order on WhatsApp</a>}
           </div>}
+          {!chat && <Usual />}
           <MenuList menu={menu} favourites={top} chat={chat ? t : null} />
         </div>
         {!chat && <><SideDocket {...docket} /><PhoneDocket {...docket} /></>}
       </div>
-      {t.pointValueCents > 0 && <Rewards t={t} signedIn={signedIn} />}
+      {accounts && (t.pointValueCents > 0 || t.freeMealEvery > 1) && <Rewards t={t} signedIn={signedIn} />}
+      {hasCatering(t) && <Catering t={t} />}
       <About t={t} shots={shots} />
       <Visit t={t} week={now.hours} zones={zones} />
     </>

@@ -49,6 +49,7 @@ export async function receiptPdf(tenantId: string, token: string): Promise<Buffe
         ))}
         <View style={s.rule} />
         <Row a="Meals" b={r(o.subtotalCents)} />
+        {o.freeMealCents ? <Row a="Free meal" b={r(-o.freeMealCents)} /> : null}
         {o.discountCents ? <Row a={`Voucher ${o.voucherCode}`} b={r(-o.discountCents)} /> : null}
         {o.loyaltyCents ? <Row a={`${o.pointsRedeemed} points`} b={r(-o.loyaltyCents)} /> : null}
         {o.type === 'DELIVERY' ? <Row a="Delivery" b={r(o.deliveryCents)} /> : null}

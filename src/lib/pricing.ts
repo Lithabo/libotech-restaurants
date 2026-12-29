@@ -38,6 +38,9 @@ export function voucherDiscount(v: VoucherData | null, subtotalCents: number): n
   return Math.min(raw, subtotalCents);
 }
 
+/** The free meal is the dearest one on the docket, up to the owner's limit. */
+export const freeMealValue = (unitCents: number[], maxCents: number) => Math.min(Math.max(0, ...unitCents), maxCents);
+
 export function orderTotals(input: {
   subtotalCents: number;
   voucher: VoucherData | null;
@@ -45,13 +48,16 @@ export function orderTotals(input: {
   pointValueCents: number;
   deliveryCents: number;
   vatRateBp: number;
+  freeMealCents?: number;
 }) {
-  const discountCents = voucherDiscount(input.voucher, input.subtotalCents);
-  const left = input.subtotalCents - discountCents;
+  const freeMealCents = Math.min(input.freeMealCents ?? 0, input.subtotalCents);
+  const discountCents = Math.min(voucherDiscount(input.voucher, input.subtotalCents), input.subtotalCents - freeMealCents);
+  const left = input.subtotalCents - freeMealCents - discountCents;
   const usable = input.pointValueCents > 0 ? Math.min(Math.max(0, input.points), Math.floor(left / input.pointValueCents)) : 0;
   const loyaltyCents = usable * input.pointValueCents;
   const totalCents = left - loyaltyCents + input.deliveryCents;
   return {
+    freeMealCents,
     discountCents,
     loyaltyCents,
     pointsRedeemed: usable,

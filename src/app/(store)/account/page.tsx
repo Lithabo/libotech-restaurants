@@ -5,14 +5,17 @@ import { currentCustomer } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime, orderNo, rand } from '@/lib/format';
 import { pointsBalance } from '@/lib/orders';
-import { getTenant } from '@/lib/tenant';
+import { mealCard } from '@/lib/meal-card';
+import { canSignIn, getTenant } from '@/lib/tenant';
 
 export const metadata = { title: 'Your orders' };
 
 export default async function Account() {
   const [t, me] = await Promise.all([getTenant(), currentCustomer()]);
+  if (!me && !canSignIn()) return <div className="mx-auto flex min-h-[60dvh] max-w-md flex-col justify-center gap-4 px-4"><h1 className="title text-5xl">Your orders</h1><p className="text-lg">Signing in is not ready yet. After you order, the page that opens tracks it, and you can keep that link.</p><Link className="btn btn-main self-start" href="/#menu">Open the menu</Link></div>;
   if (!me) return <SignIn />;
   const d = await withTenant(t.id, async (tx) => ({
+    card: await mealCard(tx, t, me.id),
     points: await pointsBalance(tx, me.id),
     orders: await tx.order.findMany({ where: { customerId: me.id, paidAt: { not: null } }, orderBy: { paidAt: 'desc' }, take: 30, include: { items: true } }),
   }));
@@ -22,7 +25,10 @@ export default async function Account() {
         <h1 className="title text-5xl">{me.name ? `Hello, ${me.name.split(' ')[0]}` : 'Hello'}</h1>
         <form action={leave}><button className="btn btn-line">Sign out</button></form>
       </div>
-      <section className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[28px] bg-soft p-7 text-ink"><h2 className="sr-only">Points</h2><p className="title tab-nums text-6xl">{d.points}</p><p className="text-xl">points, worth {rand(d.points * t.pointValueCents)} off your next order</p></section>
+      {d.card && <section aria-labelledby="card-h" className="flex flex-col gap-4 rounded-[28px] bg-soft p-7 text-ink"><h2 id="card-h" className="title text-3xl">{d.card.ready ? 'Your next meal is free' : `${d.card.done} of ${d.card.need} orders`}</h2>
+        <div aria-hidden className="flex flex-wrap gap-2.5">{Array.from({ length: d.card.need }, (_, i) => <span key={i} className={`size-9 rounded-full ${i < d.card!.done ? 'bg-action' : 'border-2 border-line'}`} />)}</div>
+        <p className="text-lg">{d.card.ready ? 'Tick "Use my free meal" when you check out. It covers' : `After ${d.card.need} orders we take off`} your biggest meal, up to {rand(t.freeMealMaxCents)}.</p></section>}
+      {(t.pointValueCents > 0) && <section className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[28px] bg-soft p-7 text-ink"><h2 className="sr-only">Points</h2><p className="title tab-nums text-6xl">{d.points}</p><p className="text-xl">points, worth {rand(d.points * t.pointValueCents)} off your next order</p></section>}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="flex flex-col gap-4">
           <h2 className="title text-3xl">Past orders</h2>

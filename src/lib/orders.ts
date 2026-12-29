@@ -1,7 +1,8 @@
 import { audit, withTenant, type Tx } from './db';
 import { token } from './crypto';
 import { openUntil, slots } from './hours';
-import { orderTotals, priceLine, UserError, type VoucherData } from './pricing';
+import { mealCard } from './meal-card';
+import { freeMealValue, orderTotals, priceLine, UserError, type VoucherData } from './pricing';
 import { queueForStatus } from './notify';
 import { checkStock, moveStock } from './stock';
 import type { OrderStatus } from '@/generated/prisma/enums';
@@ -19,6 +20,7 @@ export type PlaceOrder = {
   notes?: string;
   voucherCode?: string;
   usePoints?: boolean;
+  useFreeMeal?: boolean;
   /** The signed-in customer, if any. Points need a proven email address. */
   signedInCustomerId?: string;
   whatsappOptIn: boolean;
@@ -109,7 +111,15 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
       points = await pointsBalance(tx, customer.id);
     }
 
-    const t = orderTotals({ subtotalCents, voucher, points, pointValueCents: tenant.pointValueCents, deliveryCents: zone?.feeCents ?? 0, vatRateBp: tenant.vatRateBp });
+    let freeMealCents = 0;
+    if (input.useFreeMeal) {
+      if (!signedIn) throw new UserError('Sign in to use your free meal.');
+      await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customer.id} FOR UPDATE`;
+      if (!(await mealCard(tx, tenant, customer.id))?.ready) throw new UserError('Your free meal is not ready yet, or it is already on another order.');
+      freeMealCents = freeMealValue(lines.map((l) => l.unitCents), tenant.freeMealMaxCents);
+    }
+
+    const t = orderTotals({ subtotalCents, freeMealCents, voucher, points, pointValueCents: tenant.pointValueCents, deliveryCents: zone?.feeCents ?? 0, vatRateBp: tenant.vatRateBp });
     const { nextOrder } = await tx.tenant.update({ where: { id: tenantId }, data: { nextOrder: { increment: 1 } }, select: { nextOrder: true } });
     const reference = `${tenant.slug}-${token(12)}`;
     const order = await tx.order.create({
