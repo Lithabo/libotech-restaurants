@@ -87,9 +87,9 @@ test('the wide header keeps its logo, links and order block while the informatio
   test.skip(viewport!.width < 1024, 'wide screens only');
   await page.goto('/');
   const bar = page.getByRole('banner');
-  await expect(bar.locator('.info')).toBeInViewport();
+  await expect(page.locator('.info')).toBeInViewport();
   await page.mouse.wheel(0, 900);
-  await expect(bar.locator('.info')).not.toBeInViewport();
+  await expect(page.locator('.info')).not.toBeInViewport();
   await expect(bar.getByRole('link', { name: 'Halfpast Grill' })).toBeInViewport({ ratio: 1 });
   await expect(bar.getByRole('link', { name: 'Order now' })).toBeInViewport();
   await expect(bar.getByRole('link', { name: 'Rewards' })).toBeInViewport({ ratio: 1 });

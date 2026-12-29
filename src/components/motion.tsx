@@ -45,25 +45,6 @@ export function Reveal() {
   return null;
 }
 
-/** A marker that glides to the current link. Sits inside a positioned nav. */
-export function Ink({ on, className }: { on: unknown; className: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const bar = ref.current!, nav = bar.parentElement!;
-    const place = () => {
-      const a = nav.querySelector<HTMLElement>('[aria-current]');
-      bar.style.opacity = a ? '1' : '0';
-      if (a) bar.style.transform = `translateX(${a.offsetLeft}px) scaleX(${a.offsetWidth / 100})`;
-    };
-    place();
-    const frame = requestAnimationFrame(() => { bar.dataset.ready = ''; });
-    const size = new ResizeObserver(place);
-    size.observe(nav);
-    return () => { cancelAnimationFrame(frame); size.disconnect(); };
-  }, [on]);
-  return <span ref={ref} aria-hidden className={`ink ${className}`} />;
-}
-
 /** A total that counts from the last figure to the new one. Screen readers only hear the real figure. */
 export function Count({ value, money }: { value: number; money?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);

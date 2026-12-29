@@ -13,10 +13,10 @@ export function ModePicker({ delivery, collection }: { delivery: boolean; collec
   const { mode, setMode } = useCart();
   const options = [['DELIVERY', 'Delivery', delivery], ['COLLECTION', 'Collection', collection]] as const;
   return (
-    <div role="group" aria-label="How do you want your order" className="relative grid grid-cols-2 gap-1 rounded-ui bg-soft p-1">
-      <span aria-hidden className={`absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-[4px] bg-ink transition-transform duration-[260ms] ease-smooth ${mode === 'COLLECTION' ? 'translate-x-[calc(100%+4px)]' : ''}`} />
+    <div role="group" aria-label="How do you want your order" className="relative grid grid-cols-2 gap-1 rounded-full bg-soft p-1">
+      <span aria-hidden className={`absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-full bg-ink transition-transform duration-[260ms] ease-smooth ${mode === 'COLLECTION' ? 'translate-x-[calc(100%+4px)]' : ''}`} />
       {options.map(([value, text, on]) => (
-        <button key={value} type="button" disabled={!on} aria-pressed={mode === value} onClick={() => setMode(value)} className={`min-h-11 relative rounded-[4px] font-semibold transition-colors duration-200 ${mode === value ? 'text-surface' : 'hover:bg-line'}`}>{text}</button>
+        <button key={value} type="button" disabled={!on} aria-pressed={mode === value} onClick={() => setMode(value)} className={`min-h-11 relative rounded-full font-semibold transition-colors duration-200 ${mode === value ? 'text-surface' : 'hover:bg-line'}`}>{text}</button>
       ))}
     </div>
   );
@@ -24,7 +24,7 @@ export function ModePicker({ delivery, collection }: { delivery: boolean; collec
 
 export function DocketLines() {
   const { lines, setQty, ready } = useCart();
-  if (ready && !lines.length) return <p className="py-6 text-lg">Nothing on the docket yet. Tap Add on any meal to start.</p>;
+  if (ready && !lines.length) return <p className="py-6 text-lg">Nothing on the docket yet. Tap + on any meal to start.</p>;
   return (
     <ul className="tab-nums">
       <AnimatePresence initial={false}>
@@ -38,7 +38,7 @@ export function DocketLines() {
             className="overflow-hidden border-b border-line"
           >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 py-3">
-              <span className="text-lg font-semibold">{l.item.name}</span>
+              <span className="font-semibold">{l.item.name}</span>
               <span className="text-right text-lg font-semibold">{l.problem ? '' : rand(l.lineCents)}</span>
               <span className={`self-center text-[15px] ${l.problem ? 'font-bold text-alert' : 'text-muted'}`}>{l.problem ?? (l.detail || `${rand(l.unitCents)} each`)}</span>
               <span className="inline-flex items-center gap-1 self-start">
@@ -59,17 +59,17 @@ type Props = { delivery: boolean; collection: boolean; fromFee: number | null; o
 function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
   const { subtotalCents, mode, lines } = useCart();
   return (
-    <div className="slip narrow">
+    <div className="slip">
       <div className="flex flex-col gap-4 px-6 pt-6 pb-3">
         <div className="flex items-baseline justify-between gap-3"><h2 className="title text-2xl">Your docket</h2></div>
         <ModePicker delivery={delivery} collection={collection} />
         <p className="text-muted">{openText}</p>
       </div>
-      <div className="mx-6 border-t-2 border-dashed border-muted/60" />
+      <div className="mx-6 border-t border-line" />
       <div className="min-h-32 px-6 py-1"><DocketLines /></div>
       <div className="tab-nums flex flex-col gap-2 px-6 pt-3 pb-6 text-lg">
         {mode === 'DELIVERY' && fromFee !== null && <div className="flex justify-between"><span>Delivery</span><span>from {rand(fromFee)}</span></div>}
-        <div className="flex items-baseline justify-between border-t border-ink pt-3" aria-live="polite"><span className="text-lg font-semibold">Meals</span><span key={subtotalCents} className="tick title text-3xl">{rand(subtotalCents)}</span></div>
+        <div className="flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Meals</span><span key={subtotalCents} className="tick title text-3xl">{rand(subtotalCents)}</span></div>
         {lines.length && canOrder && !lines.some((l) => l.problem) ? <Link href="/checkout" className="btn btn-main mt-2 min-h-14 text-lg">Go to checkout</Link> : <button type="button" disabled className="btn btn-main mt-2 min-h-14 text-lg">{canOrder ? 'Go to checkout' : 'Orders are paused'}</button>}
       </div>
     </div>
@@ -79,9 +79,7 @@ function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
 export function SideDocket(p: Props) {
   return (
     <aside aria-label="Your order" className="sticky top-[var(--head)] hidden max-h-[calc(100dvh-var(--head))] w-[372px] shrink-0 overflow-y-auto px-5 pt-8 pb-10 lg:block">
-      <div className="rail -mx-2" />
       <Slip {...p} />
-      <div className="torn" aria-hidden />
     </aside>
   );
 }

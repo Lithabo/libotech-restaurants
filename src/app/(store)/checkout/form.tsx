@@ -72,7 +72,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
       <fieldset disabled={!cart.ready} data-wait className="mx-auto grid max-w-6xl min-w-0 items-start gap-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
       <div className="flex flex-col gap-6">
         <h1 className="title text-4xl sm:text-5xl">Checkout</h1>
-        <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 text-ink sm:p-7">
+        <section className="flex flex-col gap-5 rounded-[28px] border border-line bg-surface p-5 text-ink sm:p-7">
           <h2 className="text-xl font-bold">Where and when</h2>
           <ModePicker delivery={shop.delivery} collection={shop.collection} />
           {delivery ? (
@@ -93,7 +93,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
             </div>
           ) : <p>{delivery && !zone ? 'Choose your area to see delivery times.' : 'No times are open in the next three days.'}</p>)}
         </section>
-        <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 text-ink sm:p-7">
+        <section className="flex flex-col gap-5 rounded-[28px] border border-line bg-surface p-5 text-ink sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-xl font-bold">Your details</h2>{!me && <Link href="/account" className="font-bold underline">Sign in to use points</Link>}</div>
           <label className="label">Name<input required className="field" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} {...invalid('name')} /></label>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -107,27 +107,25 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
           </div>
         </section>
       </div>
-      <aside aria-label="Order summary" className="lg:sticky lg:top-[90px]">
-        <div className="rail -mx-2" />
-        <div className="slip narrow px-6 py-5">
+      <aside aria-label="Order summary" className="lg:sticky lg:top-[calc(var(--head)+14px)]">
+        <div className="slip px-6 py-6">
           <h2 className="title text-2xl">Your docket</h2>
           <DocketLines />
           <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Voucher code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
           <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
           {me && me.points > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.points} onChange={(e) => setOpt({ ...opt, points: e.target.checked })} />Use my {me.points} points, worth {rand(me.points * shop.pointValueCents)}</label>}
-          <div className="tab-nums flex flex-col gap-1.5 border-t-2 border-dashed border-muted/60 pt-3 text-lg">
+          <div className="tab-nums flex flex-col gap-1.5 border-t border-line pt-3 text-lg">
             <Row a="Meals" b={rand(cart.subtotalCents)} />
             {totals.discountCents > 0 && <Row a={`Voucher ${voucher!.code}`} b={rand(-totals.discountCents)} />}
             {totals.loyaltyCents > 0 && <Row a={`${totals.pointsRedeemed} points`} b={rand(-totals.loyaltyCents)} />}
             {delivery && <Row a="Delivery" b={zone ? rand(zone.feeCents) : 'Choose area'} />}
-            <div className="mt-1 flex items-baseline justify-between border-t border-ink pt-3" aria-live="polite"><span className="text-lg font-semibold">Total</span><span className="title text-3xl">{rand(totals.totalCents)}</span></div>
+            <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Total</span><span className="title text-3xl">{rand(totals.totalCents)}</span></div>
             <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}You earn {totals.pointsEarned} points.</p>
           </div>
-          {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
+          {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 rounded-[14px] border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
           <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : `Pay ${rand(totals.totalCents)}`}</button>
           <p className="pt-3 text-[15px] text-muted">You pay on Paystack&apos;s secure page. We never see your card number.</p>
         </div>
-        <div className="torn" aria-hidden />
       </aside>
       </fieldset>
     </form>

@@ -20,14 +20,14 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
     : tenant.state === 'SUSPENDED' ? 'LiboTech has switched this kitchen off, so it cannot take orders. Contact LiboTech to switch it back on.'
     : staff.role === 'OWNER' && left !== null && left <= 5 ? (left > 0 ? `Your free trial ends in ${left} ${left === 1 ? 'day' : 'days'}. LiboTech will contact you about your plan.` : 'Your free trial has ended. Contact LiboTech to choose your plan.') : '';
   return (
-    <div data-theme="desk" className="min-h-dvh bg-page font-body text-ink">
-      <header className="site-header sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line bg-surface px-4 pt-3 sm:px-8 2xl:py-1">
-        <Link href="/admin" className="title text-xl [font-stretch:120%]">{tenant.name}</Link>
+    <div data-theme="desk" className="desk min-h-dvh bg-page font-body text-ink">
+      <header className="site-header desk-bar">
+        <Link href="/admin" className="desk-name title">{tenant.name}</Link>
         <AdminNav links={links} />
-        <div className="flex items-center gap-3">{cook && tenant.state === 'ACTIVE' && <PauseButton paused={tenant.paused} />}<form action={logout}><button className="min-h-11 px-2 font-bold underline">Sign out</button></form></div>
+        <div className="desk-acts">{cook && tenant.state === 'ACTIVE' && <PauseButton paused={tenant.paused} />}<form action={logout}><button className="desk-out">Sign out</button></form></div>
       </header>
-      {notice && <p role="status" className="bg-[#fce58a] px-4 py-3 text-lg font-bold sm:px-8">{notice}</p>}
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-8">{children}</main>
+      {notice && <p role="status" className="mx-4 mt-4 rounded-[20px] bg-[#fcd95b] px-5 py-4 text-lg font-semibold sm:mx-8">{notice}</p>}
+      <main className="mx-auto max-w-[1500px] px-4 pt-6 pb-16 sm:px-8 xl:pt-9">{children}</main>
     </div>
   );
 }

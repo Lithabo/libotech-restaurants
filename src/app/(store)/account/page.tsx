@@ -22,13 +22,13 @@ export default async function Account() {
         <h1 className="title text-5xl">{me.name ? `Hello, ${me.name.split(' ')[0]}` : 'Hello'}</h1>
         <form action={leave}><button className="btn btn-line">Sign out</button></form>
       </div>
-      <section className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-xl bg-soft p-6 text-ink"><h2 className="sr-only">Points</h2><p className="title tab-nums text-6xl">{d.points}</p><p className="text-xl">points, worth {rand(d.points * t.pointValueCents)} off your next order</p></section>
+      <section className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[28px] bg-soft p-7 text-ink"><h2 className="sr-only">Points</h2><p className="title tab-nums text-6xl">{d.points}</p><p className="text-xl">points, worth {rand(d.points * t.pointValueCents)} off your next order</p></section>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="flex flex-col gap-4">
           <h2 className="title text-3xl">Past orders</h2>
           {!d.orders.length && <p className="text-lg">Your orders show here after your first one. <Link className="font-bold underline" href="/#menu">Open the menu</Link></p>}
           {d.orders.map((o) => (
-            <article key={o.id} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-ink">
+            <article key={o.id} className="flex flex-col gap-3 rounded-[24px] border border-line bg-surface p-6 text-ink">
               <div className="flex justify-between gap-4"><h3 className="text-xl font-bold">No. {orderNo(o.number)}</h3><span className="tab-nums text-xl font-bold">{rand(o.totalCents)}</span></div>
               <p>{dayAndTime(o.paidAt!)}{o.status === 'DECLINED' ? ', declined and refunded' : ''}</p>
               <p className="text-muted">{o.items.map((i) => `${i.qty} ${i.name}`).join(', ')}</p>

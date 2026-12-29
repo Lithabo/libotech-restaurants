@@ -14,14 +14,14 @@ export default async function Promotions() {
       <section className="flex flex-col gap-5">
         <h1 className="title text-4xl">Promotions</h1>
         {!vs.length && <p className="text-lg">No vouchers yet. Create one and share the code.</p>}
-        <ul className="bg-surface">{vs.map((v) => (
+        <ul className="card card-list">{vs.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5">
             <div><p className="text-xl font-extrabold">{v.code}</p><p>{v.kind === 'PERCENT' ? `${v.value}% off` : `${rand(v.value)} off`}{v.minSpendCents ? ` when meals reach ${rand(v.minSpendCents)}` : ''}{v.oncePerPerson ? ', once per person' : ''}</p><p className="text-muted">Used {v._count.uses}{v.maxUses ? ` of ${v.maxUses}` : ''} times{v.endsAt ? `. Ends ${longDate(v.endsAt)}` : ''}</p></div>
             <Toggle on={v.active} label={`${v.code} active`} yes="On" no="Off" action={setVoucher.bind(null, v.id)} />
           </li>
         ))}</ul>
       </section>
-      <section className="bg-surface p-6">
+      <section className="card p-6">
         <h2 className="pb-4 text-2xl font-extrabold">New voucher</h2>
         <ActionForm action={saveVoucher} button="Create voucher" reset>
           <label className="label">Code<input name="code" required maxLength={20} className="field uppercase" /></label>

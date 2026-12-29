@@ -30,7 +30,7 @@ export function MealSheet({ item, onClose, onAdd, plain }: { item: MenuMeal; onC
   try { total = priceLine(item, picked, qty).lineCents; } catch (e) { problem = (e as Error).message; }
 
   return (
-    <dialog ref={ref} onClose={() => setTimeout(onClose, 260)} onClick={(e) => e.target === ref.current && ref.current?.close()} aria-labelledby="meal-name" className="sheet m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto bg-surface text-ink backdrop:bg-black/60 sm:m-auto sm:max-w-xl sm:rounded-xl">
+    <dialog ref={ref} onClose={() => setTimeout(onClose, 260)} onClick={(e) => e.target === ref.current && ref.current?.close()} aria-labelledby="meal-name" className="sheet m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto bg-surface text-ink backdrop:bg-black/60 sm:m-auto rounded-t-[28px] sm:max-w-xl sm:rounded-[28px]">
       <form method="dialog" onSubmit={(e) => { e.preventDefault(); if (total === null) return; onAdd({ itemId: item.id, optionIds: picked, qty, note }); ref.current?.close(); }}>
         <div className="relative">
           {item.imageId && !plain ? <img src={`/media/${item.imageId}`} alt="" className="h-56 w-full bg-photo object-cover sm:h-80" /> : <div className="h-16" />}
@@ -60,7 +60,7 @@ export function MealSheet({ item, onClose, onAdd, plain }: { item: MenuMeal; onC
           <label className="label">Note for the kitchen<input className="field font-normal" maxLength={140} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         </div>
         <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-surface p-4 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.4)]">
-          <div className="flex items-center rounded-ui bg-soft">
+          <div className="flex items-center rounded-full bg-soft">
             <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty(qty - 1)} className="size-12 text-2xl font-bold">−</button>
             <span aria-live="polite" className="min-w-8 text-center text-xl font-extrabold"><span key={qty} className="tick inline-block">{qty}</span></span>
             <button type="button" aria-label="One more" disabled={qty >= MAX_QTY} onClick={() => setQty(qty + 1)} className="size-12 text-2xl font-bold">+</button>

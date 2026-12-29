@@ -38,14 +38,13 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const at = steps.findIndex(([s]) => s === o.status);
   const over = ['COMPLETED', 'DECLINED', 'CANCELLED'].includes(o.status);
   return (
-    <div className="mx-auto max-w-lg px-4 pt-6 pb-16">
+    <div className="mx-auto max-w-lg px-4 pt-8 pb-16 lg:pt-12">
       {o.paidAt && <ClearCart />}
       {!over && <Live url={`/api/live?order=${o.token}`} offlineText="You are offline. This page updates when you are back." />}
-      <div className="rail -mx-2" />
-      <article className="slip narrow flex flex-col gap-4 px-6 py-6">
+      <article className="slip flex flex-col gap-4 px-6 py-6">
         <div className="flex items-start justify-between gap-4">
-          <div><h1 className="title tight text-6xl">No. {orderNo(o.number)}</h1><p className="pt-2 text-lg">{o.type === 'DELIVERY' ? `Delivery to ${o.address}, ${o.zoneName}` : `Collect from ${t.address}`}</p></div>
-          {o.paidAt && <p className="tight mt-1 shrink-0 -rotate-6 border-4 border-alert px-2.5 py-1 text-2xl font-black text-alert">{o.status === 'DECLINED' ? (o.payment?.status === 'REFUNDED' ? 'Refunded' : 'Refund due') : 'Paid'}</p>}
+          <div><h1 className="title tab-nums text-4xl">No. {orderNo(o.number)}</h1><p className="pt-2 text-lg">{o.type === 'DELIVERY' ? `Delivery to ${o.address}, ${o.zoneName}` : `Collect from ${t.address}`}</p></div>
+          {o.paidAt && <p className="shrink-0 rounded-full bg-[#cfe8d6] px-4 py-1.5 font-bold text-[#0e4b3a]">{o.status === 'DECLINED' ? (o.payment?.status === 'REFUNDED' ? 'Refunded' : 'Refund due') : 'Paid'}</p>}
         </div>
         <p role="status" className="text-2xl leading-tight font-extrabold [font-stretch:100%]"><span key={o.status} className="tick inline-block">{headline[o.status]}</span></p>
         {o.status === 'PENDING_PAYMENT' && <p className="text-lg">{o.payment?.status === 'MISMATCH' ? `Your payment needs a person to check it. Please call ${t.phone}.` : 'This page updates by itself once Paystack confirms. It usually takes a few seconds.'}</p>}
@@ -55,21 +54,20 @@ export default async function Track({ params, searchParams }: { params: Promise<
           <ol className="text-lg">
             {steps.map(([s, label], i) => (
               <li key={s} aria-current={i === at ? 'step' : undefined} className={`grid min-h-12 grid-cols-[32px_minmax(0,1fr)_auto] items-center border-t border-line ${i === at ? 'font-extrabold' : ''} ${i > at ? 'text-muted' : ''}`}>
-                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path key={i < at ? 'done' : 'open'} className={i < at || o.status === 'COMPLETED' ? 'draw' : i === at ? 'breathe' : ''} pathLength="1" d={i < at || o.status === 'COMPLETED' ? 'M3 10l5 5L17 5' : i === at ? 'M4 10h12' : 'M10 10h.01'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" /></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path key={i < at ? 'done' : 'open'} className={i < at || o.status === 'COMPLETED' ? 'draw' : i === at ? 'breathe' : ''} pathLength="1" d={i < at || o.status === 'COMPLETED' ? 'M3 10l5 5L17 5' : i === at ? 'M4 10h12' : 'M10 10h.01'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
                 <span>{label}</span><span className="tab-nums">{i <= at ? (o.events.find((e) => e.status === s) ? clock(o.events.find((e) => e.status === s)!.at) : '') : ''}</span>
               </li>
             ))}
           </ol>
         )}
-        <div className="tab-nums flex flex-col gap-1.5 border-t-2 border-dashed border-muted/60 pt-4 text-lg">
+        <div className="tab-nums flex flex-col gap-1.5 border-t border-line pt-4 text-lg">
           {o.items.map((i) => { const extra = [...(i.options as { name: string }[]).map((x) => x.name), i.note].filter(Boolean).join(', '); return <div key={i.id}><div className="flex justify-between gap-4"><span>{i.qty} {i.name}</span><span>{rand(i.lineCents)}</span></div>{extra && <p className="text-[15px] text-muted">{extra}</p>}</div>; })}
           {o.discountCents > 0 && <div className="flex justify-between"><span>Voucher {o.voucherCode}</span><span>{rand(-o.discountCents)}</span></div>}
           {o.loyaltyCents > 0 && <div className="flex justify-between"><span>{o.pointsRedeemed} points</span><span>{rand(-o.loyaltyCents)}</span></div>}
           {o.type === 'DELIVERY' && <div className="flex justify-between"><span>Delivery</span><span>{rand(o.deliveryCents)}</span></div>}
-          <div className="flex justify-between pt-1 text-2xl font-black"><span>Total</span><span>{rand(o.totalCents)}</span></div>
+          <div className="flex justify-between pt-1 text-2xl font-bold"><span>Total</span><span>{rand(o.totalCents)}</span></div>
         </div>
       </article>
-      <div className="torn" aria-hidden />
       <div className="flex flex-wrap gap-3 pt-6">
         {o.paidAt && <a className="btn btn-line flex-1" href={`/receipt/${o.token}`}>Get PDF receipt</a>}
         <a className="btn btn-line flex-1" href={`tel:${t.phone.replace(/\s/g, '')}`}>Call the kitchen</a>

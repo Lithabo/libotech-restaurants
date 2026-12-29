@@ -13,16 +13,16 @@ export function Bars({ bars, title }: { bars: Bar[]; title: string }) {
   const whole = (c: number) => rand(Math.round(c / 100) * 100);
   const every = bars.length > 14 ? 5 : 1;
   return (
-    <section className="bg-surface p-5 sm:p-7">
+    <section className="card p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"><h2 className="text-2xl font-extrabold">{title}</h2><p aria-live="polite" className="tab-nums text-lg"><strong>{whole(at.cents)}</strong>, {at.orders} {at.orders === 1 ? 'order' : 'orders'}, {at.label}</p></div>
       <div className="tab-nums mt-6 grid grid-cols-[64px_minmax(0,1fr)] text-sm text-muted">
         <div className="relative h-72">{[1, 0.5, 0].map((f) => <span key={f} className="absolute right-2 -translate-y-1/2" style={{ top: `${(1 - f) * 100}%` }}>{whole(top * f)}</span>)}</div>
-        <div className="relative h-72 border-b-2 border-ink">
+        <div className="relative h-72 border-b border-ink/40">
           {[0, 50].map((y) => <div key={y} aria-hidden className="absolute inset-x-0 border-t border-line" style={{ top: `${y}%` }} />)}
           <div className="absolute inset-0 flex items-end gap-[2px]" onMouseLeave={() => setHi(peak)}>
             {bars.map((b, i) => (
               <button key={i} type="button" onMouseEnter={() => setHi(i)} onFocus={() => setHi(i)} onClick={() => setHi(i)} aria-label={`${b.label}: ${whole(b.cents)}, ${b.orders} orders`} className="flex h-full min-w-0 flex-1 items-end justify-center">
-                <span className={`grow-y block w-[74%] max-w-16 rounded-t-[4px] transition-colors duration-150 ${i === hi ? 'bg-action' : 'bg-[#5e9a83]'}`} style={{ height: `${(b.cents / top) * 100}%`, '--i': i } as React.CSSProperties} />
+                <span className={`grow-y block w-[74%] max-w-16 rounded-t-[10px] transition-colors duration-150 ${i === hi ? 'bg-action' : 'bg-[#9cc4b3]'}`} style={{ height: `${(b.cents / top) * 100}%`, '--i': i } as React.CSSProperties} />
               </button>
             ))}
           </div>

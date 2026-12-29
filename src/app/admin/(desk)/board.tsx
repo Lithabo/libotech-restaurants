@@ -27,14 +27,14 @@ function Slip({ o, canDecline }: { o: BoardOrder; canDecline: boolean }) {
   const [error, setError] = useState('');
   const run = (fn: () => Promise<{ error?: string }>) => start(async () => { try { setError((await fn()).error ?? ''); } catch { setError('Not saved. Check the internet and tap again.'); } });
   return (
-    <article className={`narrow flex flex-col gap-2.5 p-4 shadow-[0_12px_18px_-12px_rgb(21_33_29/0.5)] ${paper(o)}`}>
-      <div className="flex items-baseline justify-between gap-2"><h3 className="title tight text-4xl">{o.number}</h3><span className="text-lg font-extrabold">{o.due ? '' : o.waited < 1 ? 'just now' : `${o.waited} min`}</span></div>
+    <article className={`flex flex-col gap-2.5 rounded-[22px] p-4.5 ${paper(o)}`}>
+      <div className="flex items-baseline justify-between gap-2"><h3 className="title tab-nums text-3xl">{o.number}</h3><span className="font-semibold">{o.due ? '' : o.waited < 1 ? 'just now' : `${o.waited} min`}</span></div>
       <p className="font-semibold">{o.name}, {o.table || (o.till ? 'takeaway' : o.type === 'DELIVERY' ? 'delivery' : 'collection')}</p>
-      {o.due && <p className="self-start bg-ink px-2 py-1 font-extrabold text-surface">For {o.due}</p>}
-      <ul className="flex flex-col gap-1.5 border-t-2 border-dashed border-ink/45 pt-2.5">{o.lines.map((l) => <li key={l.id}><p className="text-xl leading-tight font-extrabold">{l.text}</p>{l.extra && <p className="leading-snug font-medium">{l.extra}</p>}</li>)}</ul>
-      {o.notes && <p className="border-2 border-ink p-2 font-bold">{o.notes}</p>}
+      {o.due && <p className="self-start rounded-full bg-ink px-3 py-1 font-bold text-surface">For {o.due}</p>}
+      <ul className="flex flex-col gap-1.5 border-t border-ink/20 pt-3">{o.lines.map((l) => <li key={l.id}><p className="text-lg leading-tight font-bold">{l.text}</p>{l.extra && <p className="leading-snug font-medium">{l.extra}</p>}</li>)}</ul>
+      {o.notes && <p className="rounded-[14px] bg-white/65 p-3 font-semibold">{o.notes}</p>}
       <details><summary className="min-h-8 font-bold underline">Contact and total</summary>{o.address && <p>{o.address}</p>}{o.phone && <p><a className="underline" href={`tel:${o.phone}`}>{o.phone}</a></p>}<p>Paid {o.total} {o.how} at {o.paid}</p></details>
-      {error && <p role="alert" className="bg-surface p-2 font-bold text-alert">{error}</p>}
+      {error && <p role="alert" className="rounded-[14px] bg-surface p-3 font-bold text-alert">{error}</p>}
       {asking ? (
         <form onSubmit={(e) => { e.preventDefault(); run(() => decline(o.id, reason)); }} className="flex flex-col gap-2">
           <label className="label">Why decline {o.number}?<input autoFocus required maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} className="field" /></label>
@@ -72,20 +72,20 @@ export function Board({ orders, canDecline, driver }: { orders: BoardOrder[]; ca
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="title text-4xl" aria-live="polite">{active.length === 1 ? '1 order' : `${active.length} orders`} {driver ? 'to deliver' : 'on the pass'}</h1>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold">
-          <span className="inline-flex items-center gap-2"><span className="size-5 bg-[#f7b9c4]" />Delivery</span><span className="inline-flex items-center gap-2"><span className="size-5 bg-[#fce58a]" />Collection</span><span className="inline-flex items-center gap-2"><span className="size-5 bg-[#bfe3cb]" />Counter</span>
+          <span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#f7b9c4]" />Delivery</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#fce58a]" />Collection</span><span className="inline-flex items-center gap-2"><span className="size-4 rounded-full bg-[#bfe3cb]" />Counter</span>
           <button aria-pressed={sound} onClick={async () => { if (!sound) { audio.current ??= new AudioContext(); await audio.current.resume(); chime(audio.current); } setSound(!sound); }} className={`btn min-h-11 ${sound ? 'btn-line' : 'btn-main'}`}>{sound ? 'Sound is on' : 'Turn on order sound'}</button>
         </div>
       </div>
-      {refunds.map((o) => <div key={o.id} role="alert" className="flex flex-wrap items-center justify-between gap-3 border-2 border-alert bg-surface p-4 font-bold"><span>Order {o.number} was declined, but {o.total} is not refunded yet. {note}</span>{canDecline && <button disabled={busy} onClick={() => start(async () => setNote((await retryRefund(o.id)).error ?? ''))} className="btn bg-alert text-white">Retry refund</button>}</div>)}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,270px),1fr))] items-start gap-5">
+      {refunds.map((o) => <div key={o.id} role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-alert bg-surface p-4 font-bold"><span>Order {o.number} was declined, but {o.total} is not refunded yet. {note}</span>{canDecline && <button disabled={busy} onClick={() => start(async () => setNote((await retryRefund(o.id)).error ?? ''))} className="btn bg-alert text-white">Retry refund</button>}</div>)}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] items-start gap-5">
         {lanes.map(([s, name, empty]) => {
           const list = active.filter((o) => o.status === s);
           return (
-            <section key={s} aria-label={name}>
-              <div className="flex justify-between border-b-6 border-railedge bg-rail px-4 py-2.5 text-lg font-extrabold"><h2>{name}</h2><span key={list.length} className="tick">{list.length}</span></div>
-              <div className="flex flex-col gap-3.5 px-2.5">
-                {!list.length && <p className="px-2 py-5">{empty}</p>}
-                <AnimatePresence initial={false}>{list.map((o) => <motion.div key={o.id} layout initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 -20px -30px -20px)' }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.32, ease: [0.22, 0.8, 0.2, 1] }}><Slip o={o} canDecline={canDecline} /></motion.div>)}</AnimatePresence>
+            <section key={s} aria-label={name} className="rounded-[28px] bg-lane p-2.5">
+              <div className="flex items-center justify-between px-3 pt-1.5 pb-3 text-lg font-bold"><h2>{name}</h2><span key={list.length} className="tick tab-nums grid h-7 min-w-7 place-items-center rounded-full bg-surface px-2 text-base">{list.length}</span></div>
+              <div className="flex flex-col gap-2.5">
+                {!list.length && <p className="px-3 pb-5 text-muted">{empty}</p>}
+                <AnimatePresence initial={false}>{list.map((o) => <motion.div key={o.id} layout initial={{ clipPath: 'inset(0 0 100% 0 round 22px)' }} animate={{ clipPath: 'inset(0 0 0% 0 round 22px)' }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.32, ease: [0.22, 0.8, 0.2, 1] }}><Slip o={o} canDecline={canDecline} /></motion.div>)}</AnimatePresence>
               </div>
             </section>
           );

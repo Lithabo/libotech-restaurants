@@ -1,4 +1,4 @@
-import { Count, Ink } from '@/components/motion';
+import { Count } from '@/components/motion';
 import Link from 'next/link';
 import { Bars } from './bars';
 import { requireStaff } from '@/lib/auth';
@@ -23,23 +23,23 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div><h1 className="text-lg font-semibold">Revenue, {name}</h1><p className="title tab-nums text-7xl tracking-[-0.045em] sm:text-8xl"><Count value={d.totalCents} money /></p>
           <p className="pt-2 text-lg">{change === null ? 'No earlier sales to compare with yet' : change === 0 ? `The same as ${against}` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${against}`}</p></div>
-        <nav aria-label="Period" className="relative isolate flex border-2 border-ink bg-surface">{ranges.map(([k, label]) => <Link key={k} href={`?range=${k}`} scroll={false} aria-current={k === range ? 'page' : undefined} className={`inline-flex min-h-11 items-center px-5 font-bold transition-colors duration-200 ${k === range ? 'text-surface' : ''}`}>{label}</Link>)}<Ink on={range} className="inset-y-0 -z-10 bg-ink" /></nav>
+        <nav aria-label="Period" className="seg">{ranges.map(([k, label]) => <Link key={k} href={`?range=${k}`} scroll={false} aria-current={k === range ? 'page' : undefined}>{label}</Link>)}</nav>
       </div>
       <dl className="flex flex-wrap gap-x-14 gap-y-4 text-lg">
         {([[<Count key="n" value={d.orders} />, 'orders'], [d.orders ? rand(Math.round(d.totalCents / d.orders)) : 'R0', 'average order'], [d.totalCents ? `${Math.round((d.tillCents / d.totalCents) * 100)}%` : '0%', 'sold at the counter'], [`${d.returning}%`, 'from returning customers']] as [React.ReactNode, string][]).map(([v, k]) => <div key={k} className="flex flex-row-reverse items-baseline justify-end gap-2"><dt>{k}</dt><dd className="tab-nums text-3xl font-extrabold">{v}</dd></div>)}
       </dl>
       <Bars key={range} bars={d.bars} title={range === 'day' ? 'Sales by hour' : 'Sales by day'} />
-      <section className="bg-surface p-6">
+      <section className="card p-6">
         <h2 className="pb-3 text-2xl font-extrabold">Best sellers, {name}</h2>
         {!d.meals.length && <p>Nothing sold in this period yet.</p>}
         <ul>{d.meals.map((m) => (
           <li key={m.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-line py-2.5 sm:grid-cols-[190px_minmax(0,1fr)_90px_110px]">
-            <span className="font-bold">{m.name}</span><span aria-hidden className="grow-x col-span-2 row-start-2 h-4 bg-action sm:col-span-1 sm:row-start-auto" style={{ width: `${(m.n / best) * 100}%`, borderRadius: '0 4px 4px 0' }} />
+            <span className="font-bold">{m.name}</span><span aria-hidden className="grow-x col-span-2 row-start-2 h-3 bg-action sm:col-span-1 sm:row-start-auto" style={{ width: `${(m.n / best) * 100}%`, borderRadius: '99px' }} />
             <span className="tab-nums text-right">{m.n} sold</span><span className="tab-nums hidden text-right font-bold sm:block">{whole(m.cents)}</span>
           </li>
         ))}</ul>
       </section>
-      <section className="bg-surface p-6">
+      <section className="card p-6">
         <h2 className="pb-3 text-2xl font-extrabold">Cash-ups</h2>
         {!shifts.length ? <p>When someone closes the till, their count shows here.</p> : <ul className="tab-nums">{shifts.map((s) => { const off = s.countedCents! - s.expectedCents!; return <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-3"><span><strong>{s.staff.name}</strong>, {dayAndTime(s.closedAt!)}</span><span>{rand(s.countedCents!)} counted, {rand(s.cardCents ?? 0)} on card. <strong className={off < 0 ? 'text-alert' : ''}>{off ? `${rand(Math.abs(off))} ${off < 0 ? 'short' : 'over'}` : 'Balanced'}</strong></span></li>; })}</ul>}
       </section>

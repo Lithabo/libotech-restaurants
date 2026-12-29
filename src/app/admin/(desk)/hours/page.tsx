@@ -13,7 +13,7 @@ export default async function HoursPage() {
   const d = await withTenant(tenant.id, async (tx) => ({ week: await tx.openingHours.findMany(), special: await tx.specialHours.findMany({ orderBy: { date: 'asc' } }), zones: await tx.deliveryZone.findMany({ orderBy: { feeCents: 'asc' } }) }));
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
-      <section className="flex flex-col gap-4 bg-surface p-6">
+      <section className="flex flex-col gap-4 card p-6">
         <h1 className="title text-4xl">Hours</h1><p>A closing time earlier than the opening time runs past midnight.</p>
         <ActionForm action={saveHours} button="Save hours">
           {[1, 2, 3, 4, 5, 6, 0].map((w) => { const h = d.week.find((x) => x.weekday === w); return (
@@ -24,7 +24,7 @@ export default async function HoursPage() {
         </ActionForm>
       </section>
       <div className="flex flex-col gap-8">
-        <section className="flex flex-col gap-4 bg-surface p-6">
+        <section className="flex flex-col gap-4 card p-6">
           <h2 className="text-2xl font-extrabold">Holidays and special days</h2>
           <ul>{d.special.map((s) => <li key={s.id} className="flex items-center justify-between gap-4 border-t border-line py-2"><span><strong>{s.date}</strong> {s.closed ? 'closed' : `${hhmm(s.opens)} to ${hhmm(s.closes)}`}{s.note && `, ${s.note}`}</span><form action={removeSpecial.bind(null, s.id)}><button aria-label={`Remove ${s.date}`} className="min-h-11 font-bold underline">Remove</button></form></li>)}</ul>
           <ActionForm action={saveSpecial} button="Save special day" reset>
@@ -32,7 +32,7 @@ export default async function HoursPage() {
             <label className="label">Name of the day<input name="note" maxLength={60} className="field" /></label>
           </ActionForm>
         </section>
-        <section className="flex flex-col gap-4 bg-surface p-6">
+        <section className="flex flex-col gap-4 card p-6">
           <h2 className="text-2xl font-extrabold">Delivery areas</h2>
           <ul>{d.zones.map((z) => <li key={z.id} className="flex items-center justify-between gap-4 border-t border-line py-2"><span><strong>{z.name}</strong> {rand(z.feeCents)}, {z.minutes} minutes away</span><form action={removeZone.bind(null, z.id)}><button aria-label={`Remove ${z.name}`} className="min-h-11 font-bold underline">Remove</button></form></li>)}</ul>
           <ActionForm action={saveZone} button="Save area" reset><p>Use an existing name to change its fee.</p><label className="label">Area<input name="name" required maxLength={60} className="field" /></label><div className="grid grid-cols-2 gap-4"><label className="label">Fee in rand<input name="fee" required inputMode="decimal" className="field" /></label><label className="label">Driving minutes<input name="minutes" required inputMode="numeric" className="field" /></label></div></ActionForm>

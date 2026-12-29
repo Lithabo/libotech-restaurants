@@ -1,26 +1,30 @@
 'use client';
-import { Ink } from './motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { saveMeal, setPaused, type Result } from '@/app/admin/actions';
 
 export function AdminNav({ links }: { links: [string, string][] }) {
   const path = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the tabs scroll sideways, so bring the open one into view without moving the page.
+  useEffect(() => {
+    const bar = nav.current!, on = bar.querySelector<HTMLElement>('[aria-current]');
+    if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+  }, [path]);
   return (
-    <nav aria-label="Dashboard" className="relative order-last flex w-full gap-5 overflow-x-auto font-semibold 2xl:order-none 2xl:w-auto 2xl:gap-6">
+    <nav ref={nav} aria-label="Dashboard" className="desk-nav">
       {links.map(([href, name]) => {
         const here = href === '/admin' ? path === href : path.startsWith(href);
-        return <Link key={href} href={href} aria-current={here ? 'page' : undefined} className={`shrink-0 py-3.5 transition-colors duration-200 ${here ? '' : 'text-muted hover:text-ink'}`}>{name}</Link>;
+        return <Link key={href} href={href} aria-current={here ? 'page' : undefined}>{name}</Link>;
       })}
-      <Ink on={path} className="bottom-0 h-1 bg-action" />
     </nav>
   );
 }
 
 export function PauseButton({ paused }: { paused: boolean }) {
   const [busy, start] = useTransition();
-  return <button disabled={busy} aria-pressed={paused} onClick={() => start(async () => { await setPaused(!paused); })} className={`btn ${paused ? 'bg-alert text-white' : 'btn-line'}`}>{paused ? 'Orders paused. Resume' : 'Taking orders. Pause'}</button>;
+  return <button disabled={busy} aria-pressed={paused} onClick={() => start(async () => { await setPaused(!paused); })} className={`btn ${paused ? 'bg-alert text-white' : 'btn-line desk-pause'}`}>{paused ? 'Orders paused. Resume' : 'Taking orders. Pause'}</button>;
 }
 
 /** A form that shows its own saved or error message and clears itself when asked. */
@@ -32,7 +36,7 @@ export function ActionForm({ action, button, reset, className = '', children }: 
   return (
     <form key={n} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); start(() => act(f)); }} className={`flex flex-col gap-4 ${className}`}>
       {children}
-      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{(s.error ?? s.ok) && <span key={busy ? 'busy' : 'said'} className="note">{s.error ?? s.ok}</span>}</p></div>
+      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{!busy && (s.error ?? s.ok) && <span className="note">{s.error ?? s.ok}</span>}</p></div>
     </form>
   );
 }
@@ -53,7 +57,7 @@ export function MealForm({ id, meal, categories }: { id: string | null; meal: { 
     <ActionForm action={saveMeal.bind(null, id)} button="Save meal" className="gap-6">
       <input type="hidden" name="groups" value={JSON.stringify(groups.map(({ k: _k, ...g }) => g))} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex flex-col gap-5 bg-surface p-6">
+        <div className="flex flex-col gap-5 card p-6">
           <label className="label">Name<input name="name" required maxLength={80} defaultValue={meal.name} className="field" /></label>
           <label className="label">Description<textarea name="description" rows={2} maxLength={300} defaultValue={meal.description} className="field" /></label>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -62,15 +66,15 @@ export function MealForm({ id, meal, categories }: { id: string | null; meal: { 
           </div>
           <label className="flex min-h-11 items-center gap-3 font-bold"><input type="checkbox" name="available" defaultChecked={meal.available} className="size-5" />In stock</label>
         </div>
-        <div className="flex flex-col gap-4 bg-surface p-6">
-          {preview ? <img src={preview} alt="Meal photo" className="aspect-square w-full object-cover" /> : <div className="grid aspect-square place-items-center bg-page p-6 text-center text-onpage">No photo yet. Shoot in daylight, straight on, with one meal in the frame.</div>}
+        <div className="flex flex-col gap-4 card p-6">
+          {preview ? <img src={preview} alt="Meal photo" className="aspect-square w-full rounded-[18px] object-cover" /> : <div className="grid aspect-square place-items-center rounded-[18px] bg-soft p-6 text-center text-onpage">No photo yet. Shoot in daylight, straight on, with one meal in the frame.</div>}
           <label className="label">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPreview(URL.createObjectURL(f)); }} /></label>
         </div>
       </div>
       <section className="flex flex-col gap-5">
         <h2 className="text-2xl font-extrabold">Choices and toppings</h2>
         {groups.map((g, i) => (
-          <fieldset key={g.k} className="flex flex-col gap-4 bg-surface p-6">
+          <fieldset key={g.k} className="flex flex-col gap-4 card p-6">
             <legend className="sr-only">Option group {g.name || i + 1}</legend>
             <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_130px_130px_auto]">
               <label className="label">Group name<input required value={g.name} onChange={(e) => edit(i, { name: e.target.value })} className="field" /></label>

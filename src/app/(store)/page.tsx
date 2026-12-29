@@ -37,8 +37,8 @@ export default async function Home() {
   return (
     <>
       <Hero t={t} />
-      <div className="bg-soft text-ink"><ul className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-4 gap-y-6 px-5 py-7 sm:px-8 lg:grid-cols-4 lg:px-12">
-        {facts.map(([icon, a, b]) => <li key={a} className="flex items-start gap-3 max-sm:flex-col max-sm:gap-1.5 sm:items-center"><svg width="40" height="40" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" strokeLinecap="round" aria-hidden className="shrink-0 text-hot"><path d={icons[icon]} /></svg><div><p className="text-lg leading-tight font-extrabold">{a}</p><p className="text-muted">{b}</p></div></li>)}
+      <div className="text-ink"><ul className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-4 gap-y-6 px-5 pt-9 pb-2 sm:px-8 lg:grid-cols-4 lg:px-12">
+        {facts.map(([icon, a, b]) => <li key={a} className="flex items-start gap-3 max-sm:flex-col max-sm:gap-1.5 sm:items-center"><svg width="52" height="52" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" strokeLinecap="round" aria-hidden className="shrink-0 rounded-full bg-soft p-3 text-hot"><path d={icons[icon]} /></svg><div><p className="text-[17px] leading-tight font-bold">{a}</p><p className="text-muted">{b}</p></div></li>)}
       </ul></div>
       {menu.length > 1 && <Cravings menu={menu} />}
       {special && <Special item={special} title={t.promoTitle} text={t.promoText} imageId={t.promoImageId} />}

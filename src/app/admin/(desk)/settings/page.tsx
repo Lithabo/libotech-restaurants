@@ -11,14 +11,14 @@ const F = ({ label, name, value, ...p }: { label: string; name: string; value?: 
 export default async function Settings() {
   const { tenant: t, staff } = await requireStaff();
   const password = (
-    <section className="flex flex-col gap-4 bg-surface p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><F label="Current password" name="now" type="password" required autoComplete="current-password" /><F label="New password" name="next" type="password" required minLength={12} autoComplete="new-password" /></ActionForm></section>
+    <section className="flex flex-col gap-4 card p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><F label="Current password" name="now" type="password" required autoComplete="current-password" /><F label="New password" name="next" type="password" required minLength={12} autoComplete="new-password" /></ActionForm></section>
   );
   if (staff.role !== 'OWNER') return <div className="mx-auto flex max-w-lg flex-col gap-6"><h1 className="title text-4xl">Settings</h1>{password}</div>;
   const d = await withTenant(t.id, async (tx) => ({ meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), s: await tx.tenantSecret.findUnique({ where: { tenantId: t.id } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));
   const state = (on: unknown) => (on ? 'Saved. Paste a new one to replace it.' : 'Not connected yet');
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
-      <section className="flex flex-col gap-4 bg-surface p-6">
+      <section className="flex flex-col gap-4 card p-6">
         <h1 className="title text-4xl">Settings</h1>
         <ActionForm action={saveShop} button="Save details">
           <F label="Restaurant name" name="name" value={t.name} required /><F label="Headline" name="heroTitle" value={t.heroTitle} required /><F label="Line under the headline" name="heroText" value={t.heroText} maxLength={200} />
@@ -34,7 +34,7 @@ export default async function Settings() {
         </ActionForm>
       </section>
       <div className="flex flex-col gap-8">
-        <section className="flex flex-col gap-4 bg-surface p-6">
+        <section className="flex flex-col gap-4 card p-6">
           <h2 className="text-2xl font-extrabold">Connections</h2><p>Keys are encrypted and never shown again. In Paystack, set the webhook address to <code className="break-all">{await siteUrl()}/api/webhooks/paystack/{t.slug}</code></p>
           <ActionForm action={saveKeys} button="Save keys" reset>
             <F label="Paystack secret key" name="paystack" type="password" autoComplete="off" placeholder={state(d.s?.paystackSecretEnc)} /><F label="Paystack signing secret" name="webhook" type="password" autoComplete="off" placeholder={state(d.s?.paystackWebhookEnc)} />
@@ -43,7 +43,7 @@ export default async function Settings() {
           {d.msgs.length > 0 && <p>Messages so far: {d.msgs.map((m) => `${m._count} ${m.channel} ${m.status.toLowerCase()}`).join(', ')}.</p>}
         </section>
         {password}
-        <section className="bg-surface p-6"><h2 className="pb-2 text-2xl font-extrabold">Recent changes</h2>{d.log.length ? <ul>{d.log.map((l) => <li key={l.id} className="border-t border-line py-2"><strong>{l.actor}</strong>: {l.action}{l.detail && `, ${l.detail}`}<br /><span className="text-muted">{dayAndTime(l.at)}</span></li>)}</ul> : <p>Changes to prices, hours and staff show here.</p>}</section>
+        <section className="card p-6"><h2 className="pb-2 text-2xl font-extrabold">Recent changes</h2>{d.log.length ? <ul>{d.log.map((l) => <li key={l.id} className="border-t border-line py-2"><strong>{l.actor}</strong>: {l.action}{l.detail && `, ${l.detail}`}<br /><span className="text-muted">{dayAndTime(l.at)}</span></li>)}</ul> : <p>Changes to prices, hours and staff show here.</p>}</section>
       </div>
     </div>
   );
