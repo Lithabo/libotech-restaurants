@@ -1,0 +1,1 @@
+{ "redirects": [{ "source": "/(.*)", "has": [{ "type": "host", "value": "zipnuz.libotech.ai" }], "destination": "https://zipnaz.libotech.ai/", "permanent": false }] }

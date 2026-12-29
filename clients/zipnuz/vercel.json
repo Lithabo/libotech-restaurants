@@ -1,1 +1,0 @@
-{ "redirects": [{ "source": "/:path*", "destination": "https://zipnaz.libotech.ai/", "permanent": false }] }
