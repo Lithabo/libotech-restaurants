@@ -49,7 +49,9 @@ test('the owner sets up the daily summary and sees what it says', async ({ brows
   await expect(card.getByText('Saved. Your summary comes every day you are open')).toBeVisible();
   await card.getByRole('button', { name: 'Send me this now' }).click();
   await expect(card.getByText('On its way')).toBeVisible();
+  // Leave it as it was found, for the next screen size.
   await card.getByLabel('Send it every day').uncheck();
+  await card.getByLabel('Also by email').fill('');
   await card.getByRole('button', { name: 'Save daily summary' }).click();
   await expect(card.getByText('The daily summary is off')).toBeVisible();
   expect(await a.evaluate(async () => (await fetch('/api/staff-app')).json())).toMatchObject({ start_url: '/admin', display: 'standalone' });
