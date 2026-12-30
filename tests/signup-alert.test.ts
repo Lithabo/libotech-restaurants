@@ -1,0 +1,29 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { isPlatform } from '../src/lib/platform-host';
+import { alertTeam } from '../src/lib/signup-alert';
+
+const kitchen = { name: 'Gogo\nKitchen', kind: 'Home kitchen', plan: 'one', address: 'Demo Town', owner: 'Gogo Test', phone: '082 123 4567', email: 'gogo@example.com' };
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+test('a sign-up is emailed to the team only when the alert is set up', async () => {
+  const send = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
+  vi.stubGlobal('fetch', send);
+  expect(await alertTeam(kitchen)).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+  vi.stubEnv('SIGNUP_ALERT_KEY', 'test'); vi.stubEnv('SIGNUP_ALERT_TO', 'team@example.com'); vi.stubEnv('SIGNUP_ALERT_FROM', 'alerts@example.com');
+  expect(await alertTeam(kitchen)).toBe(true);
+  const mail = JSON.parse(String(send.mock.calls[0]![1].body));
+  expect(mail).toMatchObject({ to: 'team@example.com', subject: 'New kitchen: Gogo Kitchen' });
+  expect(mail.text).toContain('Phone: 082 123 4567');
+  send.mockResolvedValueOnce(new Response('no', { status: 500 }));
+  await expect(alertTeam(kitchen)).rejects.toThrow('Sign-up alert 500');
+});
+
+test("a branch's own address shows the platform only on test pages", () => {
+  vi.stubEnv('PLATFORM_HOST', 'kitchens.example'); vi.stubEnv('VERCEL_BRANCH_URL', 'branch.example'); vi.stubEnv('VERCEL_ENV', 'preview');
+  expect([isPlatform('Kitchens.example:3000'), isPlatform('branch.example')]).toEqual([true, false]);
+  vi.stubEnv('TEST_SITE', '1');
+  expect(isPlatform('branch.example')).toBe(true);
+  vi.stubEnv('VERCEL_ENV', 'production');
+  expect(isPlatform('branch.example')).toBe(false);
+});

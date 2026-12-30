@@ -21,6 +21,10 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   const slug = `gogos-${info.project.name}`;
   await page.goto(home);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Run your kitchen from one screen');
+  await expect(page.getByText('From R859 a month after your free days.')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Visit Zip-Naz/ })).toHaveAttribute('href', 'https://zipnaz.libotech.ai');
+  await page.getByText('What does it cost?').click();
+  await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
   await fits(page); await clean(page); await shot(page, 'home', true);
   await page.getByRole('link', { name: /Start your 14 free days/ }).click();
   await page.getByLabel('Kitchen name').fill("Gogo's Kitchen");
@@ -33,17 +37,20 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByLabel('Email').fill(`${slug}@example.com`);
   await page.getByLabel(/Choose a password/).fill('three random words');
   await fits(page); await clean(page); await shot(page, 'start', true);
-  await page.getByRole('button', { name: 'Send to LiboTech' }).click();
+  await page.getByRole('button', { name: 'Send to the Takeaway Pro team' }).click();
   await expect(page.getByText('halfpast.localhost is taken')).toBeVisible();
   await page.getByLabel(/^Web address/).fill(slug);
-  await page.getByRole('button', { name: 'Send to LiboTech' }).click();
+  await page.getByRole('button', { name: 'Send to the Takeaway Pro team' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('is on our list');
+  const buy = page.getByRole('link', { name: /^I want to buy now/ });
+  expect(decodeURIComponent((await buy.getAttribute('href'))!)).toBe("https://wa.me/27764746836?text=Hi LiboTech, I signed up Gogo's Kitchen on Takeaway Pro and I want to buy now. My plan is Starter.");
+  await fits(page); await clean(page); await shot(page, 'signed-up', true);
 
   await page.getByRole('link', { name: /^Set up/ }).click();
   await page.getByLabel('Email').fill(`${slug}@example.com`);
   await page.getByLabel('Password').fill('three random words');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText('LiboTech is checking your kitchen.')).toBeVisible();
+  await expect(page.getByText('The Takeaway Pro team is checking your kitchen.')).toBeVisible();
 
   const a = await control(browser, page);
   await expect(a.getByRole('heading', { name: 'Needs you' })).toBeVisible();
@@ -59,7 +66,27 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await a.getByRole('button', { name: 'Yes, switch off' }).click();
   await expect(a.getByText('Switched off', { exact: true }).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByText('LiboTech has switched this kitchen off')).toBeVisible();
+  await expect(page.getByText('The Takeaway Pro team has switched this kitchen off')).toBeVisible();
+});
+
+test('Sign in shows new people where to start and takes a team to its own kitchen', async ({ page }) => {
+  await page.goto(home);
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: "I'm new here" })).toBeInViewport();
+  await fits(page); await clean(page); await shot(page, 'signin');
+  const box = page.getByLabel(/^Your kitchen's web address or name/), go = page.getByRole('button', { name: 'Go to my sign-in page' });
+  await box.fill('no-such-kitchen');
+  await go.click();
+  await expect(page.getByText(/We can't find that kitchen/)).toBeVisible();
+  for (const typed of ['https://halfpast.localhost/menu', 'Halfpast']) {
+    await page.goto(`${home}/#signin`);
+    await box.fill(typed);
+    await go.click();
+    await page.waitForURL(`${shop('halfpast')}/admin/login`);
+  }
+  await page.goto(`${home}/#signin`);
+  await page.getByRole('link', { name: 'Start free', exact: true }).last().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Open your kitchen here');
 });
 
 test('LiboTech adds a kitchen for a client, changes it and gives the owner a new password', async ({ page, browser }, info) => {
