@@ -1,5 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { visitorIp } from '@/lib/auth';
 import { checkPassword, hashPassword } from '@/lib/crypto';
@@ -10,6 +11,7 @@ import { kitchenFields } from '@/lib/kitchen-fields';
 import { plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
+import { alertTeam } from '@/lib/signup-alert';
 
 const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
@@ -25,6 +27,7 @@ export async function apply(_: Result, f: FormData): Promise<Result> {
     try {
       await db.$queryRaw`SELECT kitchen_apply(${slug}, ${`${slug}.${kitchenBase()}`}, ${p.name}, ${p.kind}, ${p.plan}, ${isLook(text(f, 'theme')) ? text(f, 'theme') : 'docket'}, ${p.address}, ${p.phone}, ${p.email}, ${p.owner}, ${await hashPassword(p.password)})`;
     } catch (e) { if (taken(e)) throw new UserError(`${slug}.${kitchenBase()} is taken. Choose another web address.`); throw e; }
+    after(() => alertTeam(p).catch((e) => console.error('The sign-up alert was not sent', e)));
     return '';
   });
   if (!r.error) redirect(`/start?done=${slug}&plan=${plan}`);

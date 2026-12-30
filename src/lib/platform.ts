@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation';
 import { sha256, token } from './crypto';
 import { db } from './db';
 
-export const platformHost = () => (process.env.PLATFORM_HOST ?? 'kitchens.localhost').toLowerCase();
 /** New kitchens get an address under this, such as mamas.example.co.za. */
 export const kitchenBase = () => (process.env.KITCHEN_BASE ?? 'localhost').toLowerCase();
 
