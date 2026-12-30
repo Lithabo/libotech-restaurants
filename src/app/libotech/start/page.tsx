@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 import { addressOf, kitchenBase } from '@/lib/platform';
 import { plans, TRIAL_DAYS } from '@/lib/plans';
 
-export const metadata: Metadata = { title: { absolute: 'Start your kitchen, LiboTech Kitchens' } };
+export const metadata: Metadata = { title: { absolute: 'Start your kitchen, Takeaway Pro' } };
 
 export default async function Start({ searchParams }: { searchParams: Promise<{ plan?: string; done?: string }> }) {
   const q = await searchParams;
