@@ -21,7 +21,7 @@ test('someone finds food, pays online, and follows it to the door', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('“smash”');
   await expect(page.getByRole('link', { name: /Bafo Kota/ })).toHaveCount(0);
   await check(page, 'm-search');
-  await page.getByRole('link', { name: /Double smash Halfpast Grill/ }).click();
+  await page.getByRole('link', { name: /Double smash Halfpast Harbour/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Double smash' });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
@@ -37,19 +37,19 @@ test('someone finds food, pays online, and follows it to the door', async ({ pag
   await page.goto(`${home}/basket`);
   await expect(page.getByText('You have meals from 2 kitchens')).toBeVisible();
   await check(page, 'm-basket');
-  await page.goto(`${home}/k/halfpast`);
+  await page.goto(`${home}/k/halfpast-harbour`);
   await toCheckout(page);
-  await expect(page.getByText('Your order from Halfpast Grill')).toBeVisible();
+  await expect(page.getByText('Your order from Halfpast Harbour')).toBeVisible();
   await page.getByLabel('Your area').selectOption({ index: 1 });
   await page.getByLabel('Street address').fill('7 Test Road');
   await details(page, `market-${info.project.name}@example.com`);
   await check(page, 'm-checkout');
   await page.getByRole('button', { name: /^Pay R/ }).click();
-  await page.waitForURL(/kitchens\.localhost.*\/k\/halfpast\/pay\/demo/);
+  await page.waitForURL(/kitchens\.localhost.*\/k\/halfpast-harbour\/pay\/demo/);
   await page.getByRole('button', { name: 'Pretend the card is declined' }).click();
   await expect(page.getByText('Nothing was charged')).toBeVisible();
   await page.getByRole('button', { name: /^Pay R/ }).click();
-  await page.waitForURL(/\/k\/halfpast\/track\//);
+  await page.waitForURL(/\/k\/halfpast-harbour\/track\//);
   await expect(page.getByText('The kitchen has your order')).toBeVisible();
   await check(page, 'm-track');
   const receipt = await page.getByRole('link', { name: 'Get PDF receipt' }).getAttribute('href');
@@ -58,11 +58,11 @@ test('someone finds food, pays online, and follows it to the door', async ({ pag
 
   // The kitchen moves it, and the customer's page follows by itself.
   const number = (await page.getByRole('heading', { level: 1 }).textContent())!.replace('No. ', '');
-  const cook = await staff(browser, 'halfpast', 'kitchen');
+  const cook = await staff(browser, 'halfpast-harbour', 'kitchen');
   await cook.getByRole('button', { name: `Accept order, ${number}` }).click();
   await expect(page.getByText('Your food is being made')).toBeVisible({ timeout: 15_000 });
   await page.goto(`${home}/orders`);
-  await expect(page.getByRole('link', { name: new RegExp(`Halfpast Grill.*${number}`) })).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(`Halfpast Harbour.*${number}`) })).toBeVisible();
   await check(page, 'm-orders');
 });
 
