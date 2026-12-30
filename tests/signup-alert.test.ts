@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { isPlatform } from '../src/lib/platform-host';
+import { isPlatform, movedTo } from '../src/lib/platform-host';
 import { alertTeam } from '../src/lib/signup-alert';
 
 const kitchen = { name: 'Gogo\nKitchen', kind: 'Home kitchen', plan: 'one', address: 'Demo Town', owner: 'Gogo Test', phone: '082 123 4567', email: 'gogo@example.com' };
@@ -26,4 +26,18 @@ test("a branch's own address shows the platform only on test pages", () => {
   expect(isPlatform('branch.example')).toBe(true);
   vi.stubEnv('VERCEL_ENV', 'production');
   expect(isPlatform('branch.example')).toBe(false);
+});
+
+test('an older address keeps showing the platform, and a kitchen under it does not', () => {
+  vi.stubEnv('PLATFORM_HOST', 'new.example'); vi.stubEnv('PLATFORM_OTHER_HOSTS', 'Old.example, www.new.example');
+  expect(['new.example', 'old.example', 'www.new.example', 'mamas.old.example'].map(isPlatform)).toEqual([true, true, true, false]);
+  vi.stubEnv('PLATFORM_OTHER_HOSTS', '');
+  expect([isPlatform(''), isPlatform('old.example')]).toEqual([false, false]);
+});
+
+test('visitors on an old address go to the same page on the new one', () => {
+  vi.stubEnv('PLATFORM_HOST', 'new.example'); vi.stubEnv('PLATFORM_OLD_HOSTS', 'old.example,new.example');
+  expect(movedTo('Old.example', 'GET', '/start?plan=two')).toBe('https://new.example/start?plan=two');
+  expect([movedTo('old.example', 'POST', '/start'), movedTo('new.example', 'GET', '/'), movedTo('mamas.old.example', 'GET', '/')]).toEqual([null, null, null]);
+  expect(isPlatform('old.example')).toBe(true);
 });

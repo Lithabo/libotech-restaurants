@@ -86,7 +86,7 @@ Both commands erase and refill `platform_test`.
 
 ## Before going live
 
-- Set `PLATFORM_HOST` to LiboTech's address and `KITCHEN_BASE` to the domain kitchens sit under. Point `*.` that domain at the app.
+- Set `PLATFORM_HOST` to LiboTech's address and `KITCHEN_BASE` to the domain kitchens sit under. Point `*.` that domain at the app. Put an address you moved away from in `PLATFORM_OLD_HOSTS`, so its visitors are sent to `PLATFORM_HOST`. First make sure `PLATFORM_HOST` opens the site and is not itself forwarded to the old address, or visitors go round in circles.
 - The till records card sales but does not talk to the card machine, and it needs the internet to sell.
 - Set `DEMO_MODE` to empty. This turns off practice payments and on-screen codes, and makes sign-in cookies HTTPS-only.
 - Use new, strong passwords in both database addresses.
