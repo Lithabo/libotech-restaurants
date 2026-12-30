@@ -87,6 +87,7 @@ Both commands erase and refill `platform_test`.
 ## Before going live
 
 - Set `PLATFORM_HOST` to LiboTech's address and `KITCHEN_BASE` to the domain kitchens sit under. Point `*.` that domain at the app. Put an address you moved away from in `PLATFORM_OLD_HOSTS`, so its visitors are sent to `PLATFORM_HOST`. First make sure `PLATFORM_HOST` opens the site and is not itself forwarded to the old address, or visitors go round in circles.
+- To move the kitchens to another domain, keep this order, so no address stops working in between. First point `*.` the new domain at the app. Then add the new addresses: `INSERT INTO "Domain" SELECT split_part("host", '.', 1) || '.NEW', "tenantId" FROM "Domain" WHERE "host" LIKE '%.OLD'`. Then deploy with the new `KITCHEN_BASE` and the old one in `KITCHEN_OLD_BASES`. Last, once the new addresses open, delete the rows under the old one: a kitchen's main address is the first in the alphabet. Kitchens with their own domain keep it. Webhooks that kitchens saved at Paystack or Meta keep working on the old domain, so keep that domain pointed at the app.
 - The till records card sales but does not talk to the card machine, and it needs the internet to sell.
 - Set `DEMO_MODE` to empty. This turns off practice payments and on-screen codes, and makes sign-in cookies HTTPS-only.
 - Use new, strong passwords in both database addresses.

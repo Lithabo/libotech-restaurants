@@ -41,3 +41,10 @@ test('visitors on an old address go to the same page on the new one', () => {
   expect([movedTo('old.example', 'POST', '/start'), movedTo('new.example', 'GET', '/'), movedTo('mamas.old.example', 'GET', '/')]).toEqual([null, null, null]);
   expect(isPlatform('old.example')).toBe(true);
 });
+
+test('sends visitors of a kitchen to its new address, and leaves its own domain alone', () => {
+  vi.stubEnv('PLATFORM_HOST', 'new.example'); vi.stubEnv('PLATFORM_OLD_HOSTS', 'kitchens.old.example'); vi.stubEnv('KITCHEN_BASE', 'new.example'); vi.stubEnv('KITCHEN_OLD_BASES', 'kitchens.old.example,new.example,example');
+  expect(movedTo('Mamas.kitchens.old.example', 'GET', '/track/abc?x=1')).toBe('https://mamas.new.example/track/abc?x=1');
+  expect(movedTo('kitchens.old.example', 'GET', '/start')).toBe('https://new.example/start');
+  expect([movedTo('mamas.kitchens.old.example', 'POST', '/'), ...['mamas.new.example', 'mamas.old.example', 'a.b.kitchens.old.example', 'new.example'].map((h) => movedTo(h, 'GET', '/'))]).toEqual([null, null, null, null, null]);
+});

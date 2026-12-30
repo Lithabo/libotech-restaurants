@@ -12,6 +12,7 @@ import { plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
 import { alertTeam } from '@/lib/signup-alert';
+import { newKitchenHost } from '@/lib/platform-host';
 
 const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
@@ -42,7 +43,7 @@ export async function findKitchen(_: Result, f: FormData): Promise<Result> {
     if (!typed) throw new UserError('Type your kitchen\'s web address or name.');
     if (!(await allow(`find-kitchen:${await visitorIp()}`, 30, 900))) throw new UserError('Too many tries. Wait 15 minutes and try again.');
     const address = typed.replace(/^https?:\/\//, '').split(/[/:?#]/)[0]!.trim();
-    const found = await db.domain.findFirst({ where: { host: { in: [address, address.replace(/^www\./, ''), `${makeSlug(typed)}.${kitchenBase()}`] } } });
+    const found = await db.domain.findFirst({ where: { host: { in: [newKitchenHost(address) ?? address, address.replace(/^www\./, ''), `${makeSlug(typed)}.${kitchenBase()}`] } } });
     if (!found) throw new UserError('We can\'t find that kitchen. Check the web address your customers use. If you are new, tap Start free.');
     host = found.host;
     return '';

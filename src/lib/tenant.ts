@@ -3,12 +3,15 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { db } from './db';
+import { newKitchenHost } from './platform-host';
 
 /** Finds the restaurant from the web address the visitor used. */
 export const findTenant = cache(async () => {
   const h = await headers();
   const host = (h.get('host') ?? '').split(':')[0]!.toLowerCase();
-  const domain = await db.domain.findUnique({ where: { host } });
+  // A form that was open on an old address when the kitchens moved is still sent there.
+  const moved = newKitchenHost(host);
+  const domain = (await db.domain.findUnique({ where: { host } })) ?? (moved ? await db.domain.findUnique({ where: { host: moved } }) : null);
   if (domain) return db.tenant.findUnique({ where: { id: domain.tenantId } });
   const fallback = process.env.DEFAULT_TENANT;
   if (fallback && ['localhost', '127.0.0.1'].includes(host)) return db.tenant.findUnique({ where: { slug: fallback } });

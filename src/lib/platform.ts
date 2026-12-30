@@ -4,9 +4,9 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { sha256, token } from './crypto';
 import { db } from './db';
+import { kitchenBase } from './platform-host';
 
-/** New kitchens get an address under this, such as mamas.example.co.za. */
-export const kitchenBase = () => (process.env.KITCHEN_BASE ?? 'localhost').toLowerCase();
+export { kitchenBase };
 
 /** The full address of a kitchen, on whatever port and scheme this visitor is using. */
 export async function addressOf(host: string) {
@@ -16,7 +16,7 @@ export async function addressOf(host: string) {
   return `${local ? 'http' : 'https'}://${host}${local && port ? `:${port}` : ''}`;
 }
 
-const RESERVED = ['www', 'api', 'admin', 'app', 'mail', 'kitchens', 'control', 'libotech', 'help', 'support', 'status', 'login', 'pay'];
+const RESERVED = ['www', 'api', 'admin', 'app', 'mail', 'kitchens', 'control', 'libotech', 'help', 'support', 'status', 'login', 'pay', 'plan', 'send', 'email'];
 export const makeSlug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 export function slugProblem(slug: string) {
   if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) return 'Use 3 to 40 small letters, numbers or dashes for the web address.';
