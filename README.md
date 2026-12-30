@@ -51,7 +51,7 @@ Plans and prices are in `src/lib/plans.ts`. A plan without a price says "Ask us 
 - Each kitchen cooks, delivers and is paid by itself, so a basket with meals from two kitchens is two orders. LiboTech takes no share.
 - Orders from here have `viaMarket` set, so they can be counted apart from the kitchen's own website.
 - Owners can hide their kitchen under Settings, "Show my kitchen on Takeaway Pro".
-- Reading across kitchens goes through the functions in migration `0008_market`, which return only public details.
+- Reading across kitchens goes through the functions in migration `0009_market`, which return only public details.
 - A preview build with `TEST_SITE=1` and `DEMO_MODE=1` erases and refills its database with practice kitchens. Give it a database of its own.
 
 ## Add a restaurant by hand
