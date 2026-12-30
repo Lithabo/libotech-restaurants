@@ -4,7 +4,7 @@ import { StartForm } from './view';
 import { Foot, Top } from '../top';
 import { db } from '@/lib/db';
 import { addressOf, kitchenBase } from '@/lib/platform';
-import { planName, plans, TRIAL_DAYS } from '@/lib/plans';
+import { planName, plans, TRIAL_DAYS, whatsappPlan } from '@/lib/plans';
 import { TEAM_WHATSAPP, whatsapp } from '@/lib/social';
 
 export const metadata: Metadata = { title: { absolute: 'Start your kitchen, Takeaway Pro' } };
@@ -23,7 +23,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     ) : (
       <div className="mx-auto grid max-w-[1180px] items-start gap-10 px-5 pt-32 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_620px] lg:gap-16 lg:pt-40 lg:pb-24">
         <div className="flex flex-col gap-5 lg:sticky lg:top-28"><h1 className="shout text-[clamp(38px,4.6vw,62px)]">Open your kitchen here</h1><ol className="text-xl">{['Fill in this form. It takes about 2 minutes.', 'Sign in and add your menu and people.', `The Takeaway Pro team checks your kitchen and switches it on. Your ${TRIAL_DAYS} free days start then.`].map((s, i) => <li key={s} className="flex gap-4 items-baseline border-t border-line py-4"><span className="title text-3xl">{i + 1}</span>{s}</li>)}</ol>
-          <section className="rounded-[28px] bg-surface p-6"><h2 className="text-xl font-bold">Want customers to order on WhatsApp?</h2><p className="pt-2 text-lg leading-relaxed text-muted">For automatic WhatsApp ordering, your kitchen needs its own number that isn&apos;t already on WhatsApp, and its own Meta business account. Meta may charge you for messages, on top of your plan. You can add this later.</p></section></div>
+          <section className="rounded-[28px] bg-surface p-6"><h2 className="text-xl font-bold">Want customers to order on WhatsApp?</h2><p className="pt-2 text-lg leading-relaxed text-muted">Choose the {whatsappPlan.name} plan. You can take it with any number of kitchens, even one.{whatsappPlan.monthly === null && ' Ask us for the price.'}</p><p className="pt-3 text-lg leading-relaxed text-muted">You also need your own number that isn&apos;t already on WhatsApp, and your own Meta business account. Meta may charge you for messages, on top of your plan. You can change plan later.</p></section></div>
         <div className="slip p-6 sm:p-9"><StartForm base={kitchenBase()} plan={chosen ?? 'one'} /></div>
       </div>
     )}</main><Foot /></>

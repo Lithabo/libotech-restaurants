@@ -8,6 +8,7 @@ import { allow, db, withTenant, type Tx } from './db';
 import { orderNo } from './format';
 import { loadMenu } from './menu';
 import { GRAPH } from './notify';
+import { hasWhatsapp } from './plans';
 import { openState } from './shop';
 import type { Tenant } from './tenant';
 
@@ -69,7 +70,7 @@ export async function receiveWhatsapp(slug: string, raw: string, signature: stri
   if (!fromWhatsapp(raw, signature, decrypt(s.whatsappSecretEnc))) return 401;
   let body: Body;
   try { body = JSON.parse(raw); } catch { return 400; }
-  if (!t.whatsappBot) return 200;
+  if (!t.whatsappBot || !hasWhatsapp(t.plan)) return 200;
   const site = `https://${(await db.domain.findFirst({ where: { tenantId: t.id }, orderBy: { host: 'asc' } }))?.host}`;
   for (const { field, value } of body.entry?.flatMap((e) => e.changes ?? []) ?? []) {
     if (field !== 'messages' || value?.metadata?.phone_number_id !== s.whatsappPhoneId) continue;
