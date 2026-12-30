@@ -4,6 +4,9 @@ import { processOutbox } from '@/lib/notify';
 import { keepPractising } from '@/lib/practice';
 import { releaseUnpaid } from '@/lib/orders';
 import { receiptPdf } from '@/lib/receipt';
+import { forgetPhones } from '@/lib/push';
+import { queueSummary } from '@/lib/summary';
+import { forgetChats } from '@/lib/whatsapp';
 
 /** Run every minute: retries messages and releases checkouts nobody paid for. */
 export async function GET(req: Request) {
@@ -16,6 +19,9 @@ export async function GET(req: Request) {
     try {
       await keepPractising({ id, slug, ...look });
       await releaseUnpaid(id);
+      await forgetPhones(id);
+      await forgetChats(id);
+      await queueSummary(id);
       sent += await processOutbox(id, (t) => receiptPdf(id, t));
     } catch (e) { console.error(slug, e); failed.push(slug); }
   }

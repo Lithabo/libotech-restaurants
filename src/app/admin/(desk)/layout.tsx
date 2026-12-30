@@ -8,7 +8,7 @@ import { isPractice, keepPractising } from '@/lib/practice';
 import { openState } from '@/lib/shop';
 import { logout } from '../actions';
 
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = { robots: { index: false }, manifest: '/api/staff-app' };
 
 export default async function Desk({ children }: { children: React.ReactNode }) {
   const { tenant, staff } = await requireStaff();
@@ -21,7 +21,7 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
   if (boss) links.push(['/admin/catering', 'Catering', asks]);
   if (cook) links.push(['/admin/menu', 'Menu'], ['/admin/stock', 'Stock']);
   if (boss) links.push(['/admin/sales', 'Sales'], ['/admin/customers', 'Customers'], ['/admin/promotions', 'Promotions'], ['/admin/hours', 'Hours']);
-  if (staff.role === 'OWNER') links.push(['/admin/payments', 'Payments'], ['/admin/people', 'People'], ['/admin/kitchens', 'Kitchens']);
+  if (staff.role === 'OWNER') links.push(['/admin/whatsapp', 'WhatsApp'], ['/admin/payments', 'Payments'], ['/admin/people', 'People'], ['/admin/kitchens', 'Kitchens']);
   links.push(['/admin/settings', 'Settings']);
   const left = tenant.trialEndsAt ? Math.ceil((tenant.trialEndsAt.getTime() - Date.now()) / 86_400_000) : null;
   const notice = practice ? 'This is a practice kitchen. The customers, orders and sales are made up, so try anything.'

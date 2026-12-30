@@ -22,7 +22,7 @@ function tenant(c: Client): Tenant {
   const k = sampleFor(c.kind), menu = samples[k], [heroTitle, heroText] = firstWords(c.kind, c.look), hero = heroPhoto(c.kind, c.look);
   return {
     id: 'client', slug: `preview-${c.name}`, name: c.name, theme: c.look, heroTitle, heroText, heroImageId: hero && `${hero}.webp`, logoImageId: c.logo || null,
-    promoTitle: menu.special, promoText: menu.specialText, promoImageId: `${menu.specialPhoto}.webp`, promoItemId: menu.special, aboutText: '', aboutImageId: null, whatsapp: '', instagram: '', wordmarkImageId: null, menuNote: '', cateringEnabled: false, cateringText: '', cateringImageId: null, lat: null, lng: null, freeMealEvery: 0, freeMealMaxCents: 10000, freeMealFrom: null, address: c.address, phone: c.phone, email: '', vatNumber: null, vatRateBp: 1500, paused: s.paused,
+    promoTitle: menu.special, promoText: menu.specialText, promoImageId: `${menu.specialPhoto}.webp`, promoItemId: menu.special, aboutText: '', aboutImageId: null, whatsapp: '', instagram: '', wordmarkImageId: null, menuNote: '', cateringEnabled: false, cateringText: '', cateringImageId: null, lat: null, lng: null, freeMealEvery: 0, freeMealMaxCents: 10000, freeMealFrom: null, whatsappBot: false, summaryAt: null, summaryEmail: '', summarySent: '', address: c.address, phone: c.phone, email: '', vatNumber: null, vatRateBp: 1500, paused: s.paused,
     deliveryEnabled: true, collectionEnabled: true, prepMinutes: 20, minOrderCents: 0, pointValueCents: 5, nextOrder: 1, createdAt: new Date(), state: 'ACTIVE', plan: 'one', kind: c.kind, trialEndsAt: null, groupId: null,
   };
 }

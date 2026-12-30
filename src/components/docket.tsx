@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { rand } from '@/lib/format';
 import { useCart } from './cart';
+import { GoesWell } from './goes-well';
 
 const Step = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
   <button type="button" aria-label={label} onClick={onClick} className="press grid size-11 place-items-center rounded-full bg-soft text-xl font-semibold hover:bg-line">{children}</button>
@@ -66,7 +67,7 @@ function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
         <p className="text-muted">{openText}</p>
       </div>
       <div className="mx-6 border-t border-line" />
-      <div className="min-h-32 px-6 py-1"><DocketLines /></div>
+      <div className="min-h-32 px-6 py-1"><DocketLines /><GoesWell /></div>
       <div className="tab-nums flex flex-col gap-2 px-6 pt-3 pb-6 text-lg">
         {mode === 'DELIVERY' && fromFee !== null && <div className="flex justify-between"><span>Delivery</span><span>from {rand(fromFee)}</span></div>}
         <div className="flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Meals</span><span key={subtotalCents} className="tick title text-3xl">{rand(subtotalCents)}</span></div>

@@ -374,17 +374,6 @@ export async function disconnectPaystack(_: Result, f: FormData): Promise<Result
     return 'Paystack is disconnected';
   });
 }
-export async function saveKeys(_: Result, f: FormData): Promise<Result> {
-  const { tenant, staff } = await requireStaff('OWNER');
-  return form(async () => {
-    const wa = text(f, 'whatsapp'), phoneId = text(f, 'phoneId');
-    if (phoneId && !/^\d{6,20}$/.test(phoneId)) throw new UserError('The WhatsApp phone number ID has digits only.');
-    const data = { ...(wa ? { whatsappTokenEnc: encrypt(wa) } : {}), ...(phoneId ? { whatsappPhoneId: phoneId } : {}) };
-    if (!Object.keys(data).length) throw new UserError('Fill in at least one box.');
-    await withTenant(tenant.id, async (tx) => { await tx.tenantSecret.upsert({ where: { tenantId: tenant.id }, create: { tenantId: tenant.id, ...data }, update: data }); await audit(tx, tenant.id, staff.name, 'Changed connection keys', Object.keys(data).join(', ')); });
-    return 'Keys saved and encrypted';
-  });
-}
 export async function setStaff(id: string, active: boolean): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {

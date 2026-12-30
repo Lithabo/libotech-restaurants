@@ -1,8 +1,11 @@
 import { withTenant, db, type Tx } from './db';
 import { decrypt } from './crypto';
 import { dayAndTime, orderNo, rand } from './format';
+import { PhoneGone, sendPush } from './push';
 import type { Prisma } from '@/generated/prisma/client';
 import type { OrderStatus } from '@/generated/prisma/enums';
+
+export const GRAPH = 'https://graph.facebook.com/v27.0';
 
 type OrderRow = {
   id: string; tenantId: string; status: OrderStatus; type: 'DELIVERY' | 'COLLECTION'; number: number; token: string;
@@ -16,6 +19,8 @@ export async function queueForStatus(tx: Tx, o: OrderRow) {
   if (!key) return;
   const payload = { name: o.name, number: orderNo(o.number), total: rand(o.totalCents), token: o.token, when: o.scheduledFor ? dayAndTime(o.scheduledFor) : 'as soon as possible' };
   const base = { tenantId: o.tenantId, orderId: o.id, template: key, payload };
+  // A phone that asked on the tracking page hears the moments that need someone to act.
+  if (key !== 'order_confirmed') for (const phone of await tx.pushSub.findMany({ where: { orderId: o.id }, select: { id: true } })) await tx.notification.create({ data: { ...base, channel: 'push', recipient: phone.id } });
   if (o.whatsappOptIn) await tx.notification.create({ data: { ...base, channel: 'whatsapp', recipient: o.phone } });
   if (o.email && (key === 'order_confirmed' || key === 'order_declined')) await tx.notification.create({ data: { ...base, channel: 'email', recipient: o.email } });
 }
@@ -27,11 +32,12 @@ const words: Record<string, (p: Payload, shop: string) => { subject: string; tex
   order_ready: (p, s) => ({ subject: `Order ${p.number} is ready`, text: `Your ${s} order ${p.number} is ready to collect.` }),
   order_declined: (p, s) => ({ subject: `Order ${p.number} could not be made`, text: `Sorry ${p.name}, ${s} could not make order ${p.number}. Your ${p.total} is being refunded to the way you paid.` }),
   sign_in_code: (p, s) => ({ subject: `${p.code} is your ${s} code`, text: `Your ${s} sign-in code is ${p.code}. It works for 10 minutes. If you did not ask for it, ignore this email.` }),
+  daily_summary: (p) => ({ subject: p.subject!, text: p.text! }),
 };
 export const wording = (template: string, payload: Payload, shop: string) => words[template]!(payload, shop);
 
 async function sendWhatsApp(phoneId: string, tokenEnc: string, to: string, template: string, params: string[]) {
-  const res = await fetch(`https://graph.facebook.com/v23.0/${phoneId}/messages`, {
+  const res = await fetch(`${GRAPH}/${phoneId}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${decrypt(tokenEnc)}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -73,7 +79,14 @@ export async function processOutbox(tenantId: string, receipt?: (orderToken: str
     const msg = wording(n.template, payload, tenant.name);
     let data: Prisma.NotificationUpdateInput;
     try {
-      if (n.channel === 'whatsapp') {
+      if (n.channel === 'push') {
+        const phone = await withTenant(tenantId, (tx) => tx.pushSub.findUnique({ where: { id: n.recipient } }));
+        if (!phone) data = { status: 'SKIPPED', error: 'This phone no longer wants messages' };
+        else {
+          await sendPush(phone, { title: msg.subject, body: p.short ?? msg.text.replace(/ Track it here:.*$/, ''), url: p.token ? `/track/${p.token}` : '/admin/sales?range=day', tag: p.token ?? n.template, icon: tenant.logoImageId ? `/media/${tenant.logoImageId}` : '/icon.svg' });
+          data = { status: 'SENT' };
+        }
+      } else if (n.channel === 'whatsapp') {
         if (!secret?.whatsappPhoneId || !secret.whatsappTokenEnc) data = { status: 'SKIPPED', error: 'WhatsApp is not connected yet' };
         else {
           await sendWhatsApp(secret.whatsappPhoneId, secret.whatsappTokenEnc, n.recipient, n.template, [p.name!, p.number!, payload.url!]);
@@ -86,7 +99,8 @@ export async function processOutbox(tenantId: string, receipt?: (orderToken: str
         data = { status: 'SENT' };
       }
     } catch (e) {
-      const last = n.attempts >= 6;
+      if (e instanceof PhoneGone) await withTenant(tenantId, (tx) => tx.pushSub.deleteMany({ where: { id: n.recipient } }));
+      const last = n.attempts >= 6 || e instanceof PhoneGone;
       data = { status: last ? 'FAILED' : 'QUEUED', error: String(e).slice(0, 300), nextAt: new Date(Date.now() + 2 ** n.attempts * 30_000) };
     }
     await withTenant(tenantId, (tx) => tx.notification.update({ where: { id: n.id }, data }));
