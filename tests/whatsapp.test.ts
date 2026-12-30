@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/webhooks/whatsapp/[slug]/route';
 import { encrypt } from '@/lib/crypto';
 import { withTenant } from '@/lib/db';
+import { hasWhatsapp, plans, whatsappPlan } from '@/lib/plans';
 import { chatLines, forgetChats, receiveWhatsapp, verifyToken } from '@/lib/whatsapp';
 
 const owner = new pg.Pool({ connectionString: process.env.TEST_MIGRATE_DATABASE_URL ?? 'postgresql://platform_owner:owner@localhost:5432/platform_test' });
@@ -16,7 +17,7 @@ const says = async (text: string, more: object = {}) => { sent = []; expect(awai
 
 beforeAll(async () => {
   for (const t of [id, 'wachat2']) {
-    await owner.query(`INSERT INTO "Tenant" ("id","slug","name","heroTitle","heroText","address","phone","email","whatsappBot") VALUES ($1,$1,'Zo','','','','031','x@x.co',true)`, [t]);
+    await owner.query(`INSERT INTO "Tenant" ("id","slug","name","heroTitle","heroText","address","phone","email","whatsappBot","plan") VALUES ($1,$1,'Zo','','','','031','x@x.co',true,$2)`, [t, whatsappPlan.id]);
     await owner.query(`INSERT INTO "Domain" VALUES ($1 || '.test', $1)`, [t]);
   }
   await withTenant(id, async (tx) => {
@@ -74,6 +75,12 @@ describe('WhatsApp messages', () => {
     await post(body({ type: 'reaction', text: undefined })); await post(body({ timestamp: '1000', text: { body: 'hi' } })); await post(body({ text: { body: 'hi' } }, '999'));
     expect(sent).toEqual([]);
     expect(await says('', { type: 'audio', text: undefined })).toContain('not voice notes');
+  });
+  it('answers only on a plan that has WhatsApp ordering', async () => {
+    const put = (plan: string) => owner.query(`UPDATE "Tenant" SET "plan" = $2 WHERE "id" = $1`, [id, plan]);
+    for (const p of plans) { await put(p.id); expect(!!(await says('hi'))).toBe(hasWhatsapp(p.id)); }
+    expect([hasWhatsapp('one'), hasWhatsapp(whatsappPlan.id), hasWhatsapp('nonsense')]).toEqual([false, true, false]);
+    await put(whatsappPlan.id);
   });
   it('says nothing when it is switched off', async () => {
     await withTenant(id, (tx) => tx.tenant.update({ where: { id }, data: { whatsappBot: false } }));
