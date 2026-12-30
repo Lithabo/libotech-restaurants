@@ -3,7 +3,7 @@ import { FindKitchen } from './find';
 import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { rand } from '@/lib/format';
-import { plans, TRIAL_DAYS, whatsappPlan } from '@/lib/plans';
+import { MONTHLY_INVOICES, plans, TRIAL_DAYS, whatsappPlan } from '@/lib/plans';
 import { Plans } from './plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
@@ -17,7 +17,7 @@ const one = plans[0]!;
 const questions: [string, string][] = [
   ['What does it cost?', `${plans.map((p) => `${p.name} is ${p.monthly === null ? 'priced when you ask us' : `${rand(p.monthly * 100)} ${p.per}`}`).join('. ')}. It is one price for the whole plan, not a price for each kitchen. For more than 10 kitchens, talk to us.`],
   ['Do I need a bank card to start?', `No. You fill in the form and use your ${TRIAL_DAYS} free days. They start when the Takeaway Pro team switches your kitchen on, not when you sign up.`],
-  ['How do I pay?', 'By bank transfer, on an invoice we send you. If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.'],
+  ['How do I pay?', `By bank transfer, on an invoice we send you. ${MONTHLY_INVOICES ? 'After your free days you get a new LiboTech invoice every month for your plan. ' : ''}If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.`],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
   ['Can customers pay me online?', 'Yes, once you connect your own Paystack account. Until then you can sell at the counter and show your menu online.'],
   ['What do I need for WhatsApp ordering?', `Your ordering website works without it. A WhatsApp chat that takes orders and replies by itself comes with the ${whatsappPlan.name} plan. You can take that plan with any number of kitchens, even one.${whatsappPlan.monthly === null ? ' Ask us for the price.' : ''} You also need three things of your own: a phone number that isn't already on WhatsApp, such as a new SIM card, your own Meta business account, and a way to pay Meta, because it may charge for messages. Meta's charges are separate from your plan.`],

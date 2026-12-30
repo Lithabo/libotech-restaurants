@@ -11,6 +11,8 @@ export const plans: { id: 'one' | 'few' | 'many'; name: string; size: string; fo
 ];
 /** What every plan has, shown under the three cards. */
 export const everyPlan = ['Ordering website', 'Till and kitchen board', 'Stock warnings', 'Cash-ups and sales reports', 'As many staff as you need'];
+/** The words about monthly invoices. Only the test site shows them: make this true once the invoices really go out. */
+export const MONTHLY_INVOICES = process.env.TEST_SITE === '1';
 /**
  * The first plan with automatic WhatsApp ordering. Bigger plans have it too. To move it, change only this line:
  * the prices, questions, sign-up page and the software all follow it.

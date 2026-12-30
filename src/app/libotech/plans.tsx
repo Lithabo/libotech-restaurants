@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { rand } from '@/lib/format';
-import { everyPlan, plans, whatsappPlan } from '@/lib/plans';
+import { everyPlan, MONTHLY_INVOICES, plans, whatsappPlan } from '@/lib/plans';
 
 const photos = {
   one: ['/kitchens/plan-quick-bite.webp', 'A burger and chips in a takeaway box'],
@@ -12,10 +12,8 @@ const Tick = () => <svg width="22" height="22" viewBox="0 0 22 22" fill="none" s
 
 /** Three cards of the same size, smallest plan first. Each has one price for the whole plan. */
 export function Plans() {
-  const testSite = process.env.TEST_SITE === '1';
   return (
     <>
-      {testSite && <p className="mx-3 mb-6 rounded-2xl bg-accent px-5 py-3 text-lg font-semibold text-onaccent sm:mx-0">Test page: these prices are suggestions. They are not on the live website.</p>}
       <div className="grid gap-5 lg:grid-cols-3">{plans.map((p) => {
         const last = p.id === 'many';
         const points = [...(p === whatsappPlan ? ['Customers order in a WhatsApp chat that replies by itself'] : []), ...p.points];
@@ -39,6 +37,25 @@ export function Plans() {
         );
       })}</div>
       <div className="flex flex-col gap-4 px-3 pt-10 sm:px-0 lg:flex-row lg:items-baseline lg:gap-10"><h3 className="title shrink-0 text-2xl">In every plan</h3><ul className="flex flex-wrap gap-x-7 gap-y-3 text-lg">{everyPlan.map((x) => <li key={x} className="flex gap-2"><Tick />{x}</li>)}</ul></div>
+      {MONTHLY_INVOICES && <Invoices />}
     </>
+  );
+}
+
+const lines = ['Your plan and the month it is for', 'The amount, and the date to pay by', 'The bank details to pay into'];
+function Invoices() {
+  const p = plans[0]!;
+  const total = p.monthly === null ? '' : rand(p.monthly * 100);
+  return (
+    <section aria-labelledby="invoices" className="mt-12 grid items-center gap-9 overflow-hidden rounded-[28px] bg-[#fbe38c] p-6 text-ink sm:p-9 lg:mt-16 lg:grid-cols-2 lg:gap-14 lg:p-12">
+      <div className="flex flex-col gap-4"><h3 id="invoices" className="title text-[clamp(30px,3.2vw,44px)]">An invoice every month</h3>
+        <p className="max-w-[44ch] text-lg leading-relaxed">After your free days, LiboTech sends you an invoice each month for your plan. Keep it for your books, your bookkeeper or your tax.</p>
+        <ul className="flex flex-col gap-3 pt-1 text-lg">{lines.map((x) => <li key={x} className="flex gap-3"><Tick />{x}</li>)}</ul></div>
+      <div aria-hidden className="mx-auto w-full max-w-[430px] rounded-2xl bg-surface p-6 shadow-[0_24px_48px_-24px_rgb(12_53_41/0.5)] sm:p-7">
+        <div className="flex items-start justify-between gap-4"><div><p className="title text-2xl">LiboTech</p><p className="pt-1 text-muted">Invoice for Takeaway Pro</p></div><p className="rounded-full bg-soft px-3 py-1 font-semibold">Sample</p></div>
+        <dl className="mt-6 flex flex-col gap-3 border-t border-line pt-5"><div className="flex justify-between gap-4"><dt className="text-muted">For</dt><dd className="font-semibold">Your kitchen</dd></div><div className="flex justify-between gap-4"><dt className="text-muted">{p.name} plan, 1 month</dt><dd className="tab-nums font-semibold">{total}</dd></div></dl>
+        <p className="mt-5 flex items-baseline justify-between gap-4 border-t border-line pt-5"><span className="text-lg font-bold">To pay</span><strong className="title tab-nums text-4xl">{total}</strong></p>
+      </div>
+    </section>
   );
 }
