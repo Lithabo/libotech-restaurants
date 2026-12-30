@@ -21,10 +21,10 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   const slug = `gogos-${info.project.name}`;
   await page.goto(home);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Run your kitchen from one screen');
-  await expect(page.getByText('From R859 a month after that.')).toBeVisible();
+  await expect(page.getByText('From R859 a month after your free days.')).toBeVisible();
   await expect(page.getByRole('link', { name: /^Visit Zip-Naz/ })).toHaveAttribute('href', 'https://zipnaz.libotech.ai');
   await page.getByText('What does it cost?').click();
-  await expect(page.getByText('so 2 kitchens cost R1578 a month')).toBeVisible();
+  await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
   await fits(page); await clean(page); await shot(page, 'home', true);
   await page.getByRole('link', { name: /Start your 14 free days/ }).click();
   await page.getByLabel('Kitchen name').fill("Gogo's Kitchen");

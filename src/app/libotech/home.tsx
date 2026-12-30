@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FindKitchen } from './find';
 import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
+import { rand } from '@/lib/format';
 import { plans, TRIAL_DAYS } from '@/lib/plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
@@ -13,7 +14,7 @@ const parts: { title: string; text: string; list: string[] }[] = [
 
 const one = plans[0]!, few = plans[1]!;
 const questions: [string, string][] = [
-  ['What does it cost?', `One kitchen is R${one.monthly} ${one.per}. With 2 to 5 kitchens it is R${few.monthly} ${few.per}, so 2 kitchens cost R${few.monthly! * 2} a month. For 6 or more, ask us for a price.`],
+  ['What does it cost?', `One kitchen is R${one.monthly} ${one.per}. With 2 to 5 kitchens it is R${few.monthly} ${few.per}, so 2 kitchens cost ${rand(few.monthly! * 200)} a month. For 6 or more, ask us for a price.`],
   ['Do I need a bank card to start?', `No. You fill in the form and use your ${TRIAL_DAYS} free days. They start when the Takeaway Pro team switches your kitchen on, not when you sign up.`],
   ['How do I pay?', 'By bank transfer, on an invoice we send you. If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.'],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
@@ -36,7 +37,7 @@ export function Home() {
             <div className="flex flex-col items-start gap-7 lg:pb-3">
               <p className="max-w-[38ch] text-lg leading-relaxed sm:text-xl">Till, online orders, kitchen board, stock and staff for takeaways, restaurants and home kitchens in South Africa.</p>
               <div className="flex flex-wrap gap-3"><Link href="/start" className="btn min-h-14 bg-accent px-7 text-lg text-onaccent hover:brightness-105">Start your {TRIAL_DAYS} free days</Link><a href="#see" className="btn btn-line min-h-14 px-6 text-lg">See what it does</a></div>
-              <p className="text-lg">From R{one.monthly} {one.per} after that. <a href="#plans" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">See all prices</a></p>
+              <p className="text-lg">From R{one.monthly} {one.per} after your free days. <a href="#plans" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">See all prices</a></p>
             </div>
           </div>
           <PassScreen />
@@ -52,9 +53,9 @@ export function Home() {
           );
         })}</div>
 
-        <section id="zipnaz" className={`${wide} grid scroll-mt-24 items-center gap-10 pt-20 lg:grid-cols-12 lg:gap-16 lg:pt-32`}>
+        <section id="zipnaz" className={`${wide} grid scroll-mt-24 items-center gap-10 pb-20 lg:grid-cols-12 lg:gap-16 lg:pb-32`}>
           <img src="/kitchens/zip-naz.webp" alt="The Zip-Naz Foods website, with flame-grilled chicken, pap and salads" width={1600} height={1000} loading="lazy" className="h-auto w-full rounded-[28px] lg:col-span-7" />
-          <div className="flex flex-col items-start gap-5 lg:col-span-5"><h2 className="shout text-[clamp(32px,3.5vw,50px)]">Meet Zip-Naz Foods</h2><p className="max-w-[46ch] text-lg leading-relaxed text-muted">Zip-Naz is a takeaway in Umgababa, KwaZulu-Natal. Its Takeaway Pro website shows the food in photos, puts the Tuesday special on top, and takes orders on WhatsApp in one tap. The owner changes the menu, prices and opening hours. Ordering on the website opens soon.</p><div className="flex flex-wrap gap-3"><a href="https://zipnaz.libotech.ai" target="_blank" rel="noopener noreferrer" className="btn btn-line min-h-14 px-7 text-lg">Visit Zip-Naz<span className="sr-only"> (opens in a new tab)</span></a><Link href="/start" className="btn btn-main min-h-14 px-7 text-lg">Build yours</Link></div></div>
+          <div className="flex flex-col items-start gap-5 lg:col-span-5"><h2 className="shout text-[clamp(32px,3.5vw,50px)]">Meet <span className="whitespace-nowrap">Zip-Naz</span> Foods</h2><p className="max-w-[46ch] text-lg leading-relaxed text-muted">Zip-Naz is a takeaway in Umgababa, KwaZulu-Natal. Its Takeaway Pro website shows the food in photos, puts the Tuesday special on top, and takes orders on WhatsApp in one tap. The owner changes the menu, prices and opening hours. Ordering on the website opens soon.</p><div className="flex flex-wrap gap-3"><a href="https://zipnaz.libotech.ai" target="_blank" rel="noopener noreferrer" className="btn btn-line min-h-14 px-7 text-lg">Visit Zip-Naz<span className="sr-only"> (opens in a new tab)</span></a><Link href="/start" className="btn btn-main min-h-14 px-7 text-lg">Build yours</Link></div></div>
         </section>
 
         <section id="plans" className="mx-3 scroll-mt-24 rounded-[36px] bg-soft sm:mx-6 lg:rounded-[64px]"><div className="mx-auto max-w-[1320px] px-3 py-16 sm:px-8 lg:py-24">
