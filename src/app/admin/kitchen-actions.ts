@@ -15,12 +15,12 @@ const session = async () => sha256((await cookies()).get('staff')?.value ?? '');
 export async function addKitchen(_: Result, f: FormData): Promise<Result> {
   const { tenant } = await requireStaff('OWNER');
   return form(async () => {
-    if (!(await allow(`add-kitchen:${tenant.id}`, 10, 86_400))) throw new UserError('That is a lot of kitchens for one day. Ask LiboTech to add the rest.');
+    if (!(await allow(`add-kitchen:${tenant.id}`, 10, 86_400))) throw new UserError('That is a lot of kitchens for one day. Ask the Takeaway Pro team to add the rest.');
     const name = z.string().min(2, 'Name the kitchen.').max(60).parse(text(f, 'name'));
     const slug = makeSlug(text(f, 'slug') || name);
     const bad = slugProblem(slug); if (bad) throw new UserError(bad);
     try { await db.$queryRaw`SELECT group_add(${await session()}, ${slug}, ${`${slug}.${kitchenBase()}`}, ${name}, ${text(f, 'address').slice(0, 160)})`; } catch (e) { if (taken(e)) throw new UserError(`${slug}.${kitchenBase()} is taken. Choose another web address.`); throw e; }
-    return `${name} is added. LiboTech will check it and switch it on. You can set it up now.`;
+    return `${name} is added. The Takeaway Pro team will check it and switch it on. You can set it up now.`;
   });
 }
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FindKitchen } from './find';
 import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { plans, TRIAL_DAYS } from '@/lib/plans';
@@ -41,7 +42,7 @@ export function Home() {
         })}</div>
 
         <section id="plans" className="mx-3 scroll-mt-24 rounded-[36px] bg-soft sm:mx-6 lg:rounded-[64px]"><div className="mx-auto max-w-[1320px] px-3 py-16 sm:px-8 lg:py-24">
-          <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your size</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day LiboTech switches your kitchen on.</p></div>
+          <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your size</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day the Takeaway Pro team switches your kitchen on.</p></div>
           <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">{plans.map((p, i) => (
             <article key={p.id} className={`flex flex-col gap-7 rounded-[28px] p-7 xl:p-9 ${i ? 'bg-surface' : 'bg-hero text-onhero'}`}>
               <div className="lg:min-h-32"><h3 className="title text-3xl">{p.name}</h3><p className="pt-1 text-lg font-bold">{p.size}</p><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}</p></div>
@@ -52,7 +53,10 @@ export function Home() {
           ))}</div>
         </div></section>
 
-        <section id="signin" className="scroll-mt-24"><div className={`${wide} grid gap-5 py-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-24`}><h2 className="shout text-[clamp(30px,3.2vw,46px)]">Already have a kitchen here?</h2><p className="text-lg leading-relaxed">Sign in at your own web address with <strong>/admin</strong> at the end. For example, if customers order at yourkitchen.co.za, your team signs in at yourkitchen.co.za/admin.</p></div></section>
+        <section id="signin" className="scroll-mt-24"><div className={`${wide} grid gap-5 py-16 lg:grid-cols-2 lg:gap-8 lg:py-24`}>
+          <div className="flex flex-col items-start gap-5 rounded-[28px] bg-hero p-7 text-onhero xl:p-9"><h2 className="title text-3xl">I&apos;m new here</h2><p className="text-lg leading-relaxed">Open your kitchen in about 2 minutes. You get your own web address and can add your menu straight away. Your {TRIAL_DAYS} free days start when the Takeaway Pro team switches your kitchen on.</p><Link href="/start" className="btn mt-auto min-h-14 bg-accent px-7 text-lg text-onaccent hover:brightness-105">Start free</Link></div>
+          <div className="flex flex-col gap-5 rounded-[28px] bg-soft p-7 xl:p-9"><h2 className="title text-3xl">I have a kitchen</h2><FindKitchen /></div>
+        </div></section>
       </main>
       <Foot />
     </>

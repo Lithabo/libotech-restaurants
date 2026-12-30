@@ -11,7 +11,7 @@ export function StartForm({ base, plan }: { base: string; plan: string }) {
   const [slug, setSlug] = useState<string | null>(null);
   const address = slug ?? tidy(name);
   return (
-    <ActionForm action={apply} button="Send to LiboTech" className="gap-8">
+    <ActionForm action={apply} button="Send to the Takeaway Pro team" className="gap-8">
       <fieldset className="flex flex-col gap-4"><legend className="title float-left mb-4 w-full text-3xl">Your kitchen</legend>
         <label className="label">Kitchen name<input name="name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className="field" /></label>
         <label className="label">Web address<span className="flex items-center"><input name="slug" required maxLength={40} value={address} onChange={(e) => setSlug(e.target.value.toLowerCase())} className="field rounded-r-none" /><span className="grid min-h-12 shrink-0 place-items-center rounded-r-ui bg-ink px-3 font-semibold text-surface">.{base}</span></span></label>
@@ -24,7 +24,7 @@ export function StartForm({ base, plan }: { base: string; plan: string }) {
         <div className="grid gap-4 sm:grid-cols-2"><label className="label">Phone<input name="phone" required type="tel" autoComplete="tel" className="field" /></label><label className="label">Email<input name="email" required type="email" autoComplete="email" className="field" /></label></div>
         <label className="label">Choose a password<input name="password" required type="password" minLength={12} autoComplete="new-password" className="field" /><span className="font-normal text-muted">At least 12 characters. Three random words work well.</span></label>
       </fieldset>
-      <p className="text-muted">LiboTech uses these details to check and set up your kitchen, and to contact you about it.</p>
+      <p className="text-muted">The Takeaway Pro team uses these details to check and set up your kitchen, and to contact you about it.</p>
     </ActionForm>
   );
 }
