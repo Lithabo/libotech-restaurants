@@ -24,6 +24,9 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await expect(page.getByText('From R859 a month after your free days.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Our first client: Zip-Naz Foods' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Visit Zip-Naz/ })).toHaveAttribute('href', 'https://zipnaz.libotech.ai');
+  const chat = page.getByRole('link', { name: /^Chat to us on WhatsApp/ });
+  await expect(chat).toBeInViewport();
+  await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/27764746836\?text=Hi%20LiboTech/);
   await page.getByText('What does it cost?').click();
   await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
   await page.getByText('What do I need for WhatsApp ordering?').click();
@@ -35,6 +38,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await expect(page.getByRole('heading', { name: 'Want customers to order on WhatsApp?' })).toBeVisible();
   await expect(page.getByText("Choose the Chef's Special plan.")).toBeVisible();
   await page.screenshot({ path: `test-results/start-${info.project.name}.png` });
+  await expect(page.getByRole('link', { name: /^Chat to us on WhatsApp/ })).toBeVisible();
   await page.getByLabel('Kitchen name').fill("Gogo's Kitchen");
   await expect(page.getByLabel(/^Web address/)).toHaveValue('gogo-s-kitchen');
   await page.getByLabel(/^Web address/).fill('halfpast');
