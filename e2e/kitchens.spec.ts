@@ -22,6 +22,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.goto(home);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Run your kitchen from one screen');
   await expect(page.getByText('From R859 a month after your free days.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Our first client: Zip-Naz Foods' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Visit Zip-Naz/ })).toHaveAttribute('href', 'https://zipnaz.libotech.ai');
   await page.getByText('What does it cost?').click();
   await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
