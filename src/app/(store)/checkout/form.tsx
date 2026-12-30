@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useCart } from '@/components/cart';
 import { DocketLines, ModePicker } from '@/components/docket';
+import { GoesWell } from '@/components/goes-well';
 import { rand } from '@/lib/format';
 import type { Card } from '@/lib/meal-card';
 import { freeMealValue, orderTotals } from '@/lib/pricing';
@@ -113,6 +114,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
         <div className="slip px-6 py-6">
           <h2 className="title text-2xl">Your docket</h2>
           <DocketLines />
+          <GoesWell />
           <div className="flex items-end gap-2 pt-4"><label className="label flex-1">Promo code<input className="field uppercase" value={f.code} onChange={set('code')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (f.code) applyVoucher(); } }} /></label><button type="button" disabled={busy || !f.code} onClick={applyVoucher} className="btn btn-line">Apply</button></div>
           <p role="status" className={`min-h-6 pt-1 font-semibold ${voucher ? '' : 'text-alert'}`}>{voucherNote}</p>
           {mealOff > 0 && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={opt.meal} onChange={(e) => setOpt({ ...opt, meal: e.target.checked })} />Use my free meal, worth {rand(mealOff)}</label>}

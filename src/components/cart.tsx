@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Menu, MenuMeal } from '@/lib/menu';
 import { MAX_QTY, priceLine } from '@/lib/pricing';
+import { choose, type Suggest } from '@/lib/suggest';
 
 export type Line = { key: string; itemId: string; optionIds: string[]; qty: number; note: string };
 export type PricedLine = Line & { item: MenuMeal; detail: string; unitCents: number; lineCents: number; problem: string | null };
@@ -22,6 +23,8 @@ type Cart = {
   keepUsual: () => void;
   /** The meal added a moment ago, so its button can say so. */
   just: string;
+  /** Meals to offer beside this docket. */
+  ideas: MenuMeal[];
 };
 const Ctx = createContext<Cart | null>(null);
 export const useCart = () => useContext(Ctx)!;
@@ -45,7 +48,7 @@ const price = (lines: Line[], items: Map<string, MenuMeal>) => lines.flatMap((l)
   }
 });
 
-export function CartProvider({ shop, menu, modes, children }: { shop: string; menu: Menu; modes: Mode[]; children: React.ReactNode }) {
+export function CartProvider({ shop, menu, modes, suggest, children }: { shop: string; menu: Menu; modes: Mode[]; suggest?: Suggest; children: React.ReactNode }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [last, setLast] = useState<Line[]>([]);
   const [mode, setMode] = useState<Mode>(modes[0] ?? 'COLLECTION');
@@ -74,6 +77,11 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
   const items = useMemo(() => new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i])), [menu]);
   const priced = useMemo(() => price(lines, items), [lines, items]);
   const usual = useMemo(() => price(last, items).filter((l) => !l.problem), [last, items]);
+  const ideas = useMemo(() => {
+    if (!suggest) return [];
+    const meals = menu.flatMap((c) => c.items.map((i) => ({ id: i.id, available: i.available, section: c.id })));
+    return choose(lines.map((l) => l.itemId).filter((id) => items.has(id)), meals, suggest, last.map((l) => l.itemId)).map((id) => items.get(id)!);
+  }, [suggest, menu, items, lines, last]);
   const keepUsual = useCallback(() => { if (lines.length) { try { localStorage.setItem(`usual:${shop}`, JSON.stringify(lines)); } catch { /* nothing to repeat next time */ } setLast(lines); } }, [lines, shop]);
 
   const add = useCallback(({ itemId, optionIds, qty, note }: Omit<Line, 'key'>) => { const l = { itemId, optionIds, qty, note }; setLines((x) => merge(x, l)); setJust(l.itemId); }, []);
@@ -82,7 +90,7 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
   const clear = useCallback(() => setLines([]), []);
 
   return (
-    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear, just, usual, keepUsual }}>
+    <Ctx.Provider value={{ ready, lines: priced, count: priced.reduce((t, l) => t + l.qty, 0), subtotalCents: priced.reduce((t, l) => t + l.lineCents, 0), mode, setMode, add, setQty, replace, clear, just, usual, keepUsual, ideas }}>
       {children}
     </Ctx.Provider>
   );

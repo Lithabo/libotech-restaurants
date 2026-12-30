@@ -7,10 +7,11 @@ import { rand } from '@/lib/format';
 import type { Menu } from '@/lib/menu';
 import { hasCatering } from '@/lib/shop';
 import { whatsapp } from '@/lib/social';
+import type { Suggest } from '@/lib/suggest';
 import type { Tenant } from '@/lib/tenant';
 
 /** The header, footer and docket around every page of a kitchen's ordering website. */
-export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, children }: { t: Tenant; menu: Menu; now: { open: boolean; short: string }; fee: number | null; about: boolean; signedIn: boolean; accounts: boolean; children: React.ReactNode }) {
+export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, suggest, children }: { t: Tenant; menu: Menu; now: { open: boolean; short: string }; fee: number | null; about: boolean; signedIn: boolean; accounts: boolean; suggest?: Suggest; children: React.ReactNode }) {
   const modes = [...(t.deliveryEnabled ? ['DELIVERY' as const] : []), ...(t.collectionEnabled ? ['COLLECTION' as const] : [])];
   const account = signedIn ? 'Your orders' : 'Sign in';
   const special = menu.flatMap((c) => c.items).find((m) => m.id === t.promoItemId);
@@ -19,7 +20,7 @@ export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, child
   const wide = 'mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12';
   const foot = 'inline-flex min-h-11 items-center underline-offset-8 hover:underline';
   return (
-    <CartProvider shop={t.slug} menu={menu} modes={modes}>
+    <CartProvider shop={t.slug} menu={menu} modes={modes} suggest={suggest}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-4 focus:text-ink">Skip to the content</a>
       {/* The information row scrolls away. The bar under it floats and stays. */}
       <div className="info bg-strip text-[15px] font-semibold text-white">
