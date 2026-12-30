@@ -1,6 +1,7 @@
 import { withTenant, db, type Tx } from './db';
 import { decrypt } from './crypto';
 import { dayAndTime, orderNo, rand } from './format';
+import { teamMail } from './team-mail';
 import { PhoneGone, sendPush } from './push';
 import type { Prisma } from '@/generated/prisma/client';
 import type { OrderStatus } from '@/generated/prisma/enums';
@@ -32,6 +33,7 @@ const words: Record<string, (p: Payload, shop: string) => { subject: string; tex
   order_ready: (p, s) => ({ subject: `Order ${p.number} is ready`, text: `Your ${s} order ${p.number} is ready to collect.` }),
   order_declined: (p, s) => ({ subject: `Order ${p.number} could not be made`, text: `Sorry ${p.name}, ${s} could not make order ${p.number}. Your ${p.total} is being refunded to the way you paid.` }),
   sign_in_code: (p, s) => ({ subject: `${p.code} is your ${s} code`, text: `Your ${s} sign-in code is ${p.code}. It works for 10 minutes. If you did not ask for it, ignore this email.` }),
+  plan_notice: (p) => ({ subject: p.subject!, text: p.text! }),
   daily_summary: (p) => ({ subject: p.subject!, text: p.text! }),
 };
 export const wording = (template: string, payload: Payload, shop: string) => words[template]!(payload, shop);
@@ -83,7 +85,7 @@ export async function processOutbox(tenantId: string, receipt?: (orderToken: str
         const phone = await withTenant(tenantId, (tx) => tx.pushSub.findUnique({ where: { id: n.recipient } }));
         if (!phone) data = { status: 'SKIPPED', error: 'This phone no longer wants messages' };
         else {
-          await sendPush(phone, { title: msg.subject, body: p.short ?? msg.text.replace(/ Track it here:.*$/, ''), url: p.token ? `/track/${p.token}` : '/admin/sales?range=day', tag: p.token ?? n.template, icon: tenant.logoImageId ? `/media/${tenant.logoImageId}` : '/icon.svg' });
+          await sendPush(phone, { title: msg.subject, body: p.short ?? msg.text.replace(/ Track it here:.*$/, ''), url: p.token ? `/track/${p.token}` : p.link ?? '/admin/sales?range=day', tag: p.token ?? n.template, icon: tenant.logoImageId ? `/media/${tenant.logoImageId}` : '/icon.svg' });
           data = { status: 'SENT' };
         }
       } else if (n.channel === 'whatsapp') {
@@ -92,6 +94,9 @@ export async function processOutbox(tenantId: string, receipt?: (orderToken: str
           await sendWhatsApp(secret.whatsappPhoneId, secret.whatsappTokenEnc, n.recipient, n.template, [p.name!, p.number!, payload.url!]);
           data = { status: 'SENT' };
         }
+      } else if (n.template === 'plan_notice') {
+        // From Takeaway Pro itself, with its own key, so it works while emails to the kitchens' customers are still off.
+        data = (await teamMail({ to: n.recipient, ...msg })) ? { status: 'SENT' } : { status: 'SKIPPED', error: 'Takeaway Pro email is not set up yet' };
       } else if (!process.env.RESEND_API_KEY) data = { status: 'SKIPPED', error: 'Email is not connected yet' };
       else {
         const pdf = n.template === 'order_confirmed' && receipt ? await receipt(p.token!) : null;

@@ -1,6 +1,7 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { CateringForm } from './form';
 import { cateringWords } from '@/components/catering';
+import { isStopped } from '@/lib/billing';
 import { local } from '@/lib/hours';
 import { hasCatering } from '@/lib/shop';
 import { getTenant } from '@/lib/tenant';
@@ -9,6 +10,7 @@ export const metadata = { title: 'Catering' };
 
 export default async function CateringPage() {
   const t = await getTenant();
+  if (isStopped(t)) redirect('/');
   if (!hasCatering(t)) notFound();
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 py-8 sm:px-8 lg:grid-cols-2 lg:gap-14 lg:py-14">

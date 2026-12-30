@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { OrderBoard } from './orders/load';
 import { Pulse } from './pulse';
 import { Live } from '@/components/live';
 import { Count } from '@/components/motion';
 import { requireStaff } from '@/lib/auth';
+import { isStopped } from '@/lib/billing';
 import { withTenant } from '@/lib/db';
 import { orderNo, rand } from '@/lib/format';
 import { local } from '@/lib/hours';
@@ -22,6 +24,7 @@ export default async function Today() {
   const me = await requireStaff();
   const { tenant, staff } = me;
   if (staff.role !== 'OWNER' && staff.role !== 'MANAGER') return <OrderBoard {...me} />;
+  if (staff.role === 'OWNER' && isStopped(tenant)) redirect('/admin/plan');
   const now = new Date(), clock = local(now);
   const d = await withTenant(tenant.id, async (tx) => ({
     curve: await dayCurve(tx, now), day: await sales(tx, 'day', now), week: await sales(tx, 'week', now), live: await liveOrders(tx), pics: await photos(tx), out: await missing(tx),

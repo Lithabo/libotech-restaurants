@@ -6,6 +6,7 @@ import { freeMealValue, orderTotals, priceLine, UserError, type VoucherData } fr
 import { queueForStatus } from './notify';
 import { checkStock, moveStock } from './stock';
 import type { OrderStatus } from '@/generated/prisma/enums';
+import { isStopped } from './billing';
 
 export type CartLine = { itemId: string; optionIds: string[]; qty: number; note?: string };
 export type PlaceOrder = {
@@ -53,6 +54,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
   return withTenant(tenantId, async (tx) => {
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     if (tenant.state !== 'ACTIVE') throw new UserError('This kitchen is not taking online orders yet.');
+    if (isStopped(tenant, now)) throw new UserError('This kitchen is taking a short break, so it cannot take orders right now.');
     if (tenant.paused) throw new UserError('The kitchen has paused orders. Please try again a little later.');
     if (input.type === 'DELIVERY' && !tenant.deliveryEnabled) throw new UserError('Delivery is off right now. Choose collection.');
     if (input.type === 'COLLECTION' && !tenant.collectionEnabled) throw new UserError('Collection is off right now. Choose delivery.');

@@ -8,7 +8,7 @@ import { allow, db, forgive } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
 import { addressOf, kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
 import { kitchenFields } from '@/lib/kitchen-fields';
-import { plans } from '@/lib/plans';
+import { monthlyCents, plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
 import { alertTeam } from '@/lib/signup-alert';
@@ -79,5 +79,17 @@ export async function setKitchen(id: string, state: 'ACTIVE' | 'SUSPENDED' | nul
     if (plan && !plans.some((p) => p.id === plan)) throw new UserError('Choose a plan from the list.');
     await db.$executeRaw`SELECT platform_set_kitchen(${session}, ${id}, ${state}, ${plan})`;
     return plan ? 'Plan changed' : state === 'ACTIVE' ? 'Switched on' : 'Switched off';
+  });
+}
+
+/** Money that arrived by bank transfer. Adds one month, which also ends a pause. */
+export async function recordPayment(id: string, key: string): Promise<Result> {
+  const { session } = await requireAdmin();
+  return form(async () => {
+    if (!/^[\w-]{10,60}$/.test(key)) throw new UserError('Please try again.');
+    const t = await db.tenant.findUnique({ where: { id }, select: { plan: true, state: true } });
+    if (!t || t.state === 'PENDING') throw new UserError('Switch this kitchen on first.');
+    await db.$executeRaw`SELECT platform_record_payment(${session}, ${id}, ${key}, ${monthlyCents(t.plan)}::int)`;
+    return t.state === 'SUSPENDED' ? 'One month added. The kitchen is still switched off, so switch it back on too.' : 'One month added.';
   });
 }

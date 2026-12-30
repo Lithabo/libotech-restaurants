@@ -47,7 +47,11 @@ export async function signOutAdmin() {
   jar.delete(COOKIE);
 }
 
-export type KitchenRow = { id: string; slug: string; name: string; kind: string; plan: string; state: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; host: string; address: string; phone: string; email: string; owner: string; trialEndsAt: Date | null; createdAt: Date; groupId: string | null; orders: bigint; cents: bigint; lastOrder: Date | null; meals: bigint; people: bigint };
-export const allKitchens = (session: string) => db.$queryRaw<KitchenRow[]>`SELECT * FROM platform_kitchens(${session})`;
+export type KitchenRow = { id: string; slug: string; name: string; kind: string; plan: string; state: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; host: string; address: string; phone: string; email: string; owner: string; trialEndsAt: Date | null; paidUntil: Date | null; createdAt: Date; groupId: string | null; orders: bigint; cents: bigint; lastOrder: Date | null; meals: bigint; people: bigint };
+export async function allKitchens(session: string): Promise<KitchenRow[]> {
+  const rows = await db.$queryRaw<Omit<KitchenRow, 'paidUntil'>[]>`SELECT * FROM platform_kitchens(${session})`;
+  const paid = new Map((await db.tenant.findMany({ select: { id: true, paidUntil: true } })).map((t) => [t.id, t.paidUntil]));
+  return rows.map((k) => ({ ...k, paidUntil: paid.get(k.id) ?? null }));
+}
 export type GroupRow = { id: string; name: string; state: KitchenRow['state']; paused: boolean; host: string; orders: bigint; cents: bigint; till: bigint; waiting: bigint; low: bigint; meals: bigint };
 export const groupKitchens = (session: string, from: Date) => db.$queryRaw<GroupRow[]>`SELECT * FROM group_kitchens(${session}, ${from.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;

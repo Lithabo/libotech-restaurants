@@ -10,6 +10,7 @@ import { loadMenu } from './menu';
 import { GRAPH } from './notify';
 import { openState } from './shop';
 import type { Tenant } from './tenant';
+import { isStopped } from './billing';
 
 const HOUR = 3_600_000;
 /** What the owner pastes at Meta so that Meta can check the address is ours. It never changes and is different for every kitchen. */
@@ -45,7 +46,7 @@ export async function talk(t: Tenant, from: From, text: string | null): Promise<
     if (text === null) { await save({ data: chat }); return 'Sorry, I can only read typed messages, not voice notes or pictures. Type *menu* to order.'; }
     const state = await openState(tx, t);
     const a = answer(text, chat, {
-      name: t.name, menu, phone: t.phone, address: t.address, open: state.text, taking: t.state === 'ACTIVE' && !t.paused, minCents: t.minOrderCents,
+      name: t.name, menu, phone: t.phone, address: t.address, open: state.text, taking: t.state === 'ACTIVE' && !isStopped(t, at) && !t.paused, minCents: t.minOrderCents,
       delivery: t.deliveryEnabled, collection: t.collectionEnabled, link: `${from.site}/w/${code}`, site: from.site, order: await lastOrder(tx, from.phone, from.site),
     });
     await save({ data: a.chat, sentAt: a.done ? at : fresh ? null : row.sentAt });

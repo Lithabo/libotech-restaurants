@@ -3,6 +3,7 @@ import { FindKitchen } from './find';
 import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { rand } from '@/lib/format';
+import { GRACE_DAYS } from '@/lib/billing';
 import { plans, TRIAL_DAYS } from '@/lib/plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
@@ -17,6 +18,7 @@ const questions: [string, string][] = [
   ['What does it cost?', `One kitchen is R${one.monthly} ${one.per}. With 2 to 5 kitchens it is R${few.monthly} ${few.per}, so 2 kitchens cost ${rand(few.monthly! * 200)} a month. For 6 or more, ask us for a price.`],
   ['Do I need a bank card to start?', `No. You fill in the form and use your ${TRIAL_DAYS} free days. They start when the Takeaway Pro team switches your kitchen on, not when you sign up.`],
   ['How do I pay?', 'By bank transfer, on an invoice we send you. If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.'],
+  ['What happens if I pay late?', `We remind you before your payment is due and on the day. Your website then stays on for ${GRACE_DAYS} more days. After that it pauses, and customers see that you are taking a short break. Nothing is deleted, and it comes back when you pay.`],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
   ['Can customers pay me online?', 'Yes, once you connect your own Paystack account. Until then you can sell at the counter and show your menu online.'],
   ['Can I change my menu myself?', 'Yes. You change your meals, prices, photos and opening hours whenever you want.'],

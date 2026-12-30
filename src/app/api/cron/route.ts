@@ -5,6 +5,7 @@ import { keepPractising } from '@/lib/practice';
 import { releaseUnpaid } from '@/lib/orders';
 import { receiptPdf } from '@/lib/receipt';
 import { forgetPhones } from '@/lib/push';
+import { remind, settle } from '@/lib/plan-pay';
 import { queueSummary } from '@/lib/summary';
 import { forgetChats } from '@/lib/whatsapp';
 
@@ -21,6 +22,8 @@ export async function GET(req: Request) {
       await releaseUnpaid(id);
       await forgetPhones(id);
       await forgetChats(id);
+      await settle(id);
+      await remind(id);
       await queueSummary(id);
       sent += await processOutbox(id, (t) => receiptPdf(id, t));
     } catch (e) { console.error(slug, e); failed.push(slug); }

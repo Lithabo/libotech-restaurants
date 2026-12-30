@@ -1,13 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { setKitchen } from '../actions';
+import { recordPayment, setKitchen } from '../actions';
 import type { Login } from './kitchen-actions';
 import { count, status, whatsapp, whole, type KitchenLine } from './lines';
 import { planName } from '@/lib/plans';
 
 export function Pill({ k }: { k: KitchenLine }) {
-  const look = k.state === 'PENDING' ? 'bg-[#fcd95b]' : k.state === 'SUSPENDED' ? 'bg-[#f9d3cb] text-[#8a1c07]' : k.trial !== null && k.trial <= 5 ? 'bg-[#fbe3a3]' : 'bg-[#cfe8d6] text-[#0e4b3a]';
+  const look = k.state === 'PENDING' ? 'bg-[#fcd95b]' : k.state === 'SUSPENDED' || k.stage === 'stopped' ? 'bg-[#f9d3cb] text-[#8a1c07]' : ['soon', 'today', 'late'].includes(k.stage) ? 'bg-[#fbe3a3]' : 'bg-[#cfe8d6] text-[#0e4b3a]';
   return <span className={`inline-flex min-h-8 items-center rounded-full px-3.5 text-[15px] font-semibold ${look}`}>{status(k)}</span>;
 }
 
@@ -24,6 +24,22 @@ export function Power({ k }: { k: KitchenLine }) {
         : <button onClick={() => setSure(true)} aria-label={`Switch off ${k.name}`} className="btn btn-line">Switch off</button>}
       {error && <p role="alert" className="font-bold text-alert">{error}</p>}
     </div>
+  );
+}
+
+/** For money that arrived by bank transfer. The key is made once for each question, so a double tap adds one month. */
+export function Paid({ k }: { k: KitchenLine }) {
+  const [busy, start] = useTransition();
+  const [key, setKey] = useState('');
+  const [say, setSay] = useState<{ ok?: string; error?: string }>({});
+  const where = k.stage === 'stopped' ? `Paused since ${k.stops}. Payment was due on ${k.due}.` : k.stage === 'late' ? `Payment was due on ${k.due}. It pauses by itself on ${k.stops}.` : k.due ? `${k.trial === null ? 'Paid' : 'Free'} until ${k.due}. Without a payment it pauses on ${k.stops}.` : 'This kitchen has no payment date, so it never pauses by itself.';
+  return (
+    <section className="card flex flex-col items-start gap-3 p-6"><h2 className="text-2xl font-extrabold">Payment</h2><p>{where}</p>
+      {key ? <><p className="font-semibold">Did {k.name}&rsquo;s money arrive in your bank account? This adds one month{k.stage === 'stopped' ? ' and their website goes live again' : ''}.</p>
+        <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => start(async () => { setSay(await recordPayment(k.id, key)); setKey(''); })} className="btn btn-main">Yes, add one month</button><button onClick={() => setKey('')} className="btn btn-line">Not yet</button></div></>
+        : <button onClick={() => { setSay({}); setKey(crypto.randomUUID()); }} className={`btn ${k.stage === 'stopped' || k.stage === 'late' ? 'btn-main' : 'btn-line'}`}>Payment arrived</button>}
+      {(say.error || say.ok) && <p role={say.error ? 'alert' : 'status'} className={`font-semibold ${say.error ? 'text-alert' : ''}`}>{say.error ?? say.ok}</p>}
+    </section>
   );
 }
 

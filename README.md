@@ -42,7 +42,16 @@ Till PINs in the demo: Lindiwe `2580`, Sibusiso `1470`.
 3. LiboTech approves it on the control page. That switches ordering on and starts 14 free days.
 
 Give someone at LiboTech access with `npm run admin:create -- --email you@example.com --name "Your name"`.
-Plans and prices are in `src/lib/plans.ts`. A plan without a price says "Ask us for a price". Kitchens are not billed automatically yet, and nothing switches off by itself when a trial ends.
+Plans and prices are in `src/lib/plans.ts`. A plan without a price says "Ask us for a price". 
+
+## Paying for a kitchen
+
+A kitchen is paid up to the later of `trialEndsAt` and `paidUntil`. The owner is reminded three days before and on the day. After three full extra days it pauses at 04:00: customers see a short break, the till stops, and the owner lands on **Plan** to pay. Orders that were already paid can still be finished. The rules are in `src/lib/billing.ts` and migration `0013_pay_or_pause`. A kitchen with neither date never pauses.
+
+- **By card:** set `PLATFORM_PAYSTACK_KEY` to the secret key of Takeaway Pro's own Paystack account, and its webhook address to `/api/webhooks/plan` on `PLATFORM_HOST`. The kitchen comes back by itself. This is a different account from the kitchens' own.
+- **By bank transfer:** press **Payment arrived** on the kitchen's control page. `PLATFORM_BANK_DETAILS` shows the account to pay into.
+- Reminders go out through the `SIGNUP_ALERT_*` email settings, and to the owner's phone if they switched alerts on.
+
 
 ## Add a restaurant by hand
 

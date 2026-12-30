@@ -4,6 +4,7 @@ import { token } from './crypto';
 import { menuInclude, type CartLine } from './orders';
 import { orderTotals, priceLine, UserError } from './pricing';
 import { checkStock, moveStock } from './stock';
+import { isStopped } from './billing';
 
 export type Sale = {
   /** Made on the till for each sale, so a double tap or a slow connection never charges twice. */
@@ -29,6 +30,7 @@ export async function placeSale(tenantId: string, shift: { id: string; staff: { 
     return await withTenant(tenantId, async (tx) => {
       const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
       if (tenant.state !== 'ACTIVE' && !isPractice(tenant)) throw new UserError('This kitchen is not switched on yet. The Takeaway Pro team will let you know when it is.');
+      if (isStopped(tenant, now)) throw new UserError('This kitchen is paused because its plan is not paid. The owner can pay under Plan.');
       if (!sale.lines.length) throw new UserError('Add a meal first.');
       if (sale.lines.length > 60) throw new UserError('Split this into two orders.');
       const items = await tx.menuItem.findMany({ where: { id: { in: [...new Set(sale.lines.map((l) => l.itemId))] }, archived: false }, include: menuInclude });

@@ -9,4 +9,6 @@ export const plans: { id: 'one' | 'few' | 'many'; name: string; size: string; fo
   { id: 'many', name: 'Chef\'s Special', size: '6 or more kitchens', for: 'Franchises, caterers and food groups', monthly: null, per: '', points: ['Everything in Main Course', 'Setup done with your team', 'A plan built around your kitchens'] },
 ];
 export const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
+/** What one kitchen pays a month, or null when the price is agreed with the owner. */
+export const monthlyCents = (id: string) => { const m = plans.find((p) => p.id === id)?.monthly; return m ? m * 100 : null; };
 export const kinds = ['Takeaway', 'Restaurant', 'Chicken takeaway', 'Kota or street food', 'Home kitchen', 'Caterer', 'Food truck', 'Something else'];

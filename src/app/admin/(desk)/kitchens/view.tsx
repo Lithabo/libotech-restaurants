@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/admin';
 import { rand } from '@/lib/format';
 import { addKitchen, copyMenu, enterKitchen } from '../../kitchen-actions';
 
-export type KitchenCard = { id: string; name: string; host: string; state: string; paused: boolean; orders: number; cents: number; till: number; waiting: number; low: number; meals: number; here: boolean };
+export type KitchenCard = { id: string; name: string; host: string; state: string; paused: boolean; unpaid: boolean; orders: number; cents: number; till: number; waiting: number; low: number; meals: number; here: boolean };
 
 function Copy({ k }: { k: KitchenCard }) {
   const [busy, start] = useTransition();
@@ -22,7 +22,7 @@ export function KitchensView({ kitchens, base }: { kitchens: KitchenCard[]; base
       <div><h1 className="text-lg font-semibold">All your kitchens, today</h1><p className="title tab-nums text-7xl tracking-[-0.045em]">{rand(Math.round(total / 100) * 100)}</p><p className="pt-2 text-lg">{n(kitchens.reduce((t, k) => t + k.orders, 0))}, {kitchens.reduce((t, k) => t + k.waiting, 0)} waiting or cooking now</p></div>
       <ul className="card card-list">{kitchens.map((k) => (
         <li key={k.id} className="grid items-center gap-x-6 gap-y-3 border-b border-line p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_270px]">
-          <div><h2 className="text-2xl font-extrabold">{k.name}</h2><p className="text-muted">{k.state === 'PENDING' ? 'The Takeaway Pro team is checking this kitchen' : k.state === 'SUSPENDED' ? 'Switched off by the Takeaway Pro team' : k.paused ? 'Orders are paused' : 'Taking orders'}</p></div>
+          <div><h2 className="text-2xl font-extrabold">{k.name}</h2><p className="text-muted">{k.state === 'PENDING' ? 'The Takeaway Pro team is checking this kitchen' : k.state === 'SUSPENDED' ? 'Switched off by the Takeaway Pro team' : k.unpaid ? 'Paused, because its plan is not paid' : k.paused ? 'Orders are paused' : 'Taking orders'}</p></div>
           <div className="tab-nums"><div aria-hidden className="h-3 overflow-hidden rounded-full bg-soft"><div className="grow-x h-full rounded-full bg-action" style={{ width: `${(k.cents / top) * 100}%` }} /></div><p className="pt-2"><strong className="text-lg">{rand(Math.round(k.cents / 100) * 100)}</strong> from {n(k.orders)}, {k.till} at the till. {k.waiting} waiting.{k.low > 0 && <strong className="text-alert"> {k.low} low on stock.</strong>}</p></div>
           <div className="flex flex-col items-start md:items-end">{k.here ? <span className="font-bold">You are here</span> : <><form action={enterKitchen.bind(null, k.id)}><button className="btn btn-main">Open {k.name}</button></form><Copy k={k} /></>}</div>
         </li>

@@ -4,6 +4,7 @@ import { ClearCart } from './clear';
 import { TellMe } from './tell-me';
 import { Live } from '@/components/live';
 import { sendSoon } from '@/lib/after-order';
+import { isStopped } from '@/lib/billing';
 import { withTenant } from '@/lib/db';
 import { clock, dayAndTime, orderNo, rand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
@@ -75,7 +76,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
       <div className="flex flex-wrap gap-3 pt-6">
         {o.paidAt && <a className="btn btn-line flex-1" href={`/receipt/${o.token}`}>Get PDF receipt</a>}
         <a className="btn btn-line flex-1" href={`tel:${t.phone.replace(/\s/g, '')}`}>Call the kitchen</a>
-        {(over || o.status === 'PENDING_PAYMENT') && <Link className="btn btn-main w-full" href="/#menu">Back to the menu</Link>}
+        {(over || o.status === 'PENDING_PAYMENT') && !isStopped(t) && <Link className="btn btn-main w-full" href="/#menu">Back to the menu</Link>}
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { isStopped } from '@/lib/billing';
 import { CheckoutForm } from './form';
 import { currentCustomer } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
@@ -11,6 +13,7 @@ export const metadata = { title: 'Checkout' };
 
 export default async function Checkout() {
   const [t, customer] = await Promise.all([getTenant(), currentCustomer()]);
+  if (isStopped(t)) redirect('/');
   const now = new Date();
   const d = await withTenant(t.id, async (tx) => ({
     hours: await tx.openingHours.findMany(), special: await tx.specialHours.findMany(), zones: await tx.deliveryZone.findMany({ orderBy: { feeCents: 'asc' } }),

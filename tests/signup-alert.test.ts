@@ -16,7 +16,7 @@ test('a sign-up is emailed to the team only when the alert is set up', async () 
   expect(mail).toMatchObject({ to: 'team@example.com', subject: 'New kitchen: Gogo Kitchen' });
   expect(mail.text).toContain('Phone: 082 123 4567');
   send.mockResolvedValueOnce(new Response('no', { status: 500 }));
-  await expect(alertTeam(kitchen)).rejects.toThrow('Sign-up alert 500');
+  await expect(alertTeam(kitchen)).rejects.toThrow('Team email 500');
 });
 
 test("a branch's own address shows the platform only on test pages", () => {

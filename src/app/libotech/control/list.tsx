@@ -6,7 +6,7 @@ import { Row } from './parts';
 
 const kinds: [string, string, (k: KitchenLine) => boolean][] = [
   ['all', 'All', () => true], ['waiting', 'Waiting', (k) => k.state === 'PENDING'], ['on', 'On', (k) => k.state === 'ACTIVE'],
-  ['trial', 'On trial', (k) => k.state === 'ACTIVE' && k.trial !== null && k.trial > 0], ['off', 'Switched off', (k) => k.state === 'SUSPENDED'],
+  ['trial', 'On trial', (k) => k.state === 'ACTIVE' && k.trial !== null && k.trial > 0], ['unpaid', 'Not paid', (k) => k.stage === 'late' || k.stage === 'stopped'], ['off', 'Switched off', (k) => k.state === 'SUSPENDED'],
 ];
 export function KitchenList({ kitchens }: { kitchens: KitchenLine[] }) {
   const [q, setQ] = useState(''), [show, setShow] = useState('all'), [by, setBy] = useState('sales');

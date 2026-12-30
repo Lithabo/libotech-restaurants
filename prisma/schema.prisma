@@ -109,14 +109,39 @@ model Tenant {
   pointValueCents   Int          @default(5)
   nextOrder         Int          @default(1)
   createdAt         DateTime     @default(now())
-  // Only LiboTech can change these five. See migration 0004.
+  // Only LiboTech can change these six. See migrations 0004 and 0013.
   state             KitchenState @default(ACTIVE)
   plan              String       @default("one")
   kind              String       @default("")
   trialEndsAt       DateTime?
+  paidUntil         DateTime?
   groupId           String?
 
   @@index([groupId])
+}
+
+/// What a kitchen pays Takeaway Pro. Only database functions can mark one as paid. See migration 0013.
+model PlanPayment {
+  id          String    @id @default(cuid())
+  tenantId    String
+  reference   String    @unique
+  how         String    @default("card")
+  plan        String
+  amountCents Int?
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+  until       DateTime?
+
+  @@index([tenantId, createdAt])
+}
+
+model PlanNotice {
+  id       String   @id
+  tenantId String
+  at       DateTime @default(now())
+
+  @@index([tenantId])
 }
 
 model Domain {
