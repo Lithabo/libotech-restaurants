@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { KitchenDetail } from '../../../detail';
 import { line } from '../../../lines';
+import { standing } from '@/lib/billing';
 import { withTenant } from '@/lib/db';
 import { dayAndTime, longDate, rand } from '@/lib/format';
-import { accountOf, invoicesOf, invoiceState } from '@/lib/plan-invoice';
+import { accountOf, invoicesOf, invoiceState, openInvoice } from '@/lib/plan-invoice';
 import { addressOf, allKitchens, requireAdmin } from '@/lib/platform';
 import { sales } from '@/lib/sales';
 
@@ -12,7 +13,10 @@ export default async function Kitchen({ params }: { params: Promise<{ id: string
   const { session } = await requireAdmin();
   const { id } = await params;
   const row = (await allKitchens(session)).find((k) => k.id === id) ?? notFound();
-  const account = row.state === 'PENDING' ? [] : await accountOf(row), invoices = account.length ? await invoicesOf(account[0]!.id) : [];
+  const account = row.state === 'PENDING' ? [] : await accountOf(row);
+  // From the first reminder on, the invoice is there to compare with the bank statement.
+  if (!['none', 'ok'].includes(standing(row).stage)) await openInvoice(row);
+  const invoices = account.length ? await invoicesOf(account[0]!.id) : [];
   const more = await withTenant(row.id, async (tx) => {
     const t = await tx.tenant.findUniqueOrThrow({ where: { id: row.id }, select: { theme: true, logoImageId: true, heroImageId: true, deliveryEnabled: true } });
     const owner = await tx.staffUser.findFirst({ where: { role: 'OWNER', email: { not: null } }, orderBy: [{ active: 'desc' }, { name: 'asc' }], select: { email: true } });

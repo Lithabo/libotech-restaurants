@@ -67,7 +67,7 @@ export function invoicePdf(i: Invoice): Promise<Buffer> {
             <Text>{i.paid ? `Paid on ${i.paid}. Thank you.` : open ? `Payment is due by ${i.due}. Please use the invoice number as your payment reference.` : 'This invoice was cancelled. There is nothing to pay.'}</Text>
             <Text style={[s.note, { marginTop: 1.5 * MM }]}>No VAT is charged: LiboTech is not registered for VAT.</Text>
             {open && <View style={{ marginTop: 5 * MM }}><Label>Pay by EFT</Label>
-              {i.bank.length ? <><View style={s.row}><View style={{ flex: 1 }}>{[...i.bank, ['Reference', i.number]].map(([k, v]) => <View key={k} style={[s.row, { marginBottom: 1.5 }]}><Text style={{ width: 26 * MM, color: muted }}>{k}</Text><Text style={{ flex: 1, fontWeight: k === 'Reference' ? 700 : 400 }}>{v}</Text></View>)}</View>
+              {i.bank.length ? <><View style={s.apart}><View style={{ width: 66 * MM }}>{[...i.bank, ['Reference', i.number]].map(([k, v]) => <View key={k} style={[s.row, { marginBottom: 1.5 }]}><Text style={{ width: 26 * MM, color: muted }}>{k}</Text><Text style={{ flex: 1, fontWeight: k === 'Reference' ? 700 : 400 }}>{v}</Text></View>)}</View>
                 <View style={{ alignItems: 'center' }}><Qr text={copy} size={20 * MM} light /><Text style={[s.note, { marginTop: 3 }]}>Scan to copy</Text></View></View>
                 <Text style={[s.note, { marginTop: 1.5 * MM }]}>LiboTech will never ask you to pay into a different account by email or message. If in doubt, call {COMPANY.phone}.</Text></>
                 : <Text>Please contact {COMPANY.email} or {COMPANY.phone} for LiboTech&apos;s banking details, and use {i.number} as your payment reference.</Text>}</View>}
