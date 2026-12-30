@@ -13,7 +13,7 @@ export type Act = { checkout: typeof checkout; tryVoucher: typeof tryVoucher };
 
 type Time = { iso: string; day: string; time: string };
 type Props = {
-  shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; freeMealMaxCents: number; rewards: boolean; whatsapp: boolean; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
+  shop: { online: boolean; payAtCounter: boolean; payAtDoor: boolean; paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; freeMealMaxCents: number; rewards: boolean; whatsapp: boolean; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
   zones: { id: string; name: string; feeCents: number; minutes: number; times: Time[] }[];
   collectTimes: Time[];
   me: { name: string; email: string; phone: string; points: number; card: Card | null; address: string; zone: string } | null;
@@ -28,6 +28,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, 
   const [f, setF] = useState({ name: me?.name ?? '', phone: me?.phone ?? '', email: me?.email ?? '', address: me?.address ?? '', zone: me?.zone || (zones.length === 1 ? zones[0]!.id : ''), notes: '', when: shop.openNow ? '' : 'later', day: '', iso: '', code: '' });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const [opt, setOpt] = useState({ whatsapp: shop.whatsapp, marketing: false, points: false, meal: false });
+  const [payHere, setPayHere] = useState(!shop.online);
   const [voucher, setVoucher] = useState<{ code: string; discountCents: number } | null>(null);
   const [voucherNote, setVoucherNote] = useState('');
   const [problem, setProblem] = useState<{ error: string; field?: string } | null>(null);
@@ -49,6 +50,11 @@ export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, 
     points: opt.points ? (me?.points ?? 0) : 0, pointValueCents: shop.pointValueCents, deliveryCents: delivery ? (zone?.feeCents ?? 0) : 0, vatRateBp: shop.vatRateBp,
   });
 
+  const siteOk = delivery ? shop.payAtDoor : shop.payAtCounter;
+  // Changing between delivery and collection can take the choice away.
+  const onSite = siteOk && (payHere || !shop.online) && totals.totalCents > 0;
+  const inPerson = delivery ? 'Pay the driver at the door' : 'Pay when you collect';
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setProblem(null);
@@ -57,7 +63,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, 
         const r = await act.checkout({
           lines: cart.lines.map((l) => ({ itemId: l.itemId, optionIds: l.optionIds, qty: l.qty, note: l.note })), type: cart.mode,
           name: f.name, phone: f.phone, email: f.email, zoneId: delivery ? f.zone : undefined, address: delivery ? f.address : undefined, notes: f.notes,
-          scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, useFreeMeal: opt.meal && mealOff > 0, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
+          scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, useFreeMeal: opt.meal && mealOff > 0, payOnSite: onSite, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
         });
         if ('url' in r) window.location.assign(r.url);
         else setProblem(r);
@@ -113,6 +119,14 @@ export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, 
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" checked={opt.marketing} onChange={(e) => setOpt({ ...opt, marketing: e.target.checked })} />Tell me about specials and vouchers</label>
           </div>
         </section>
+        {siteOk && totals.totalCents > 0 && (
+          <fieldset className="flex flex-col gap-1 rounded-[28px] border border-line bg-surface p-5 text-ink sm:p-7">
+            <legend className="float-left mb-2 w-full text-xl font-bold">How do you want to pay?</legend>
+            {shop.online && <label className="flex min-h-11 items-center gap-3 text-lg"><input type="radio" name="pay" className="size-5" checked={!onSite} onChange={() => setPayHere(false)} />Pay online now</label>}
+            <label className="flex min-h-11 items-center gap-3 text-lg"><input type="radio" name="pay" className="size-5" checked={onSite} onChange={() => setPayHere(true)} />{inPerson}</label>
+            {onSite && <p className="text-muted">Cash or card. The kitchen starts on your order straight away, so please be there.</p>}
+          </fieldset>
+        )}
       </div>
       <aside aria-label="Order summary" className="lg:sticky lg:top-[calc(var(--head)+14px)]">
         <div className="slip px-6 py-6">
@@ -132,8 +146,8 @@ export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, 
             <p className="text-[15px] text-muted">{shop.vat ? 'VAT is included. ' : ''}{shop.rewards && shop.pointValueCents > 0 ? `You earn ${totals.pointsEarned} points.` : ''}</p>
           </div>
           {problem && <p ref={alertRef} tabIndex={-1} role="alert" className="mt-3 rounded-[14px] border-2 border-alert p-3 font-bold text-alert">{problem.error}</p>}
-          <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : `Pay ${rand(totals.totalCents)}`}</button>
-          <p className="pt-3 text-[15px] text-muted">You pay on Paystack&apos;s secure page. We never see your card number.</p>
+          <button disabled={busy || shop.paused || !cart.ready || cart.lines.some((l) => l.problem)} className="btn btn-main tab-nums mt-4 min-h-14 w-full text-lg">{shop.paused ? 'Orders are paused' : busy ? 'One moment' : onSite ? 'Place order' : `Pay ${rand(totals.totalCents)}`}</button>
+          <p className="pt-3 text-[15px] text-muted">{onSite ? `You pay ${rand(totals.totalCents)} ${delivery ? 'when the driver arrives' : 'when you collect'}.` : 'You pay on Paystack\u2019s secure page. We never see your card number.'}</p>
         </div>
       </aside>
       </fieldset>

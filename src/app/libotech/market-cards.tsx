@@ -16,6 +16,7 @@ export function KitchenCard({ k, area }: { k: MarketKitchen; area?: string }) {
         <strong className="title text-2xl underline-offset-4 group-hover:underline">{k.name}</strong>
         <span className="text-muted">{[k.kind, k.address].filter(Boolean).join(', ')}</span>
         <span className="tab-nums font-semibold">{cheap ? `Delivery ${zone ? '' : 'from '}${cheap.feeCents ? rand(cheap.feeCents) : 'free'}, about ${k.prep + cheap.minutes} min` : `Collect in about ${k.prep} min`}</span>
+        {k.pay && <span className="text-muted">{k.pay}</span>}
       </span>
     </Link>
   );

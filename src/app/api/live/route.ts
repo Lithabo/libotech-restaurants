@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   if (!token) await keepPractising(tenant);
   const version = () =>
     withTenant(tenant.id, async (tx) => {
-      const a = await tx.order.aggregate({ where: token ? { token } : { paidAt: { not: null } }, _max: { updatedAt: true }, _count: true });
+      const a = await tx.order.aggregate({ where: token ? { token } : { OR: [{ paidAt: { not: null } }, { payment: { provider: 'onsite' } }] }, _max: { updatedAt: true }, _count: true });
       return `${a._count}:${a._max.updatedAt?.getTime() ?? 0}`;
     });
   const enc = new TextEncoder();

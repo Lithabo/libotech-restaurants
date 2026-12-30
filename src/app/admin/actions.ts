@@ -41,12 +41,12 @@ export async function login(_: Result, f: FormData): Promise<Result> {
 }
 export async function logout() { await signOut('staff'); redirect('/admin/login'); }
 
-export async function moveOrder(id: string, from: OrderStatus): Promise<Result> {
+export async function moveOrder(id: string, from: OrderStatus, paidBy?: 'cash' | 'card'): Promise<Result> {
   const { tenant, staff } = await requireStaff();
   return form(async () => {
     // Drivers only move deliveries, and only from the moment the food is ready.
     if (staff.role === 'DRIVER' && (!['READY', 'ON_THE_ROAD'].includes(from) || !(await withTenant(tenant.id, (tx) => tx.order.count({ where: { id, type: 'DELIVERY' } }))))) throw new UserError('Only the kitchen can move that order.');
-    await advanceOrder(tenant.id, id, from, staff.name); sendSoon(tenant.id); return ''; });
+    await advanceOrder(tenant.id, id, from, staff.name, new Date(), paidBy === 'cash' || paidBy === 'card' ? paidBy : undefined); sendSoon(tenant.id); return ''; });
 }
 
 async function refund(tenantId: string, orderId: string, by: string): Promise<string> {
@@ -301,7 +301,7 @@ export async function saveShop(_: Result, f: FormData): Promise<Result> {
     const delivery = on(f, 'delivery'), collection = on(f, 'collection');
     if (!delivery && !collection) throw new UserError('Keep delivery or collection on. To stop orders, pause them instead.');
     await withTenant(tenant.id, async (tx) => {
-      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, listed: on(f, 'listed'), promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(wordmarkImageId ? { wordmarkImageId } : on(f, 'noWordmark') ? { wordmarkImageId: null } : {}), ...(promoImageId ? { promoImageId } : {}) } });
+      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, payAtCounter: on(f, 'payAtCounter'), payAtDoor: on(f, 'payAtDoor'), listed: on(f, 'listed'), promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(wordmarkImageId ? { wordmarkImageId } : on(f, 'noWordmark') ? { wordmarkImageId: null } : {}), ...(promoImageId ? { promoImageId } : {}) } });
       await audit(tx, tenant.id, staff.name, 'Changed restaurant details');
     });
     return 'Details saved';

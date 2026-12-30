@@ -8,12 +8,12 @@ ALTER TABLE "Order" ADD COLUMN "viaMarket" BOOLEAN NOT NULL DEFAULT false;
 
 -- These read across kitchens, so they return only what each kitchen's own website already shows to everyone.
 CREATE FUNCTION market_kitchens()
-RETURNS TABLE ("id" TEXT, "slug" TEXT, "name" TEXT, "kind" TEXT, "address" TEXT, "photo" TEXT, "logo" TEXT, "paused" BOOLEAN, "delivery" BOOLEAN, "collection" BOOLEAN, "prep" INTEGER, "payable" BOOLEAN, "sold" BIGINT, "hours" JSON, "special" JSON, "zones" JSON)
+RETURNS TABLE ("id" TEXT, "slug" TEXT, "name" TEXT, "kind" TEXT, "address" TEXT, "photo" TEXT, "logo" TEXT, "paused" BOOLEAN, "delivery" BOOLEAN, "collection" BOOLEAN, "prep" INTEGER, "payable" BOOLEAN, "counter" BOOLEAN, "door" BOOLEAN, "sold" BIGINT, "hours" JSON, "special" JSON, "zones" JSON)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT t."id", t."slug", t."name", t."kind", t."address",
     coalesce(t."heroImageId", (SELECT m."imageId" FROM "MenuItem" m WHERE m."tenantId" = t."id" AND NOT m."archived" AND m."imageId" IS NOT NULL ORDER BY m."sort" LIMIT 1)), t."logoImageId",
     t."paused", t."deliveryEnabled", t."collectionEnabled", t."prepMinutes",
-    EXISTS (SELECT 1 FROM "TenantSecret" s WHERE s."tenantId" = t."id" AND s."paystackSecretEnc" IS NOT NULL),
+    EXISTS (SELECT 1 FROM "TenantSecret" s WHERE s."tenantId" = t."id" AND s."paystackSecretEnc" IS NOT NULL), t."payAtCounter", t."payAtDoor",
     (SELECT count(*) FROM "Order" o WHERE o."tenantId" = t."id" AND o."paidAt" > (now() AT TIME ZONE 'UTC') - interval '30 days'),
     (SELECT coalesce(json_agg(json_build_object('weekday', h."weekday", 'opens', h."opens", 'closes', h."closes", 'closed', h."closed")), '[]') FROM "OpeningHours" h WHERE h."tenantId" = t."id"),
     (SELECT coalesce(json_agg(json_build_object('date', h."date", 'opens', h."opens", 'closes', h."closes", 'closed', h."closed")), '[]') FROM "SpecialHours" h WHERE h."tenantId" = t."id"),

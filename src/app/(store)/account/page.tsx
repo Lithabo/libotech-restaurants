@@ -17,7 +17,7 @@ export default async function Account() {
   const d = await withTenant(t.id, async (tx) => ({
     card: await mealCard(tx, t, me.id),
     points: await pointsBalance(tx, me.id),
-    orders: await tx.order.findMany({ where: { customerId: me.id, paidAt: { not: null } }, orderBy: { paidAt: 'desc' }, take: 30, include: { items: true } }),
+    orders: await tx.order.findMany({ where: { customerId: me.id, OR: [{ paidAt: { not: null } }, { payment: { provider: 'onsite' } }] }, orderBy: { createdAt: 'desc' }, take: 30, include: { items: true } }),
   }));
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8 sm:px-8">
@@ -36,7 +36,7 @@ export default async function Account() {
           {d.orders.map((o) => (
             <article key={o.id} className="flex flex-col gap-3 rounded-[24px] border border-line bg-surface p-6 text-ink">
               <div className="flex justify-between gap-4"><h3 className="text-xl font-bold">No. {orderNo(o.number)}</h3><span className="tab-nums text-xl font-bold">{rand(o.totalCents)}</span></div>
-              <p>{dayAndTime(o.paidAt!)}{o.status === 'DECLINED' ? ', declined and refunded' : ''}</p>
+              <p>{dayAndTime(o.paidAt ?? o.createdAt)}{o.status === 'DECLINED' ? (o.paidAt ? ', declined and refunded' : ', declined') : ''}</p>
               <p className="text-muted">{o.items.map((i) => `${i.qty} ${i.name}`).join(', ')}</p>
               <div className="flex flex-wrap gap-3"><OrderAgain lines={o.items.map((i) => ({ itemId: i.menuItemId, optionIds: i.optionIds, qty: i.qty, note: i.note }))} /><Link className="btn btn-line" href={`/track/${o.token}`}>See details</Link></div>
             </article>

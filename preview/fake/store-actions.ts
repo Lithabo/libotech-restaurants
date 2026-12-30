@@ -13,7 +13,7 @@ export async function checkout(o: CheckoutInput): Promise<CheckoutResult> {
   for (const [k, n] of need) if (stockOf(k).qty < n) return { error: `There is not enough ${k.toLowerCase()} left. Choose fewer.` };
   for (const [k, n] of need) stockOf(k).qty -= n;
   const number = orderNo(s.next++), id = `web-${number}`, now = new Date().toTimeString().slice(0, 5);
-  s.orders = [...s.orders, { id, number, status: 'RECEIVED', type: o.type, till: false, table: '', how: 'online', name: o.name, phone: o.phone, address: o.address ? `${o.address}, ${zone?.name ?? ''}` : '', notes: o.notes ?? '', total: rand(total), due: '', paid: now, waited: 0, lines }];
+  s.orders = [...s.orders, { id, number, status: 'RECEIVED', type: o.type, till: false, table: '', how: 'online', owes: o.payOnSite, name: o.name, phone: o.phone, address: o.address ? `${o.address}, ${zone?.name ?? ''}` : '', notes: o.notes ?? '', total: rand(total), due: '', paid: now, waited: 0, lines }];
   s.placed = { id, number, status: 'RECEIVED', type: o.type, to: o.address ?? '', total: rand(total), lines, times: { RECEIVED: now } };
   changed();
   return { url: '#track' };

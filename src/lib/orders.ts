@@ -21,6 +21,8 @@ export type PlaceOrder = {
   voucherCode?: string;
   usePoints?: boolean;
   useFreeMeal?: boolean;
+  /** Pay in person, when collecting or when the driver arrives. */
+  payOnSite?: boolean;
   /** The signed-in customer, if any. Points need a proven email address. */
   signedInCustomerId?: string;
   whatsappOptIn: boolean;
@@ -29,6 +31,10 @@ export type PlaceOrder = {
 };
 
 const HOLD_MINUTES = 30;
+
+export const canPayOnSite = (t: { payAtCounter: boolean; payAtDoor: boolean }, type: 'DELIVERY' | 'COLLECTION') => (type === 'DELIVERY' ? t.payAtDoor : t.payAtCounter);
+/** The food is ordered, but nobody has taken the money yet. */
+export const owesOnSite = (p: { provider: string; status: string } | null | undefined) => p?.provider === 'onsite' && p.status === 'PENDING';
 
 export const menuInclude = {
   groups: { orderBy: { sort: 'asc' as const }, include: { options: { orderBy: { sort: 'asc' as const } } } },
@@ -57,6 +63,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
     if (tenant.paused) throw new UserError('The kitchen has paused orders. Please try again a little later.');
     if (input.type === 'DELIVERY' && !tenant.deliveryEnabled) throw new UserError('Delivery is off right now. Choose collection.');
     if (input.type === 'COLLECTION' && !tenant.collectionEnabled) throw new UserError('Collection is off right now. Choose delivery.');
+    if (input.payOnSite && !canPayOnSite(tenant, input.type)) throw new UserError('This kitchen needs you to pay online for that. Choose online payment.');
     if (!input.lines.length) throw new UserError('Your docket is empty.');
     if (input.lines.length > 60) throw new UserError('That order is too large to place online. Please call us.');
 
@@ -123,6 +130,8 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
     const t = orderTotals({ subtotalCents, freeMealCents, voucher, points, pointValueCents: tenant.pointValueCents, deliveryCents: zone?.feeCents ?? 0, vatRateBp: tenant.vatRateBp });
     const { nextOrder } = await tx.tenant.update({ where: { id: tenantId }, data: { nextOrder: { increment: 1 } }, select: { nextOrder: true } });
     const reference = `${tenant.slug}-${token(12)}`;
+    // Nothing to pay means nothing to collect, so a free order takes the usual path.
+    const onSite = !!input.payOnSite && t.totalCents > 0;
     const order = await tx.order.create({
       data: {
         tenantId,
@@ -130,6 +139,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
         token: token(),
         customerId: customer.id,
         type: input.type,
+        status: onSite ? 'RECEIVED' : 'PENDING_PAYMENT',
         name: input.name.trim(),
         phone: input.phone,
         email,
@@ -157,12 +167,17 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
             options: l.options,
           })),
         },
-        payment: { create: { tenantId, reference, provider: 'paystack', amountCents: t.totalCents } },
+        payment: { create: { tenantId, reference, provider: onSite ? 'onsite' : 'paystack', amountCents: t.totalCents } },
       },
     });
     if (voucher) await tx.voucherUse.create({ data: { tenantId, voucherId: voucher.id, orderId: order.id, email } });
     if (t.pointsRedeemed) await tx.loyaltyEntry.create({ data: { tenantId, customerId: customer.id, orderId: order.id, points: -t.pointsRedeemed, reason: 'Used on an order' } });
-    return { orderId: order.id, token: order.token, number: order.number, reference, totalCents: t.totalCents, email };
+    if (onSite) {
+      await tx.orderEvent.create({ data: { tenantId, orderId: order.id, status: 'RECEIVED', at: now } });
+      await moveStock(tx, tenantId, order.id, 'use', 'Online order');
+      await queueForStatus(tx, order);
+    }
+    return { orderId: order.id, token: order.token, number: order.number, reference, totalCents: t.totalCents, email, onSite };
   });
 }
 
@@ -194,7 +209,7 @@ async function giveBack(tx: Tx, tenantId: string, orderId: string) {
 export type PaymentNews = { reference: string; amount: number; currency: string; eventKey: string };
 
 /**
- * The only way an order reaches the kitchen. Safe to call again with the same
+ * The only way an order that is paid online reaches the kitchen. Safe to call again with the same
  * news, which Paystack does when it retries.
  */
 export async function confirmPayment(tenantId: string, news: PaymentNews, now = new Date()): Promise<'confirmed' | 'repeat' | 'mismatch' | 'unknown'> {
@@ -237,14 +252,20 @@ export function nextStatus(status: OrderStatus, type: 'DELIVERY' | 'COLLECTION')
   }
 }
 
-/** Moves an order one step. "from" is what the screen showed, so two people tapping cannot skip a step. */
-export async function advanceOrder(tenantId: string, orderId: string, from: OrderStatus, byName: string, now = new Date()) {
+/** Moves an order one step. "from" is what the screen showed, so two people tapping cannot skip a step.
+ * An order that is paid on site can only be finished by saying how the money came in. */
+export async function advanceOrder(tenantId: string, orderId: string, from: OrderStatus, byName: string, now = new Date(), paidBy?: 'cash' | 'card') {
   return withTenant(tenantId, async (tx) => {
-    const order = await tx.order.findUnique({ where: { id: orderId } });
+    const order = await tx.order.findUnique({ where: { id: orderId }, include: { payment: true } });
     const to = order && nextStatus(from, order.type);
     if (!order || !to) throw new UserError('That order cannot move any further.');
-    const moved = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: to, updatedAt: now } });
+    const takesMoney = to === 'COMPLETED' && owesOnSite(order.payment);
+    if (takesMoney && !paidBy) throw new UserError('Take the money first, then choose cash or card.');
+    // Money taken at the counter belongs to the open till, so the cash-up adds up. With no till open, or more than one, nobody can say whose it is.
+    const shifts = takesMoney && order.type === 'COLLECTION' ? await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Shift" WHERE "closedAt" IS NULL FOR SHARE` : [];
+    const moved = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: to, updatedAt: now, ...(takesMoney ? { paidAt: now, ...(shifts.length === 1 ? { shiftId: shifts[0]!.id } : {}) } : {}) } });
     if (!moved.count) return false;
+    if (takesMoney) await tx.payment.update({ where: { orderId }, data: { provider: paidBy!, status: 'PAID' } });
     await tx.orderEvent.create({ data: { tenantId, orderId, status: to, byName, at: now } });
     if (to === 'COMPLETED' && order.pointsEarned && order.customerId) await tx.loyaltyEntry.create({ data: { tenantId, customerId: order.customerId, orderId, points: order.pointsEarned, reason: 'Earned on an order' } });
     await queueForStatus(tx, { ...order, status: to });
@@ -252,14 +273,16 @@ export async function advanceOrder(tenantId: string, orderId: string, from: Orde
   });
 }
 
-/** Declines a paid order. The caller then sends the refund to Paystack. */
+/** Declines an order. If it was paid, the caller then sends the refund to Paystack. */
 export async function declineOrder(tenantId: string, orderId: string, reason: string, byName: string, now = new Date()) {
   return withTenant(tenantId, async (tx) => {
     const [was] = await tx.$queryRaw<{ status: OrderStatus }[]>`SELECT "status"::text AS "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
-    const moved = await tx.order.updateMany({ where: { id: orderId, status: { in: ['RECEIVED', 'ACCEPTED', 'READY'] } }, data: { status: 'DECLINED', updatedAt: now } });
+    const owes = owesOnSite(await tx.payment.findUnique({ where: { orderId } }));
+    // An unpaid delivery can still be closed when nobody opens the door.
+    const moved = await tx.order.updateMany({ where: { id: orderId, status: { in: ['RECEIVED', 'ACCEPTED', 'READY', ...(owes ? ['ON_THE_ROAD' as const] : [])] } }, data: { status: 'DECLINED', updatedAt: now } });
     if (!moved.count) throw new UserError('That order can no longer be declined.');
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
-    const payment = await tx.payment.update({ where: { orderId }, data: { status: order.totalCents ? 'REFUND_PENDING' : 'REFUNDED', note: reason } });
+    const payment = await tx.payment.update({ where: { orderId }, data: { status: owes ? 'FAILED' : order.totalCents ? 'REFUND_PENDING' : 'REFUNDED', note: reason } });
     await tx.orderEvent.create({ data: { tenantId, orderId, status: 'DECLINED', byName, at: now } });
     await giveBack(tx, tenantId, orderId);
     // Once cooking starts the ingredients are used, whether or not the customer pays.

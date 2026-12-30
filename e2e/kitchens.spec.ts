@@ -33,6 +33,8 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByLabel('Email').fill(`${slug}@example.com`);
   await page.getByLabel(/Choose a password/).fill('three random words');
   await fits(page); await clean(page); await shot(page, 'start', true);
+  await page.getByLabel('Yes, we deliver').check();
+  await page.getByLabel('Yes, cash or card').check();
   await page.getByRole('button', { name: 'Send to LiboTech' }).click();
   await expect(page.getByText('halfpast.localhost is taken')).toBeVisible();
   await page.getByLabel(/^Web address/).fill(slug);

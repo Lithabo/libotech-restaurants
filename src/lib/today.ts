@@ -22,7 +22,7 @@ export async function dayCurve(tx: Tx, now = new Date()) {
   };
 }
 
-export const liveOrders = (tx: Tx) => tx.order.findMany({ where: { status: { in: [...LIVE] } }, include: { items: { select: { name: true, qty: true, menuItemId: true }, orderBy: { unitCents: 'desc' } } }, orderBy: { paidAt: 'asc' }, take: 60 });
+export const liveOrders = (tx: Tx) => tx.order.findMany({ where: { status: { in: [...LIVE] } }, include: { items: { select: { name: true, qty: true, menuItemId: true }, orderBy: { unitCents: 'desc' } } }, orderBy: { createdAt: 'asc' }, take: 60 });
 
 /** The photo of each meal, for lists that only know the meal's name or number. */
 export async function photos(tx: Tx) {

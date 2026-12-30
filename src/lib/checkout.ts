@@ -33,6 +33,7 @@ const Order = z.object({
   voucherCode: z.string().max(30).optional(),
   usePoints: z.boolean().optional(),
   useFreeMeal: z.boolean().optional(),
+  payOnSite: z.boolean().optional(),
   whatsappOptIn: z.boolean(),
   marketingOptIn: z.boolean().optional(),
 });
@@ -45,8 +46,9 @@ export async function startCheckout(t: Tenant, input: CheckoutInput, at: Place):
   if (!(await allow(`checkout:${t.id}:${await visitorIp()}`, 60, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
   try {
     const keys = await paystackKeys(t.id);
-    if (!keys && !demoMode()) return { error: `Online payment is not set up yet. Call ${t.phone} to order.` };
+    if (!parsed.data.payOnSite && !keys && !demoMode()) return { error: `Online payment is not set up yet. Call ${t.phone} to order.` };
     const o = await placeOrder(t.id, { ...parsed.data, signedInCustomerId: at.customerId, viaMarket: at.viaMarket });
+    if (o.onSite) { sendSoon(t.id); return { url: `${at.base}/track/${o.token}` }; }
     const site = await siteUrl();
     if (o.totalCents === 0) {
       await confirmPayment(t.id, { reference: o.reference, amount: 0, currency: 'ZAR', eventKey: `free:${o.reference}` });
@@ -102,7 +104,7 @@ export async function payDemo(t: Tenant, form: FormData, base: string): Promise<
 
 /** Everything the checkout screen needs to know about a kitchen right now. */
 export async function checkoutFacts(t: Tenant, customer: { id: string; name: string; email: string; phone: string } | null) {
-  const now = new Date();
+  const now = new Date(), online = demoMode() || !!(await paystackKeys(t.id));
   const d = await withTenant(t.id, async (tx) => ({
     hours: await tx.openingHours.findMany(), special: await tx.specialHours.findMany(), zones: await tx.deliveryZone.findMany({ orderBy: { feeCents: 'asc' } }),
     card: customer ? await mealCard(tx, t, customer.id) : null, keys: await tx.tenantSecret.findUnique({ where: { tenantId: t.id }, select: { whatsappPhoneId: true, whatsappTokenEnc: true } }),
@@ -112,7 +114,7 @@ export async function checkoutFacts(t: Tenant, customer: { id: string; name: str
   const today = local(now).date;
   const times = (lead: number) => slots(now, d.hours, d.special, lead).map((s) => ({ iso: s.toISOString(), day: local(s).date === today ? 'Today' : dayAndTime(s).split(', ').slice(0, -1).join(', '), time: clock(s) }));
   return {
-    shop: { paused: t.paused, delivery: t.deliveryEnabled, collection: t.collectionEnabled, address: t.address, prep: t.prepMinutes, pointValueCents: t.pointValueCents, freeMealMaxCents: t.freeMealMaxCents, rewards: canSignIn() && (t.pointValueCents > 0 || t.freeMealEvery > 1), whatsapp: demoMode() || !!(d.keys?.whatsappPhoneId && d.keys.whatsappTokenEnc), vatRateBp: t.vatRateBp, minOrderCents: t.minOrderCents, vat: !!t.vatNumber, openNow: !!openUntil(now, d.hours, d.special) },
+    shop: { online, payAtCounter: t.payAtCounter, payAtDoor: t.payAtDoor, paused: t.paused, delivery: t.deliveryEnabled, collection: t.collectionEnabled, address: t.address, prep: t.prepMinutes, pointValueCents: t.pointValueCents, freeMealMaxCents: t.freeMealMaxCents, rewards: canSignIn() && (t.pointValueCents > 0 || t.freeMealEvery > 1), whatsapp: demoMode() || !!(d.keys?.whatsappPhoneId && d.keys.whatsappTokenEnc), vatRateBp: t.vatRateBp, minOrderCents: t.minOrderCents, vat: !!t.vatNumber, openNow: !!openUntil(now, d.hours, d.special) },
     zones: d.zones.map((z) => ({ id: z.id, name: z.name, feeCents: z.feeCents, minutes: z.minutes, times: times(t.prepMinutes + z.minutes) })),
     collectTimes: times(t.prepMinutes),
     me: customer ? { name: customer.name, email: customer.email, phone: customer.phone, points: d.points, card: d.card, address: d.last?.address ?? '', zone: d.zones.find((z) => z.name === d.last?.zoneName)?.id ?? '' } : null,

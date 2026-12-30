@@ -20,5 +20,7 @@ await db.deliveryZone.createMany({ data: [{ tenantId, name: 'Umgababa', feeCents
 await db.asset.createMany({ data: ['hero', 'mark', ...Object.values(menu).flat().map((m) => m[3])].map((p) => ({ id: `zn-${p}`, tenantId, mime: 'image/webp', bytes: new Uint8Array(), width: 1000, height: 1000 })) });
 await db.tenant.update({ where: { id: tenantId }, data: { heroImageId: 'zn-hero', logoImageId: 'zn-mark' } });
 for (const [i, [name, meals]] of Object.entries(menu).entries()) await db.category.create({ data: { tenantId, name, sort: i, items: { create: meals.map(([meal, description, rand, photo], j) => ({ tenantId, name: meal, description, priceCents: rand * 100, imageId: `zn-${photo}`, sort: i * 10 + j })) } } });
+// Every practice kitchen lets people pay online or in person.
+await db.tenant.updateMany({ data: { payAtCounter: true, payAtDoor: true } });
 await db.$disconnect();
 console.log('Zip-Naz Foods: practice copy added');

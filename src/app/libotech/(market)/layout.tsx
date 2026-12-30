@@ -4,7 +4,7 @@ import { ToTop } from '@/components/to-top';
 import { siteUrl } from '@/lib/tenant';
 import { BasketLink } from '../market-bits';
 
-const about = 'Order from takeaways and home kitchens near you. Pay online, and the kitchen delivers.';
+const about = 'Order from takeaways and home kitchens near you. Pay online or when it arrives.';
 export async function generateMetadata(): Promise<Metadata> {
   return { metadataBase: new URL(await siteUrl()), title: { default: 'Takeaway Pro: order from kitchens near you', template: '%s, Takeaway Pro' }, description: about, openGraph: { title: 'Takeaway Pro', description: about, siteName: 'Takeaway Pro', locale: 'en_ZA', type: 'website', images: [{ url: '/kitchens/share.jpg', width: 1200, height: 630 }] } };
 }

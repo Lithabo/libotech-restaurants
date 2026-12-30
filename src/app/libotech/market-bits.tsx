@@ -61,7 +61,7 @@ export function OrderList() {
   const [list, setList] = useState<KeptOrder[] | null>(null);
   useEffect(() => setList(keptOrders()), []);
   if (!list) return null;
-  if (!list.length) return <div className="flex flex-col items-start gap-5"><p className="text-lg">Orders you pay for on this phone or computer show here.</p><Link href="/search" className="btn btn-main">Find food</Link></div>;
+  if (!list.length) return <div className="flex flex-col items-start gap-5"><p className="text-lg">Orders you place on this phone or computer show here.</p><Link href="/search" className="btn btn-main">Find food</Link></div>;
   return (
     <ul className="flex flex-col gap-3">
       {list.map((o) => <li key={o.token}><Link href={`/k/${o.slug}/track/${o.token}`} className="slip press flex flex-wrap items-center justify-between gap-x-6 gap-y-1 p-5 hover:bg-soft"><span><strong className="title block text-xl">{o.kitchen}</strong><span className="tab-nums text-muted">No. {orderNo(o.number)}, {dayAndTime(new Date(o.at))}</span></span><span className="tab-nums text-lg font-semibold">{rand(o.totalCents)}</span></Link></li>)}

@@ -28,6 +28,7 @@ export default async function KitchenPage({ params, searchParams }: P) {
           <p className="text-lg">{[k.kind, t.address].filter(Boolean).join(', ')}</p>
           <p className="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden className={`size-3 rounded-full ${k.open ? 'bg-[#5fd38d]' : 'bg-[#ffb199]'}`} />{k.status}</p>
           {k.delivers && <p className="text-lg">Delivers to {k.zones.map((z) => z.name).join(', ')}, from {rand(k.zones[0]!.feeCents)}</p>}
+          {k.pay && <p className="text-lg">{k.pay}</p>}
           {!canOrder && <a href={`tel:${t.phone.replace(/\s/g, '')}`} className="btn self-start bg-accent text-onaccent">Call {t.phone}</a>}
         </div>
         {k.photo ? <img src={`/media/${k.photo}`} srcSet={`/media/${k.photo}?w=960 960w, /media/${k.photo} 2000w`} sizes="(max-width: 1024px) 100vw, 55vw" alt="" className="aspect-16/10 h-full w-full object-cover max-lg:order-first lg:max-h-[440px]" /> : null}

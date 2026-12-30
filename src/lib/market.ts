@@ -8,8 +8,8 @@ import { demoMode, type Tenant } from './tenant';
 
 /** The shared Takeaway Pro site, where people order from every kitchen that LiboTech has switched on. */
 type Zone = { name: string; feeCents: number; minutes: number };
-type Row = { id: string; slug: string; name: string; kind: string; address: string; photo: string | null; logo: string | null; paused: boolean; delivery: boolean; collection: boolean; prep: number; payable: boolean; sold: bigint; hours: Hours[]; special: Special[]; zones: Zone[] };
-export type MarketKitchen = { slug: string; name: string; kind: string; address: string; photo: string | null; open: boolean; status: string; zones: Zone[]; delivers: boolean; collects: boolean; prep: number };
+type Row = { id: string; slug: string; name: string; kind: string; address: string; photo: string | null; logo: string | null; paused: boolean; delivery: boolean; collection: boolean; prep: number; payable: boolean; counter: boolean; door: boolean; sold: bigint; hours: Hours[]; special: Special[]; zones: Zone[] };
+export type MarketKitchen = { slug: string; name: string; kind: string; address: string; photo: string | null; open: boolean; status: string; zones: Zone[]; delivers: boolean; collects: boolean; prep: number; pay: string };
 export type MarketMeal = { id: string; name: string; description: string; priceCents: number; imageId: string | null; slug: string; kitchen: string };
 
 /** Open kitchens first, then the busiest. */
@@ -17,8 +17,8 @@ export const marketKitchens = cache(async (): Promise<MarketKitchen[]> => {
   const rows = await db.$queryRaw<Row[]>`SELECT * FROM market_kitchens()`, now = new Date();
   return rows
     .map((r) => {
-      const until = openUntil(now, r.hours, r.special), end = until && (clock(until) === '00:00' ? 'midnight' : clock(until)), pays = r.payable || demoMode(), open = !!until && !r.paused && pays;
-      return { sold: Number(r.sold), slug: r.slug, name: r.name, kind: r.kind, address: r.address, photo: r.photo, open, prep: r.prep, zones: r.zones, delivers: r.delivery && r.zones.length > 0, collects: r.collection, status: !pays ? 'Orders by phone' : r.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now' };
+      const until = openUntil(now, r.hours, r.special), end = until && (clock(until) === '00:00' ? 'midnight' : clock(until)), online = r.payable || demoMode(), inPerson = (r.delivery && r.door) || (r.collection && r.counter), pays = online || inPerson, open = !!until && !r.paused && pays;
+      return { sold: Number(r.sold), slug: r.slug, name: r.name, kind: r.kind, address: r.address, photo: r.photo, open, prep: r.prep, zones: r.zones, delivers: r.delivery && r.zones.length > 0, collects: r.collection, pay: !pays ? '' : !inPerson ? 'Pay online' : `Pay ${online ? 'online or ' : ''}${r.delivery && r.door ? 'when it arrives' : 'when you collect'}`, status: !pays ? 'Orders by phone' : r.paused ? 'Orders are paused' : until ? `Open until ${end}` : 'Closed now' };
     })
     .sort((a, b) => Number(b.open) - Number(a.open) || b.sold - a.sold || a.name.localeCompare(b.name))
     .map(({ sold: _sold, ...k }) => k);

@@ -14,7 +14,8 @@ export async function queueForStatus(tx: Tx, o: OrderRow) {
   const key = o.status === 'RECEIVED' ? 'order_confirmed' : o.status === 'DECLINED' ? 'order_declined'
     : o.status === 'ON_THE_ROAD' ? 'order_on_the_road' : o.status === 'READY' && o.type === 'COLLECTION' ? 'order_ready' : null;
   if (!key) return;
-  const payload = { name: o.name, number: orderNo(o.number), total: rand(o.totalCents), token: o.token, when: o.scheduledFor ? dayAndTime(o.scheduledFor) : 'as soon as possible' };
+  const owes = (await tx.payment.findUnique({ where: { orderId: o.id } }))?.provider === 'onsite';
+  const payload = { ...(owes ? { owes: o.type === 'DELIVERY' ? 'when the driver arrives' : 'when you collect' } : {}), name: o.name, number: orderNo(o.number), total: rand(o.totalCents), token: o.token, when: o.scheduledFor ? dayAndTime(o.scheduledFor) : 'as soon as possible' };
   const base = { tenantId: o.tenantId, orderId: o.id, template: key, payload };
   if (o.whatsappOptIn) await tx.notification.create({ data: { ...base, channel: 'whatsapp', recipient: o.phone } });
   if (o.email && (key === 'order_confirmed' || key === 'order_declined')) await tx.notification.create({ data: { ...base, channel: 'email', recipient: o.email } });
@@ -22,10 +23,10 @@ export async function queueForStatus(tx: Tx, o: OrderRow) {
 
 type Payload = Record<string, string>;
 const words: Record<string, (p: Payload, shop: string) => { subject: string; text: string }> = {
-  order_confirmed: (p, s) => ({ subject: `Order ${p.number} is confirmed`, text: `Hi ${p.name}, ${s} has your order ${p.number} for ${p.total}, ${p.when}. Track it here: ${p.url}` }),
+  order_confirmed: (p, s) => ({ subject: `Order ${p.number} is confirmed`, text: `Hi ${p.name}, ${s} has your order ${p.number} for ${p.total}, ${p.when}.${p.owes ? ` You pay ${p.owes}.` : ''} Track it here: ${p.url}` }),
   order_on_the_road: (p, s) => ({ subject: `Order ${p.number} is on the way`, text: `Your ${s} order ${p.number} is on the road. Track it here: ${p.url}` }),
   order_ready: (p, s) => ({ subject: `Order ${p.number} is ready`, text: `Your ${s} order ${p.number} is ready to collect.` }),
-  order_declined: (p, s) => ({ subject: `Order ${p.number} could not be made`, text: `Sorry ${p.name}, ${s} could not make order ${p.number}. Your ${p.total} is being refunded to the way you paid.` }),
+  order_declined: (p, s) => ({ subject: `Order ${p.number} could not be made`, text: `Sorry ${p.name}, ${s} could not make order ${p.number}. ${p.owes ? 'You have not paid anything.' : `Your ${p.total} is being refunded to the way you paid.`}` }),
   sign_in_code: (p, s) => ({ subject: `${p.code} is your ${s} code`, text: `Your ${s} sign-in code is ${p.code}. It works for 10 minutes. If you did not ask for it, ignore this email.` }),
 };
 export const wording = (template: string, payload: Payload, shop: string) => words[template]!(payload, shop);

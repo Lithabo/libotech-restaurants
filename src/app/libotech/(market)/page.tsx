@@ -11,7 +11,7 @@ export default async function Front() {
   return (
     <>
       <section className="relative overflow-hidden rounded-b-[36px] bg-hero text-onhero lg:rounded-b-[64px]"><div className={`${wide} grid items-center gap-8 pt-32 pb-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:pt-36 lg:pb-20`}>
-        <div className="flex flex-col gap-7"><h1 className="shout text-[clamp(44px,6vw,88px)]">Hungry? Every kitchen is here</h1><p className="max-w-[40ch] text-lg leading-relaxed sm:text-xl">Pick your food, pay online, and the kitchen brings it to you.</p><FindFood areas={areasOf(kitchens)} big /></div>
+        <div className="flex flex-col gap-7"><h1 className="shout text-[clamp(44px,6vw,88px)]">Hungry? Every kitchen is here</h1><p className="max-w-[40ch] text-lg leading-relaxed sm:text-xl">Pick your food, pay online or when it arrives, and the kitchen brings it to you.</p><FindFood areas={areasOf(kitchens)} big /></div>
         <img src="/kitchens/burger-cut.webp" alt="" className="mx-auto w-full max-w-[250px] sm:max-w-[320px] lg:max-w-[480px]" />
       </div></section>
       {kitchens.length === 0 ? (

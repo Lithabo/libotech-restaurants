@@ -41,7 +41,7 @@ export default async function Today() {
     ...d.low.slice(0, 4).map((s): [string, string, string, string] => [s.name, s.qty <= 0 ? 'Finished' : `${amount(s.qty, s.unit)} left, you wanted a warning at ${amount(s.lowAt, s.unit)}`, '/admin/stock', 'Restock']),
   ];
   const top = Math.max(...d.week.bars.map((b) => b.cents), 1);
-  const late = (o: (typeof d.live)[number]) => Math.max(0, Math.floor((now.getTime() - o.paidAt!.getTime()) / 60_000));
+  const late = (o: (typeof d.live)[number]) => Math.max(0, Math.floor((now.getTime() - (o.paidAt ?? o.createdAt).getTime()) / 60_000));
   return (
     <div className="flex flex-col gap-9">
       <Live url="/api/live" offlineText="This screen is offline. New orders are not showing. Check the internet." />

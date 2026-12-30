@@ -33,7 +33,7 @@ describe('the shared site', () => {
     expect(await photo('mk-waiting-photo')).toHaveLength(0);
   });
   it('gives away nothing private', async () => {
-    expect(Object.keys((await kitchens())[0]!).sort()).toEqual(['address', 'collection', 'delivery', 'hours', 'id', 'kind', 'logo', 'name', 'paused', 'payable', 'photo', 'prep', 'slug', 'sold', 'special', 'zones']);
+    expect(Object.keys((await kitchens())[0]!).sort()).toEqual(['address', 'collection', 'counter', 'delivery', 'door', 'hours', 'id', 'kind', 'logo', 'name', 'paused', 'payable', 'photo', 'prep', 'slug', 'sold', 'special', 'zones']);
     expect(await db.order.count()).toBe(0);
   });
   it('finds meals by every word, and treats signs as plain text', async () => {
