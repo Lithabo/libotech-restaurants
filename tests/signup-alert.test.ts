@@ -27,3 +27,10 @@ test("a branch's own address shows the platform only on test pages", () => {
   vi.stubEnv('VERCEL_ENV', 'production');
   expect(isPlatform('branch.example')).toBe(false);
 });
+
+test('an older address keeps showing the platform, and a kitchen under it does not', () => {
+  vi.stubEnv('PLATFORM_HOST', 'new.example'); vi.stubEnv('PLATFORM_OTHER_HOSTS', 'Old.example, www.new.example');
+  expect(['new.example', 'old.example', 'www.new.example', 'mamas.old.example'].map(isPlatform)).toEqual([true, true, true, false]);
+  vi.stubEnv('PLATFORM_OTHER_HOSTS', '');
+  expect([isPlatform(''), isPlatform('old.example')]).toEqual([false, false]);
+});
