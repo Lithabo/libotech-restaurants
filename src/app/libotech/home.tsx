@@ -81,7 +81,7 @@ export function Home() {
           <div className="flex flex-col gap-5 rounded-[28px] bg-soft p-7 xl:p-9"><h2 className="title text-3xl">I have a kitchen</h2><FindKitchen /></div>
         </div></section>
       </main>
-      <Foot />
+      <Foot floatChat />
     </>
   );
 }
