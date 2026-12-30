@@ -19,6 +19,7 @@ const questions: [string, string][] = [
   ['How do I pay?', 'By bank transfer, on an invoice we send you. If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.'],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
   ['Can customers pay me online?', 'Yes, once you connect your own Paystack account. Until then you can sell at the counter and show your menu online.'],
+  ['What do I need for WhatsApp ordering?', "Your ordering website works without it. To let customers order in a WhatsApp chat that replies by itself, your kitchen needs three things: a phone number that isn't already on WhatsApp, such as a new SIM card, your own Meta business account, and a way to pay Meta, because it may charge for messages. Meta's charges are separate from your plan."],
   ['Can I change my menu myself?', 'Yes. You change your meals, prices, photos and opening hours whenever you want.'],
 ];
 
