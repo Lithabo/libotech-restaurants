@@ -30,13 +30,13 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByText('What does it cost?').click();
   await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
   await page.getByText('What do I need for WhatsApp ordering?').click();
-  await expect(page.getByText("comes with the Chef's Special plan. You can take that plan with any number of kitchens, even one.")).toBeVisible();
+  await expect(page.getByText("comes with the Family Feast plan. You can take that plan with any number of kitchens, even one.")).toBeVisible();
   await expect(page.getByText('your own Meta business account')).toBeVisible();
   await expect(page.getByText('Also for a smaller kitchen that wants WhatsApp ordering')).toBeVisible();
   await fits(page); await clean(page); await shot(page, 'home', true);
   await page.getByRole('link', { name: /Start your 14 free days/ }).click();
   await expect(page.getByRole('heading', { name: 'Want customers to order on WhatsApp?' })).toBeVisible();
-  await expect(page.getByText("Choose the Chef's Special plan.")).toBeVisible();
+  await expect(page.getByText("Choose the Family Feast plan.")).toBeVisible();
   await page.screenshot({ path: `test-results/start-${info.project.name}.png` });
   await expect(page.getByRole('link', { name: /^Chat to us on WhatsApp/ })).toBeVisible();
   await page.getByLabel('Kitchen name').fill("Gogo's Kitchen");
@@ -55,7 +55,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByRole('button', { name: 'Send to the Takeaway Pro team' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('is on our list');
   const buy = page.getByRole('link', { name: /^I want to buy now/ });
-  expect(decodeURIComponent((await buy.getAttribute('href'))!)).toBe("https://wa.me/27764746836?text=Hi LiboTech, I signed up Gogo's Kitchen on Takeaway Pro and I want to buy now. My plan is Starter.");
+  expect(decodeURIComponent((await buy.getAttribute('href'))!)).toBe("https://wa.me/27764746836?text=Hi LiboTech, I signed up Gogo's Kitchen on Takeaway Pro and I want to buy now. My plan is Quick Bite.");
   await fits(page); await clean(page); await shot(page, 'signed-up', true);
 
   await page.getByRole('link', { name: /^Set up/ }).click();

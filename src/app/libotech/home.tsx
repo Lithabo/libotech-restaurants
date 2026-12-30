@@ -4,6 +4,7 @@ import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { rand } from '@/lib/format';
 import { plans, TRIAL_DAYS, whatsappPlan } from '@/lib/plans';
+import { Plans } from './plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
 const parts: { title: string; text: string; list: string[] }[] = [
@@ -60,15 +61,8 @@ export function Home() {
         </section>
 
         <section id="plans" className="mx-3 scroll-mt-24 rounded-[36px] bg-soft sm:mx-6 lg:rounded-[64px]"><div className="mx-auto max-w-[1320px] px-3 py-16 sm:px-8 lg:py-24">
-          <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your size</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day the Takeaway Pro team switches your kitchen on. After that you pay each month by bank transfer.</p></div>
-          <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">{plans.map((p, i) => (
-            <article key={p.id} className={`flex flex-col gap-7 rounded-[28px] p-7 xl:p-9 ${i ? 'bg-surface' : 'bg-hero text-onhero'}`}>
-              <div className="lg:min-h-32"><h3 className="title text-3xl">{p.name}</h3><p className="pt-1 text-lg font-bold">{p.size}</p><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}{p === whatsappPlan && '. Also for a smaller kitchen that wants WhatsApp ordering'}</p></div>
-              <p className="flex min-h-14 flex-wrap items-baseline gap-x-2">{p.monthly === null ? <strong className="title text-2xl">Ask us for a price</strong> : <><strong className="title tab-nums text-5xl">R{p.monthly}</strong> {p.per}</>}</p>
-              <ul className="flex flex-1 flex-col gap-3">{[...p.points, ...(p === whatsappPlan ? ['Customers order in a WhatsApp chat that replies by itself'] : [])].map((x) => <li key={x} className="flex gap-3"><Tick />{x}</li>)}</ul>
-              <Link href={`/start?plan=${p.id}`} className={`btn min-h-14 text-lg ${i ? 'btn-line' : 'bg-accent text-onaccent hover:brightness-105'}`}>Choose {p.name}</Link>
-            </article>
-          ))}</div>
+          <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your plan</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day the Takeaway Pro team switches your kitchen on. After that you pay each month by bank transfer.</p></div>
+          <Plans />
         </div></section>
 
         <section id="questions" className={`${wide} grid scroll-mt-24 gap-8 pt-20 lg:grid-cols-12 lg:gap-16 lg:pt-32`}>
