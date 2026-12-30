@@ -10,6 +10,7 @@ import { sendSoon } from '@/lib/after-order';
 import { abandonOrder, checkVoucher, confirmPayment, placeOrder } from '@/lib/orders';
 import { startPayment } from '@/lib/paystack';
 import { UserError, voucherDiscount } from '@/lib/pricing';
+import { Phone, type PhoneInput } from '@/lib/push';
 import { canSignIn, demoMode, getTenant, siteUrl } from '@/lib/tenant';
 import { local } from '@/lib/hours';
 
@@ -82,6 +83,20 @@ export async function tryVoucher(code: string, who: string, subtotalCents: numbe
     if (e instanceof UserError) return { error: e.message };
     throw e;
   }
+}
+
+/** Remembers a phone for one order. Only someone with the order's private link can ask, and it is forgotten when the order is over. */
+export async function watchOrder(token: string, input: PhoneInput): Promise<{ ok: boolean }> {
+  const t = await getTenant();
+  const p = Phone.safeParse(input);
+  if (!p.success || !(await allow(`watch:${t.id}:${await visitorIp()}`, 20, 600))) return { ok: false };
+  const { endpoint, keys } = p.data;
+  return withTenant(t.id, async (tx) => {
+    const o = await tx.order.findUnique({ where: { token: String(token) }, select: { id: true, status: true, _count: { select: { phones: true } } } });
+    if (!o || !['RECEIVED', 'ACCEPTED', 'READY'].includes(o.status) || o._count.phones >= 5) return { ok: false };
+    await tx.pushSub.upsert({ where: { orderId_endpoint: { orderId: o.id, endpoint } }, create: { tenantId: t.id, orderId: o.id, endpoint, ...keys }, update: keys });
+    return { ok: true };
+  });
 }
 
 const Catering = z.object({

@@ -8,7 +8,7 @@ import { isPractice, keepPractising } from '@/lib/practice';
 import { openState } from '@/lib/shop';
 import { logout } from '../actions';
 
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = { robots: { index: false }, manifest: '/api/staff-app' };
 
 export default async function Desk({ children }: { children: React.ReactNode }) {
   const { tenant, staff } = await requireStaff();

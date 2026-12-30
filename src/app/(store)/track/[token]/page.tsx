@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClearCart } from './clear';
+import { TellMe } from './tell-me';
 import { Live } from '@/components/live';
 import { sendSoon } from '@/lib/after-order';
 import { withTenant } from '@/lib/db';
@@ -8,6 +9,7 @@ import { clock, dayAndTime, orderNo, rand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
 import { confirmPayment } from '@/lib/orders';
 import { lookUpPayment } from '@/lib/paystack';
+import { phoneKey } from '@/lib/push';
 import { getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
@@ -49,6 +51,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         <p role="status" className="text-2xl leading-tight font-extrabold [font-stretch:100%]"><span key={o.status} className="tick inline-block">{headline[o.status]}</span></p>
         {o.status === 'PENDING_PAYMENT' && <p className="text-lg">{o.payment?.status === 'MISMATCH' ? `Your payment needs a person to check it. Please call ${t.phone}.` : 'This page updates by itself once Paystack confirms. It usually takes a few seconds.'}</p>}
         {o.status === 'DECLINED' && <p className="text-lg">Your {rand(o.totalCents)} goes back to the way you paid. Banks can take a few days to show it.</p>}
+        {o.paidAt && <TellMe token={o.token} publicKey={phoneKey()} status={o.status} delivery={o.type === 'DELIVERY'} />}
         {o.scheduledFor && !over && <p className="text-lg font-bold">Scheduled for {dayAndTime(o.scheduledFor)}</p>}
         {at >= 0 && (
           <ol className="text-lg">

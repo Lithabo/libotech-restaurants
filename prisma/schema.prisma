@@ -92,6 +92,9 @@ model Tenant {
   freeMealEvery     Int          @default(0)
   freeMealMaxCents  Int          @default(10000)
   freeMealFrom      DateTime?
+  summaryAt         Int?
+  summaryEmail      String       @default("")
+  summarySent       String       @default("")
   address           String
   phone             String
   email             String
@@ -204,6 +207,7 @@ model StaffUser {
   active       Boolean        @default(true)
   sessions     StaffSession[]
   shifts       Shift[]
+  phones       PushSub[]
 
   @@unique([tenantId, email])
 }
@@ -353,6 +357,7 @@ model Order {
   items          OrderItem[]
   events         OrderEvent[]
   payment        Payment?
+  phones         PushSub[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -467,6 +472,24 @@ model Notification {
   createdAt DateTime   @default(now())
 
   @@index([tenantId, status, nextAt])
+}
+
+/// A phone that asked for alerts, about one order or, for staff, the day's sales.
+model PushSub {
+  id        String     @id @default(cuid())
+  tenantId  String
+  orderId   String?
+  staffId   String?
+  endpoint  String
+  p256dh    String
+  auth      String
+  createdAt DateTime   @default(now())
+  order     Order?     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, endpoint])
+  @@unique([staffId, endpoint])
+  @@index([tenantId])
 }
 
 model AuditLog {
