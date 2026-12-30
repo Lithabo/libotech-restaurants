@@ -26,7 +26,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await expect(page.getByRole('link', { name: /^Visit Zip-Naz/ })).toHaveAttribute('href', 'https://zipnaz.libotech.ai');
   const chat = page.getByRole('link', { name: /^Chat to us on WhatsApp/ });
   await expect(chat).toBeInViewport();
-  await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/27764746836\?text=Hi%20LiboTech/);
+  await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/27764746836\?text=Hi%20Takeaway%20Pro/);
   await page.getByText('What does it cost?').click();
   await expect(page.getByText('Starter is R299 a month. Main Course is R599 a month for up to 5 kitchens.')).toBeVisible();
   await page.getByText('What do I need for WhatsApp ordering?').click();
@@ -55,7 +55,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await page.getByRole('button', { name: 'Send to the Takeaway Pro team' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('is on our list');
   const buy = page.getByRole('link', { name: /^I want to buy now/ });
-  expect(decodeURIComponent((await buy.getAttribute('href'))!)).toBe("https://wa.me/27764746836?text=Hi LiboTech, I signed up Gogo's Kitchen on Takeaway Pro and I want to buy now. My plan is Starter.");
+  expect(decodeURIComponent((await buy.getAttribute('href'))!)).toBe("https://wa.me/27764746836?text=Hi Takeaway Pro, I signed up Gogo's Kitchen and I want to buy now. My plan is Starter.");
   await fits(page); await clean(page); await shot(page, 'signed-up', true);
 
   await page.getByRole('link', { name: /^Set up/ }).click();
