@@ -5,7 +5,7 @@ import { db, withTenant } from './db';
 import { longDate, rand } from './format';
 import { local } from './hours';
 import { lookUpPayment, startPayment } from './paystack';
-import { accountOf, hostOf, invoiceFile, openInvoice, payerOf } from './plan-invoice';
+import { accountOf, invoiceFile, openInvoice, payerOf, planLink } from './plan-invoice';
 import { monthlyCents, planName } from './plans';
 import { UserError } from './pricing';
 import { teamMail } from './team-mail';
@@ -74,13 +74,13 @@ export async function remind(tenantId: string, now = new Date()): Promise<boolea
   const m = pay.stage === 'late'
     ? { subject: 'Your payment is late', say: `Your Takeaway Pro payment was due on ${longDate(pay.due)}. Your website pauses on ${longDate(pay.stop)} if we have no payment.` }
     : words[kind](longDate(pay.due), longDate(pay.stop), pay.free);
-  const host = await hostOf(t.id), invoice = await openInvoice(me, now), price = invoice?.amountCents, all = account.map((k) => k.name).join(', ');
+  const invoice = await openInvoice(me, now), price = invoice?.amountCents, all = account.map((k) => k.name).join(', ');
   const sent = await withTenant(tenantId, async (tx) => {
     const claimed = await tx.planNotice.createMany({ data: { id: `${tenantId}:${local(pay.due!).date}:${kind}`, tenantId }, skipDuplicates: true });
     if (!claimed.count) return false;
     const owners = await tx.staffUser.findMany({ where: { role: 'OWNER', active: true }, select: { id: true, name: true, email: true } });
     for (const o of owners) {
-      const payload = { subject: `${t.name}: ${m.subject}`, short: m.say, link: '/admin/plan', text: [`Hi ${o.name},`, m.say, `${account.length > 1 ? 'Kitchens' : 'Kitchen'}: ${all}\nPlan: ${planName(t.plan)}${price ? `, ${rand(price)} a month${account.length > 1 ? ' for all of them' : ''}` : ''}`, ...(invoice ? [`Your LiboTech invoice ${invoice.number} is attached. If you pay by bank transfer, use this number as the reference.`] : []), `See your plan and pay: https://${host}/admin/plan`, 'Already paid? Reply to this email and we will check.', 'The Takeaway Pro team'].join('\n\n') };
+      const payload = { subject: `${t.name}: ${m.subject}`, short: m.say, link: '/admin/plan', text: [`Hi ${o.name},`, m.say, `${account.length > 1 ? 'Kitchens' : 'Kitchen'}: ${all}\nPlan: ${planName(t.plan)}${price ? `, ${rand(price)} a month${account.length > 1 ? ' for all of them' : ''}` : ''}`, ...(invoice ? [`Your Takeaway Pro invoice ${invoice.number} is attached. If you pay by bank transfer, use this number as the reference.`] : []), `See your plan and pay: ${planLink(t.slug)}`, 'Already paid? Reply to this email and we will check.', 'The Takeaway Pro team'].join('\n\n') };
       const base = { tenantId, template: 'plan_notice', payload: { ...payload, ...(invoice && { invoice: invoice.id }) } };
       if (o.email) await tx.notification.create({ data: { ...base, channel: 'email', recipient: o.email } });
       for (const p of await tx.pushSub.findMany({ where: { staff: { id: o.id } }, select: { id: true } })) await tx.notification.create({ data: { ...base, channel: 'push', recipient: p.id } });

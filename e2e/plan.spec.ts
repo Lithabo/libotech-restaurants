@@ -35,6 +35,9 @@ test('an unpaid kitchen pauses, the owner pays, and it is back', async ({ browse
   await o.goto(`${shop('bafokota')}/admin/plan`);
   const file = (await o.getByRole('link', { name: /^Open invoice TP-/ }).first().getAttribute('href'))!;
   expect(await kind(o, file)).toBe('application/pdf');
+  // The short address on the invoice leads to this page.
+  const short = await page.request.get('http://localhost:3100/plan/bafokota', { headers: { host: 'kitchens.localhost' }, maxRedirects: 0 });
+  expect([short.status(), short.headers().location]).toEqual([307, expect.stringMatching(/bafokota.*\/admin\/plan$/)]);
   // Someone who is not signed in gets the sign-in page.
   expect(await kind(page, file)).not.toBe('application/pdf');
   await o.getByRole('button', { name: 'Pay R299 by card' }).click();

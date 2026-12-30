@@ -1,5 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import { platformHost } from './platform-host';
 import { standing } from './billing';
 import { db, withTenant } from './db';
 import { longDate } from './format';
@@ -42,8 +43,12 @@ export async function openInvoice(t: Pick<Tenant, 'id' | 'groupId'>, now = new D
 }
 
 /** The bank account to pay into, one "Name: value" on each line of PLATFORM_BANK_DETAILS. It is not in the code, because this code is public. */
-export const bankLines = () => (process.env.PLATFORM_BANK_DETAILS ?? '').replace(/\\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean)
+const pairs = (v = '') => v.replace(/\\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean)
   .map((l): [string, string] => { const at = l.indexOf(':'); return at < 0 ? ['', l] : [l.slice(0, at).trim(), l.slice(at + 1).trim()]; });
+
+export const bankLines = () => pairs(process.env.PLATFORM_BANK_DETAILS);
+/** Where owners find their plan page. It is on our own address, and sends them on to their kitchen's. */
+export const planLink = (slug: string) => `https://${platformHost()}/plan/${slug}`;
 
 const day = (d: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Johannesburg' }).format(d);
 const money = (cents: number) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(cents / 100);
@@ -57,14 +62,14 @@ export const invoicesOf = (payerId: string) => withTenant(payerId, (tx) => tx.pl
 export async function invoiceFile(payerId: string, id: string, card: boolean): Promise<{ filename: string; pdf: Buffer } | null> {
   const i = await withTenant(payerId, (tx) => tx.planInvoice.findFirst({ where: { id } }));
   if (!i) return null;
-  const host = await hostOf(payerId);
+  const { slug } = await db.tenant.findUniqueOrThrow({ where: { id: payerId }, select: { slug: true } });
   const pdf = await invoicePdf({
     number: i.number, status: invoiceState(i), issued: day(i.issuedAt), due: day(i.dueAt), amount: money(i.amountCents), paid: i.paidAt && day(i.paidAt),
-    billTo: i.billTo as { name: string; lines: string[] }, service: host, title: `${i.planName} package, one month`,
+    billTo: i.billTo as { name: string; lines: string[] }, plan: i.planName, business: pairs(process.env.PLATFORM_BUSINESS_DETAILS), title: `${i.planName} package, one month`,
     detail: [i.until ? `Paid until ${longDate(i.until)}` : `One month from ${longDate(i.dueAt)}`, i.covers && `Covers: ${i.covers}`].filter(Boolean).join('\n'),
-    bank: bankLines(), link: `https://${host}/admin/plan`, card,
+    bank: bankLines(), link: planLink(slug), card,
   });
-  return { filename: `LiboTech-${i.number}.pdf`, pdf };
+  return { filename: `Takeaway-Pro-${i.number}.pdf`, pdf };
 }
 
 export const pdfResponse = (f: Awaited<ReturnType<typeof invoiceFile>>) => f

@@ -50,7 +50,7 @@ A kitchen is paid up to the later of `trialEndsAt` and `paidUntil`. The owner is
 
 - **By card:** set `PLATFORM_PAYSTACK_KEY` to the secret key of Takeaway Pro's own Paystack account, and its webhook address to `/api/webhooks/plan` on `PLATFORM_HOST`. The kitchen comes back by itself. This is a different account from the kitchens' own.
 - **By bank transfer:** press **Payment arrived** on the kitchen's control page. `PLATFORM_BANK_DETAILS` is the account to pay into, for example `Bank: Name\nAccount number: 123`.
-- **Invoices:** each month gets one LiboTech invoice, written with the first reminder and attached to it (`src/lib/plan-invoice.ts`, `invoice-pdf.tsx`, migration `0014_plan_invoices`). The price and plan name come from `src/lib/plans.ts` on that day. One price covers all the kitchens in an owner's group, so they share one due date and one invoice. A payment marks it as paid.
+- **Invoices:** each month gets one Takeaway Pro invoice, written with the first reminder and attached to it (`src/lib/plan-invoice.ts`, `invoice-pdf.tsx`, migration `0014_plan_invoices`). The price and plan name come from `src/lib/plans.ts` on that day. One price covers all the kitchens in an owner's group, so they share one due date and one invoice. A payment marks it as paid.
 - Reminders go out through the `SIGNUP_ALERT_*` email settings, and to the owner's phone if they switched alerts on.
 
 

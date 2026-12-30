@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { plans } from '@/lib/plans';
 import { isStopped, standing } from '@/lib/billing';
 import { hmac512, sha256 } from '@/lib/crypto';
 import { db, withTenant } from '@/lib/db';
@@ -127,9 +128,11 @@ describe('reminders', () => {
     expect(said).toEqual([false, false, true, false, true, false, false, true, false]);
     await processOutbox(k);
     expect(mails.filter((m) => m.to === 'boss@example.com').map((m) => m.subject).sort()).toEqual(['Payer: Your free days end on 13 January 2027', 'Payer: Your free days end today', 'Payer: Your website is paused']);
-    expect(mails.find((m) => m.to === 'boss@example.com')!.text).toContain('https://payer.test/admin/plan');
+    const { text } = mails.find((m) => m.to === 'boss@example.com')!;
+    expect(text).toContain('https://kitchens.localhost/plan/payer');
+    expect(text).not.toMatch(/libotech|lithabo/i);
     const [invoice] = await invoicesOf(k), sent = mails.filter((m) => m.to === 'boss@example.com');
-    expect(sent.map((m) => m.attachments?.[0]?.filename)).toEqual(Array(3).fill(`LiboTech-${invoice!.number}.pdf`));
+    expect(sent.map((m) => m.attachments?.[0]?.filename)).toEqual(Array(3).fill(`Takeaway-Pro-${invoice!.number}.pdf`));
     expect(Buffer.from(sent[0]!.attachments![0]!.content, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
     expect(sent[0]!.text).toContain(invoice!.number);
     expect(mails.filter((m) => m.to === 'team@example.com').map((m) => m.subject)).toEqual(['Payer is paused']);
@@ -141,7 +144,7 @@ describe('invoices', () => {
   it('writes one for each month, keeps it, and a payment marks it as paid', async () => {
     await dates(due, null);
     const [a, b] = await Promise.all([openInvoice(await kitchen()), openInvoice(await kitchen())]);
-    expect(a).toMatchObject({ amountCents: 29900, planName: 'Quick Bite', dueAt: due, billTo: { name: 'Payer', lines: ['Attn: Boss', 'Here', 'boss@example.com · 0820000000'] } });
+    expect(a).toMatchObject({ amountCents: 29900, planName: plans[0]!.name, dueAt: due, billTo: { name: 'Payer', lines: ['Attn: Boss', 'Here', 'boss@example.com · 0820000000'] } });
     expect(a!.number).toMatch(/^TP-\d{4}-[0-9A-F]{8}$/); expect(b!.id).toBe(a!.id);
     await applyPlanPayment({ reference: await start(), amount: 29900, currency: 'ZAR' });
     expect((await invoicesOf(k)).find((i) => i.id === a!.id)).toMatchObject({ until: new Date('2099-02-13T10:00:00.000Z'), paidAt: expect.any(Date) });
@@ -149,7 +152,7 @@ describe('invoices', () => {
     expect(next!.id).not.toBe(a!.id); expect(next!.dueAt.toISOString()).toBe('2099-02-13T10:00:00.000Z');
     // A new plan cancels the old invoice. The amount of an invoice that went out never changes.
     await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${k}, NULL, 'few')`;
-    expect(await openInvoice(await kitchen())).toMatchObject({ amountCents: 59900, planName: 'Full Plate' });
+    expect(await openInvoice(await kitchen())).toMatchObject({ amountCents: 59900, planName: plans[1]!.name });
     expect((await invoicesOf(k)).some((i) => i.id === next!.id)).toBe(false);
     await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${k}, NULL, 'one')`;
   });
@@ -157,8 +160,8 @@ describe('invoices', () => {
     const i = (await openInvoice(await kitchen()))!;
     await expect(withTenant(k, (tx) => tx.$executeRaw`UPDATE "PlanInvoice" SET "paidAt" = now()`)).rejects.toThrow(/permission denied/);
     await expect(withTenant(k, (tx) => tx.$executeRaw`UPDATE "PlanInvoice" SET "amountCents" = 1`)).rejects.toThrow(/permission denied/);
-    const other = (await db.tenant.findFirstOrThrow({ where: { id: { not: k } } })).id;
-    expect(await invoiceFile(other, i.id, false)).toBeNull();
+    await owner.query(`INSERT INTO "Tenant" ("id","slug","name","heroTitle","heroText","address","phone","email") VALUES ('nosy','nosy','Nosy','','','','','x@x.co')`);
+    expect(await invoiceFile('nosy', i.id, false)).toBeNull();
   });
   it('covers all the kitchens of one owner with one price, one date and one invoice', async () => {
     await dates(due, null);
