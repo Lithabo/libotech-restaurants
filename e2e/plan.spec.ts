@@ -1,10 +1,12 @@
 import pg from 'pg';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { shop, staff } from './help';
 
 const db = new pg.Pool({ connectionString: process.env.TEST_MIGRATE_DATABASE_URL ?? 'postgresql://platform_owner:owner@localhost:5432/platform_test' });
 const due = (days: number | null) => db.query(`UPDATE "Tenant" SET "paidUntil" = NULL, "trialEndsAt" = (now() AT TIME ZONE 'UTC') + $1::int * interval '1 day' WHERE "slug" = 'bafokota'`, [days]);
 test.afterAll(async () => { await due(null); await db.end(); });
+/** Asked for from inside the page, with its own sign-in. */
+const kind = (p: Page, url: string) => p.evaluate(async (u) => (await fetch(u)).headers.get('content-type'), url);
 const shot = (name: string, project: string) => (process.env.SHOTS ? { path: `${process.env.SHOTS}/${name}-${project}.png` } : null);
 
 test('an unpaid kitchen pauses, the owner pays, and it is back', async ({ browser, page }, info) => {
@@ -31,9 +33,13 @@ test('an unpaid kitchen pauses, the owner pays, and it is back', async ({ browse
   await o.getByRole('link', { name: 'Orders', exact: false }).first().click();
   await expect(o).toHaveURL(/\/admin\/orders$/);
   await o.goto(`${shop('bafokota')}/admin/plan`);
-  await o.getByRole('button', { name: 'Pay R859 by card' }).click();
+  const file = (await o.getByRole('link', { name: /^Open invoice TP-/ }).first().getAttribute('href'))!;
+  expect(await kind(o, file)).toBe('application/pdf');
+  // Someone who is not signed in gets the sign-in page.
+  expect(await kind(page, file)).not.toBe('application/pdf');
+  await o.getByRole('button', { name: 'Pay R299 by card' }).click();
   await o.waitForURL(/pay\/plan/);
-  await o.getByRole('button', { name: 'Pay R859' }).click();
+  await o.getByRole('button', { name: 'Pay R299' }).click();
   await expect(o.getByText('Your website is on.')).toBeVisible();
   await snap(o, 'paid');
   await page.goto(shop('bafokota'));
@@ -54,5 +60,7 @@ test('the team records a bank payment', async ({ page }, info) => {
   const s = shot('control', info.project.name); if (s) await page.screenshot({ ...s, fullPage: true });
   await page.getByRole('button', { name: 'Yes, add one month' }).click();
   await expect(page.getByText('One month added.')).toBeVisible();
+  const link = await page.getByRole('list', { name: 'Invoices' }).getByRole('link', { name: /paid, due/ }).first().getAttribute('href');
+  expect(await kind(page, link!)).toBe('application/pdf');
   await expect(page.getByText(/^Paid until/).first()).toBeVisible();
 });

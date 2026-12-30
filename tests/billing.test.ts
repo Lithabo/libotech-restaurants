@@ -6,6 +6,7 @@ import { hmac512, sha256 } from '@/lib/crypto';
 import { db, withTenant } from '@/lib/db';
 import { processOutbox } from '@/lib/notify';
 import { placeOrder } from '@/lib/orders';
+import { bankLines, invoiceFile, invoicesOf, openInvoice, payerOf } from '@/lib/plan-invoice';
 import { applyPlanPayment, remind, settle, startPlanPayment } from '@/lib/plan-pay';
 import { POST } from '@/app/api/webhooks/plan/route';
 
@@ -53,7 +54,7 @@ describe('paying', () => {
     await expect(order()).resolves.toBeTruthy();
     await dates(ago(10), null);
     await expect(order()).rejects.toThrow(/short break/);
-    const ref = await start(), paid = { reference: ref, amount: 85900, currency: 'ZAR' };
+    const ref = await start(), paid = { reference: ref, amount: 29900, currency: 'ZAR' };
     expect(await Promise.all([applyPlanPayment(paid), applyPlanPayment(paid)]).then((r) => r.sort())).toEqual(['already', 'paid']);
     const until = (await kitchen()).paidUntil!.getTime();
     expect(until).toBeGreaterThan(Date.now() + 27 * DAY); expect(until).toBeLessThan(Date.now() + 32 * DAY);
@@ -62,14 +63,14 @@ describe('paying', () => {
   it('counts on from the due date when paid early or in the extra days', async () => {
     const due = new Date('2099-01-13T10:00:00.000Z');
     await dates(due, null);
-    await applyPlanPayment({ reference: await start(), amount: 85900, currency: 'ZAR' });
+    await applyPlanPayment({ reference: await start(), amount: 29900, currency: 'ZAR' });
     expect((await kitchen()).paidUntil!.toISOString()).toBe('2099-02-13T10:00:00.000Z');
   });
   it('agrees with the database about the pause moment', async () => {
     for (const days of [2.5, 3, 3.5, 4, 4.5, 5]) {
       const due = ago(days); await dates(due, null);
       const stopped = isStopped(await kitchen());
-      await applyPlanPayment({ reference: await start(), amount: 85900, currency: 'ZAR' });
+      await applyPlanPayment({ reference: await start(), amount: 29900, currency: 'ZAR' });
       const from = stopped ? Date.now() : due.getTime(), until = (await kitchen()).paidUntil!, back = new Date(until); back.setUTCMonth(back.getUTCMonth() - 1);
       if (back.getUTCDate() === until.getUTCDate()) expect(Math.abs(back.getTime() - from)).toBeLessThan(3 * DAY + 60_000);
       expect(until.getTime() - from).toBeGreaterThan(27.9 * DAY); expect(until.getTime() - from).toBeLessThan(31.1 * DAY);
@@ -78,8 +79,8 @@ describe('paying', () => {
   it('refuses a wrong amount, an unknown payment, and a kitchen marking itself as paid', async () => {
     await dates(ago(10), null);
     expect(await applyPlanPayment({ reference: await start(), amount: 100, currency: 'ZAR' })).toBe('mismatch');
-    expect(await applyPlanPayment({ reference: await start(), amount: 85900, currency: 'USD' })).toBe('mismatch');
-    expect(await applyPlanPayment({ reference: 'plan-nope', amount: 85900, currency: 'ZAR' })).toBe('unknown');
+    expect(await applyPlanPayment({ reference: await start(), amount: 29900, currency: 'USD' })).toBe('mismatch');
+    expect(await applyPlanPayment({ reference: 'plan-nope', amount: 29900, currency: 'ZAR' })).toBe('unknown');
     expect(isStopped(await kitchen())).toBe(true);
     await expect(withTenant(k, (tx) => tx.tenant.update({ where: { id: k }, data: { paidUntil: new Date('2099-01-01') } }))).rejects.toThrow(/permission denied/);
     await expect(withTenant(k, (tx) => tx.planPayment.updateMany({ data: { status: 'PAID' } }))).rejects.toThrow(/permission denied/);
@@ -88,7 +89,7 @@ describe('paying', () => {
   });
   it('lets only the team record a bank payment, and a double tap adds one month', async () => {
     await dates(ago(10), null);
-    const key = randomUUID(), record = (session: string) => db.$executeRaw`SELECT platform_record_payment(${session}, ${k}, ${key}, 85900)`;
+    const key = randomUUID(), record = (session: string) => db.$executeRaw`SELECT platform_record_payment(${session}, ${k}, ${key}, 29900)`;
     await expect(record('someone-else')).rejects.toThrow(/not signed in/);
     await record(admin); const first = (await kitchen()).paidUntil; await record(admin);
     expect((await kitchen()).paidUntil).toEqual(first);
@@ -96,7 +97,7 @@ describe('paying', () => {
   });
   it('believes only messages that Paystack signed', async () => {
     await dates(ago(10), null);
-    const ref = await start(), raw = JSON.stringify({ event: 'charge.success', data: { reference: ref, amount: 85900, currency: 'ZAR' } });
+    const ref = await start(), raw = JSON.stringify({ event: 'charge.success', data: { reference: ref, amount: 29900, currency: 'ZAR' } });
     const send = (sig: string) => POST(new Request('https://x.test', { method: 'POST', body: raw, headers: { 'x-paystack-signature': sig } })).then((r) => r.status);
     expect(await send(hmac512('demo-secret', raw))).toBe(404);
     vi.stubEnv('PLATFORM_PAYSTACK_KEY', 'sk_test_platform');
@@ -109,7 +110,7 @@ describe('paying', () => {
     await dates(ago(10), null);
     const ref = await start();
     vi.stubEnv('PLATFORM_PAYSTACK_KEY', 'sk_test_platform');
-    vi.stubGlobal('fetch', async (url: string) => (url.endsWith(ref) ? Response.json({ status: true, data: { id: 1, status: 'success', amount: 85900, currency: 'ZAR', reference: ref } }) : Response.json({ status: false, message: 'not found' }, { status: 404 })));
+    vi.stubGlobal('fetch', async (url: string) => (url.endsWith(ref) ? Response.json({ status: true, data: { id: 1, status: 'success', amount: 29900, currency: 'ZAR', reference: ref } }) : Response.json({ status: false, message: 'not found' }, { status: 404 })));
     await settle(k);
     expect(isStopped(await kitchen())).toBe(false);
   });
@@ -118,7 +119,7 @@ describe('paying', () => {
 describe('reminders', () => {
   it('go out once each, in the daytime, from Takeaway Pro', async () => {
     await dates(new Date('2027-01-13T12:00:00Z'), null);
-    const mails: { to: string; subject: string; text: string }[] = [];
+    const mails: { to: string; subject: string; text: string; attachments?: { filename: string; content: string }[] }[] = [];
     vi.stubEnv('SIGNUP_ALERT_KEY', 'x'); vi.stubEnv('SIGNUP_ALERT_TO', 'team@example.com'); vi.stubEnv('SIGNUP_ALERT_FROM', 'alerts@example.com');
     vi.stubGlobal('fetch', async (_: string, init: RequestInit) => { mails.push(JSON.parse(String(init.body))); return new Response('{}'); });
     const said: boolean[] = [];
@@ -127,6 +128,57 @@ describe('reminders', () => {
     await processOutbox(k);
     expect(mails.filter((m) => m.to === 'boss@example.com').map((m) => m.subject).sort()).toEqual(['Payer: Your free days end on 13 January 2027', 'Payer: Your free days end today', 'Payer: Your website is paused']);
     expect(mails.find((m) => m.to === 'boss@example.com')!.text).toContain('https://payer.test/admin/plan');
+    const [invoice] = await invoicesOf(k), sent = mails.filter((m) => m.to === 'boss@example.com');
+    expect(sent.map((m) => m.attachments?.[0]?.filename)).toEqual(Array(3).fill(`LiboTech-${invoice!.number}.pdf`));
+    expect(Buffer.from(sent[0]!.attachments![0]!.content, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+    expect(sent[0]!.text).toContain(invoice!.number);
     expect(mails.filter((m) => m.to === 'team@example.com').map((m) => m.subject)).toEqual(['Payer is paused']);
+  });
+});
+
+describe('invoices', () => {
+  const due = new Date('2099-01-13T10:00:00.000Z');
+  it('writes one for each month, keeps it, and a payment marks it as paid', async () => {
+    await dates(due, null);
+    const [a, b] = await Promise.all([openInvoice(await kitchen()), openInvoice(await kitchen())]);
+    expect(a).toMatchObject({ amountCents: 29900, planName: 'Quick Bite', dueAt: due, billTo: { name: 'Payer', lines: ['Attn: Boss', 'Here', 'boss@example.com · 0820000000'] } });
+    expect(a!.number).toMatch(/^TP-\d{4}-[0-9A-F]{8}$/); expect(b!.id).toBe(a!.id);
+    await applyPlanPayment({ reference: await start(), amount: 29900, currency: 'ZAR' });
+    expect((await invoicesOf(k)).find((i) => i.id === a!.id)).toMatchObject({ until: new Date('2099-02-13T10:00:00.000Z'), paidAt: expect.any(Date) });
+    const next = await openInvoice(await kitchen());
+    expect(next!.id).not.toBe(a!.id); expect(next!.dueAt.toISOString()).toBe('2099-02-13T10:00:00.000Z');
+    // A new plan cancels the old invoice. The amount of an invoice that went out never changes.
+    await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${k}, NULL, 'few')`;
+    expect(await openInvoice(await kitchen())).toMatchObject({ amountCents: 59900, planName: 'Full Plate' });
+    expect((await invoicesOf(k)).some((i) => i.id === next!.id)).toBe(false);
+    await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${k}, NULL, 'one')`;
+  });
+  it('cannot be marked as paid, made cheaper or read by a kitchen', async () => {
+    const i = (await openInvoice(await kitchen()))!;
+    await expect(withTenant(k, (tx) => tx.$executeRaw`UPDATE "PlanInvoice" SET "paidAt" = now()`)).rejects.toThrow(/permission denied/);
+    await expect(withTenant(k, (tx) => tx.$executeRaw`UPDATE "PlanInvoice" SET "amountCents" = 1`)).rejects.toThrow(/permission denied/);
+    const other = (await db.tenant.findFirstOrThrow({ where: { id: { not: k } } })).id;
+    expect(await invoiceFile(other, i.id, false)).toBeNull();
+  });
+  it('covers all the kitchens of one owner with one price, one date and one invoice', async () => {
+    await dates(due, null);
+    const two = (await db.$queryRaw<{ id: string }[]>`SELECT kitchen_apply('payer-two', 'payer-two.test', 'Payer Two', 'Takeaway', 'one', 'docket', 'There', '0820000000', 'boss@example.com', 'Boss', 'hash') AS id`)[0]!.id;
+    await owner.query(`UPDATE "Tenant" SET "groupId" = 'payers' WHERE "id" = ANY($1)`, [[k, two]]);
+    const second = () => db.tenant.findUniqueOrThrow({ where: { id: two } });
+    expect((await payerOf(await second())).id).toBe(k);
+    await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${two}, 'ACTIVE', NULL)`;
+    await db.$executeRaw`SELECT platform_set_kitchen(${admin}, ${two}, NULL, 'few')`;
+    expect([(await second()).trialEndsAt, (await kitchen()).plan]).toEqual([due, 'few']);
+    const i = await openInvoice(await second());
+    expect(i).toMatchObject({ tenantId: k, amountCents: 59900, covers: 'Payer, Payer Two' });
+    expect(await remind(two, new Date('2099-01-12T10:00:00Z'))).toBe(false);
+    const ref = (await startPlanPayment(await second(), 'boss@example.com', 'https://pay.test')).split('/').pop()!;
+    expect(await applyPlanPayment({ reference: ref, amount: 59900, currency: 'ZAR' })).toBe('paid');
+    expect([(await kitchen()).paidUntil, (await second()).paidUntil].map((d) => d!.toISOString())).toEqual(Array(2).fill('2099-02-13T10:00:00.000Z'));
+    expect((await invoicesOf(k)).filter((x) => !x.paidAt)).toEqual([]);
+  });
+  it('reads the bank details from the settings', () => {
+    vi.stubEnv('PLATFORM_BANK_DETAILS', 'Bank: Test Bank\\nAccount number: 123');
+    expect(bankLines()).toEqual([['Bank', 'Test Bank'], ['Account number', '123']]);
   });
 });

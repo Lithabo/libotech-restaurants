@@ -4,10 +4,11 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { visitorIp } from '@/lib/auth';
 import { checkPassword, hashPassword } from '@/lib/crypto';
-import { allow, db, forgive } from '@/lib/db';
+import { allow, db, forgive, withTenant } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
 import { addressOf, kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
 import { kitchenFields } from '@/lib/kitchen-fields';
+import { openInvoice, payerOf } from '@/lib/plan-invoice';
 import { monthlyCents, plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
@@ -87,9 +88,13 @@ export async function recordPayment(id: string, key: string): Promise<Result> {
   const { session } = await requireAdmin();
   return form(async () => {
     if (!/^[\w-]{10,60}$/.test(key)) throw new UserError('Please try again.');
-    const t = await db.tenant.findUnique({ where: { id }, select: { plan: true, state: true } });
+    const t = await db.tenant.findUnique({ where: { id }, select: { id: true, groupId: true, plan: true, state: true } });
     if (!t || t.state === 'PENDING') throw new UserError('Switch this kitchen on first.');
-    await db.$executeRaw`SELECT platform_record_payment(${session}, ${id}, ${key}, ${monthlyCents(t.plan)}::int)`;
+    const payer = await payerOf(t);
+    // A second tap must not write next month's invoice.
+    const again = await withTenant(payer.id, (tx) => tx.planPayment.count({ where: { reference: `bank-${key}` } }));
+    const amount = again ? null : ((await openInvoice(t))?.amountCents ?? monthlyCents(payer.plan));
+    await db.$executeRaw`SELECT platform_record_payment(${session}, ${payer.id}, ${key}, ${amount}::int)`;
     return t.state === 'SUSPENDED' ? 'One month added. The kitchen is still switched off, so switch it back on too.' : 'One month added.';
   });
 }

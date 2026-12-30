@@ -96,7 +96,8 @@ export async function processOutbox(tenantId: string, receipt?: (orderToken: str
         }
       } else if (n.template === 'plan_notice') {
         // From Takeaway Pro itself, with its own key, so it works while emails to the kitchens' customers are still off.
-        data = (await teamMail({ to: n.recipient, ...msg })) ? { status: 'SENT' } : { status: 'SKIPPED', error: 'Takeaway Pro email is not set up yet' };
+        const file = p.invoice ? await (await import('./plan-pay')).planInvoice(tenantId, p.invoice) : null;
+        data = (await teamMail({ to: n.recipient, ...msg, attachments: file ? [{ filename: file.filename, content: file.pdf.toString('base64') }] : undefined })) ? { status: 'SENT' } : { status: 'SKIPPED', error: 'Takeaway Pro email is not set up yet' };
       } else if (!process.env.RESEND_API_KEY) data = { status: 'SKIPPED', error: 'Email is not connected yet' };
       else {
         const pdf = n.template === 'order_confirmed' && receipt ? await receipt(p.token!) : null;

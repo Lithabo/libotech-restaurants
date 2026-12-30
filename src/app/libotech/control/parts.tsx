@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { recordPayment, setKitchen } from '../actions';
 import type { Login } from './kitchen-actions';
-import { count, status, whatsapp, whole, type KitchenLine } from './lines';
+import { count, status, whatsapp, whole, type InvoiceLine, type KitchenLine } from './lines';
 import { planName } from '@/lib/plans';
 
 export function Pill({ k }: { k: KitchenLine }) {
@@ -28,17 +28,19 @@ export function Power({ k }: { k: KitchenLine }) {
 }
 
 /** For money that arrived by bank transfer. The key is made once for each question, so a double tap adds one month. */
-export function Paid({ k }: { k: KitchenLine }) {
+export function Paid({ k, invoices, together }: { k: KitchenLine; invoices: InvoiceLine[]; together: string }) {
+  const open = invoices.find((i) => i.open);
   const [busy, start] = useTransition();
   const [key, setKey] = useState('');
   const [say, setSay] = useState<{ ok?: string; error?: string }>({});
   const where = k.stage === 'stopped' ? `Paused since ${k.stops}. Payment was due on ${k.due}.` : k.stage === 'late' ? `Payment was due on ${k.due}. It pauses by itself on ${k.stops}.` : k.due ? `${k.trial === null ? 'Paid' : 'Free'} until ${k.due}. Without a payment it pauses on ${k.stops}.` : 'This kitchen has no payment date, so it never pauses by itself.';
   return (
-    <section className="card flex flex-col items-start gap-3 p-6"><h2 className="text-2xl font-extrabold">Payment</h2><p>{where}</p>
-      {key ? <><p className="font-semibold">Did {k.name}&rsquo;s money arrive in your bank account? This adds one month{k.stage === 'stopped' ? ' and their website goes live again' : ''}.</p>
+    <section className="card flex flex-col items-start gap-3 p-6"><h2 className="text-2xl font-extrabold">Payment</h2><p>{where}</p>{together && <p>One price covers {together}. A payment counts for all of them.</p>}
+      {key ? <><p className="font-semibold">Did {k.name}&rsquo;s money arrive in your bank account?{open && ` It should be ${open.amount} with the reference ${open.number}.`} This adds one month{k.stage === 'stopped' ? ' and their website goes live again' : ''}.</p>
         <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => start(async () => { setSay(await recordPayment(k.id, key)); setKey(''); })} className="btn btn-main">Yes, add one month</button><button onClick={() => setKey('')} className="btn btn-line">Not yet</button></div></>
         : <button onClick={() => { setSay({}); setKey(crypto.randomUUID()); }} className={`btn ${k.stage === 'stopped' || k.stage === 'late' ? 'btn-main' : 'btn-line'}`}>Payment arrived</button>}
       {(say.error || say.ok) && <p role={say.error ? 'alert' : 'status'} className={`font-semibold ${say.error ? 'text-alert' : ''}`}>{say.error ?? say.ok}</p>}
+      {invoices.length > 0 && <ul aria-label="Invoices" className="tab-nums w-full">{invoices.map((i) => <li key={i.id} className="border-t border-line"><a href={`/control/kitchens/${k.id}/invoice/${i.id}`} target="_blank" rel="noreferrer" className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2.5"><span className="font-semibold underline underline-offset-4">{i.number}</span><span className="text-muted">{i.amount}, {i.state.toLowerCase()}, due {i.due}</span></a></li>)}</ul>}
     </section>
   );
 }

@@ -136,6 +136,24 @@ model PlanPayment {
   @@index([tenantId, createdAt])
 }
 
+model PlanInvoice {
+  id          String    @id @default(cuid())
+  tenantId    String
+  number      String    @unique
+  plan        String
+  planName    String
+  amountCents Int
+  billTo      Json
+  covers      String    @default("")
+  dueAt       DateTime
+  issuedAt    DateTime  @default(now())
+  paidAt      DateTime?
+  until       DateTime?
+  voidedAt    DateTime?
+
+  @@index([tenantId, issuedAt])
+}
+
 model PlanNotice {
   id       String   @id
   tenantId String

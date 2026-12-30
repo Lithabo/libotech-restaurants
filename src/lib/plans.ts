@@ -19,6 +19,6 @@ const WHATSAPP_FROM: (typeof plans)[number]['id'] = 'many';
 export const whatsappPlan = plans.find((p) => p.id === WHATSAPP_FROM)!;
 export const hasWhatsapp = (plan: string) => plans.findIndex((p) => p.id === plan) >= plans.indexOf(whatsappPlan);
 export const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
-/** What one kitchen pays a month, or null when the price is agreed with the owner. */
+/** What an owner pays a month for the whole plan, or null when the price is agreed with them. */
 export const monthlyCents = (id: string) => { const m = plans.find((p) => p.id === id)?.monthly; return m ? m * 100 : null; };
 export const kinds = ['Takeaway', 'Restaurant', 'Chicken takeaway', 'Kota or street food', 'Home kitchen', 'Caterer', 'Food truck', 'Something else'];

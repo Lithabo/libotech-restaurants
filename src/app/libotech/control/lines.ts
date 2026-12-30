@@ -3,6 +3,7 @@ import { standing, type Stage } from '@/lib/billing';
 import type { KitchenRow } from '@/lib/platform';
 
 export type KitchenLine = { id: string; name: string; kind: string; plan: string; state: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; site: string; address: string; phone: string; email: string; owner: string; trial: number | null; stage: Stage; due: string; stops: string; joined: string; last: string; orders: number; cents: number; meals: number; people: number };
+export type InvoiceLine = { id: string; number: string; amount: string; due: string; state: string; open: boolean };
 export function line(k: KitchenRow, site: string): KitchenLine {
   const pay = standing(k);
   return { id: k.id, name: k.name, kind: k.kind, plan: k.plan, state: k.state, site, address: k.address, phone: k.phone, email: k.email, owner: k.owner ?? '', stage: pay.stage, due: pay.due ? longDate(pay.due) : '', stops: pay.stop ? longDate(pay.stop) : '', trial: k.trialEndsAt && !k.paidUntil ? Math.ceil((k.trialEndsAt.getTime() - Date.now()) / 86_400_000) : null, joined: longDate(k.createdAt), last: k.lastOrder ? longDate(k.lastOrder) : '', orders: Number(k.orders), cents: Number(k.cents), meals: Number(k.meals), people: Number(k.people) };

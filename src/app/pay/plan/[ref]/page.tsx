@@ -5,6 +5,7 @@ import { practicePlanPay } from '@/app/admin/plan-actions';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { rand } from '@/lib/format';
+import { payerOf } from '@/lib/plan-invoice';
 import { platformKeys } from '@/lib/plan-pay';
 import { demoMode } from '@/lib/tenant';
 
@@ -14,7 +15,7 @@ export default async function PracticePlan({ params }: { params: Promise<{ ref: 
   if (!demoMode() || platformKeys()) notFound();
   const { tenant } = await requireStaff('OWNER');
   const reference = (await params).ref;
-  const p = await withTenant(tenant.id, (tx) => tx.planPayment.findFirst({ where: { reference, status: 'PENDING' } }));
+  const p = await withTenant((await payerOf(tenant)).id, (tx) => tx.planPayment.findFirst({ where: { reference, status: 'PENDING' } }));
   if (!p?.amountCents) notFound();
   return (
     <main data-theme="desk" className="grid min-h-dvh place-items-center bg-soft p-4 text-ink"><div className="slip flex w-full max-w-md flex-col gap-5 rounded-ui p-8">
