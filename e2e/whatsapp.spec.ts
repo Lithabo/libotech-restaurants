@@ -20,7 +20,7 @@ test('the owner tries the WhatsApp helper, and its link fills the docket', async
   await expect(shopPage.getByText('Loaded fries').first()).toBeVisible();
   await expect(shopPage.getByText('R144').first()).toBeVisible();
   // This kitchen's plan does not have it, so it can only be tried.
-  await expect(a.getByText(/^This comes with the .* plan\. Halfpast Grill is on Main Course/)).toBeVisible();
+  await expect(a.getByText(/^This comes with the .* plan\. Halfpast Grill is on Full Plate/)).toBeVisible();
   await expect(a.getByRole('switch', { name: 'WhatsApp ordering' })).toHaveCount(0);
   await a.screenshot({ path: `test-results/plan-${info.project.name}.png`, fullPage: true });
   // On a plan that has it, it cannot be switched on before a number is connected.
