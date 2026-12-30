@@ -68,7 +68,7 @@ export function CartProvider({ shop, menu, modes, children }: { shop: string; me
   }, [store]);
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(store, JSON.stringify({ lines, mode })); } catch { /* still works for this visit */ }
+    try { localStorage.setItem(store, JSON.stringify({ lines, mode })); window.dispatchEvent(new Event('docket')); } catch { /* still works for this visit */ }
   }, [lines, mode, ready, store]);
 
   const items = useMemo(() => new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i])), [menu]);

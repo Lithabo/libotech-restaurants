@@ -301,7 +301,7 @@ export async function saveShop(_: Result, f: FormData): Promise<Result> {
     const delivery = on(f, 'delivery'), collection = on(f, 'collection');
     if (!delivery && !collection) throw new UserError('Keep delivery or collection on. To stop orders, pause them instead.');
     await withTenant(tenant.id, async (tx) => {
-      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(wordmarkImageId ? { wordmarkImageId } : on(f, 'noWordmark') ? { wordmarkImageId: null } : {}), ...(promoImageId ? { promoImageId } : {}) } });
+      await tx.tenant.update({ where: { id: tenant.id }, data: { ...rest, vatNumber: vatNumber || null, prepMinutes: prep, minOrderCents: money(f, 'min', 'Smallest order'), pointValueCents: money(f, 'point', 'Point value'), deliveryEnabled: delivery, collectionEnabled: collection, listed: on(f, 'listed'), promoItemId: promoItemId || null, ...(heroImageId ? { heroImageId } : {}), ...(logoImageId ? { logoImageId } : {}), ...(wordmarkImageId ? { wordmarkImageId } : on(f, 'noWordmark') ? { wordmarkImageId: null } : {}), ...(promoImageId ? { promoImageId } : {}) } });
       await audit(tx, tenant.id, staff.name, 'Changed restaurant details');
     });
     return 'Details saved';

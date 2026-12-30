@@ -6,9 +6,9 @@ import { useCart } from './cart';
 import { Chat, mealChat } from './social';
 import { ItemSheet } from './item-sheet';
 
-export function MenuList({ menu, favourites, chat }: { menu: Menu; favourites: string[]; chat: { name: string; whatsapp: string } | null }) {
+export function MenuList({ menu, favourites, chat, first }: { first?: string; menu: Menu; favourites: string[]; chat: { name: string; whatsapp: string } | null }) {
   const { add, just } = useCart();
-  const [open, setOpen] = useState<{ meal: MenuMeal; at: number } | null>(null);
+  const [open, setOpen] = useState<{ meal: MenuMeal; at: number } | null>(() => { const meal = menu.flatMap((c) => c.items).find((m) => m.id === first && m.available); return meal ? { meal, at: 0 } : null; });
   const [said, setSaid] = useState('');
   const [here, setHere] = useState(menu[0]?.id ?? '');
   const tabs = useRef<HTMLElement>(null);

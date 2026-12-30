@@ -1,12 +1,14 @@
 import { currentStaff } from '@/lib/auth';
-import { withTenant } from '@/lib/db';
+import { notFound } from 'next/navigation';
+import { db, withTenant } from '@/lib/db';
 import { keepPractising } from '@/lib/practice';
 import { getTenant } from '@/lib/tenant';
 
 /** Tells an open page that something changed; the page then reloads its own data. */
 export async function GET(req: Request) {
-  const tenant = await getTenant();
-  const token = new URL(req.url).searchParams.get('order');
+  const ask = new URL(req.url).searchParams, token = ask.get('order'), slug = ask.get('kitchen');
+  // The shared site follows one order at a named kitchen. The secret order token is what lets it in.
+  const tenant = token && slug ? ((await db.tenant.findUnique({ where: { slug } })) ?? notFound()) : await getTenant();
   if (!token && !(await currentStaff())) return new Response(null, { status: 401 });
   if (!token) await keepPractising(tenant);
   const version = () =>

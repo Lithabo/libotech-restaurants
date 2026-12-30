@@ -105,6 +105,8 @@ model Tenant {
   pointValueCents   Int          @default(5)
   nextOrder         Int          @default(1)
   createdAt         DateTime     @default(now())
+  /// Shown on the shared Takeaway Pro site.
+  listed            Boolean      @default(true)
   // Only LiboTech can change these five. See migration 0004.
   state             KitchenState @default(ACTIVE)
   plan              String       @default("one")
@@ -345,6 +347,8 @@ model Order {
   pointsRedeemed Int          @default(0)
   pointsEarned   Int          @default(0)
   whatsappOptIn  Boolean      @default(false)
+  /// Placed on the shared Takeaway Pro site, not the kitchen's own.
+  viaMarket      Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now())
   paidAt         DateTime?

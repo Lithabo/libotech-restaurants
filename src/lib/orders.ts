@@ -25,6 +25,7 @@ export type PlaceOrder = {
   signedInCustomerId?: string;
   whatsappOptIn: boolean;
   marketingOptIn?: boolean;
+  viaMarket?: boolean;
 };
 
 const HOLD_MINUTES = 30;
@@ -140,6 +141,7 @@ export async function placeOrder(tenantId: string, input: PlaceOrder, now = new 
         deliveryCents: zone?.feeCents ?? 0,
         voucherCode: voucher?.code ?? null,
         whatsappOptIn: input.whatsappOptIn,
+        viaMarket: !!input.viaMarket,
         createdAt: now,
         ...t,
         items: {

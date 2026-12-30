@@ -1,4 +1,4 @@
-import type { CheckoutInput, CheckoutResult } from '@/app/(store)/actions';
+import type { CheckoutInput, CheckoutResult } from '@/lib/checkout';
 import { orderNo, rand } from '@/lib/format';
 import { priceLine } from '@/lib/pricing';
 import { changed, liveMenu, s, stockOf, zones } from '../store';

@@ -86,7 +86,7 @@
 /* LiboTech's own pages: bottle green, with the colours of paper dockets inside a clean screen. */
 [data-theme='platform'] {
   --page: #ffffff; --onpage: #0f2620; --soft: #eef3f0; --surface: #ffffff; --ink: #0f2620; --muted: #4a5d56; --line: #d5dfda;
-  --action: #0f4a39; --onaction: #ffffff; --accent: #fcd95b; --onaccent: #0f2620; --hero: #0c3529; --onhero: #ffffff; --photo: #dfe8e3;
+  --action: #0f4a39; --onaction: #ffffff; --accent: #fcd95b; --onaccent: #0f2620; --hero: #0c3529; --onhero: #ffffff; --photo: #dfe8e3; --hot: #b8361a;
   --corner: 14px;
   --display: 'Archivo Variable', 'Wide Fallback', sans-serif; --body: 'Archivo Variable', sans-serif; --title-weight: 680; --title-stretch: 110%; --title-space: -0.025em; --shout-stretch: 114%; --shout-line: 1.02; --word: 0;
 }

@@ -8,7 +8,7 @@ import { findTenant, siteUrl } from '@/lib/tenant';
 import { platformHost } from '@/lib/platform';
 import { headers } from 'next/headers';
 
-const onPlatform = async () => ((await headers()).get('host') ?? '').split(':')[0]!.toLowerCase() === platformHost();
+const onPlatform = async () => process.env.TEST_SITE === '1' || ((await headers()).get('host') ?? '').split(':')[0]!.toLowerCase() === platformHost();
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await findTenant();

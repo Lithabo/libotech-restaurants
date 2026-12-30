@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { Foot, Top } from './top';
+import { ToTop } from '@/components/to-top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { plans, TRIAL_DAYS } from '@/lib/plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
 const parts: { title: string; text: string; list: string[] }[] = [
-  { title: 'Sell at the counter and online', text: 'Walk-ins, tables, collections and deliveries all land on the same kitchen board, so nobody re-types an order.', list: ['A till with a PIN for each cashier', 'Cash with the change worked out, or your card machine', 'Your own ordering website with online payment', 'Cash-up at the end of every shift'] },
+  { title: 'Sell at the counter and online', text: 'Walk-ins, tables, collections and deliveries all land on the same kitchen board, so nobody re-types an order.', list: ['A till with a PIN for each cashier', 'Cash with the change worked out, or your card machine', 'Your own ordering website with online payment, and a place on Takeaway Pro', 'Cash-up at the end of every shift'] },
   { title: 'Know what is in the fridge', text: 'Every sale takes its bread, patties and chips off your stock. You are warned before you run out.', list: ['Low-stock warnings', 'Meals show as sold out when an ingredient is finished', 'Deliveries, counts and waste in a few taps', 'See how many of each meal you can still make'] },
   { title: 'Run every kitchen and every person', text: 'Each kitchen keeps its own menu, people, stock and money. Owners see them all on one screen.', list: ['Cashiers, cooks, drivers and managers each see only their own work', 'Step between your kitchens with one sign-in', 'Copy a menu to a new kitchen', 'A record of who changed what'] },
 ];
@@ -55,6 +56,7 @@ export function Home() {
         <section id="signin" className="scroll-mt-24"><div className={`${wide} grid gap-5 py-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-24`}><h2 className="shout text-[clamp(30px,3.2vw,46px)]">Already have a kitchen here?</h2><p className="text-lg leading-relaxed">Sign in at your own web address with <strong>/admin</strong> at the end. For example, if customers order at yourkitchen.co.za, your team signs in at yourkitchen.co.za/admin.</p></div></section>
       </main>
       <Foot />
+      <ToTop />
     </>
   );
 }

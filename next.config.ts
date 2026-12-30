@@ -20,7 +20,7 @@ export default {
   serverExternalPackages: ['@react-pdf/renderer', 'sharp'],
   experimental: { serverActions: { bodySizeLimit: '9mb' } },
   // The starter menus' photos are read by the server when LiboTech adds a kitchen.
-  outputFileTracingIncludes: { '/libotech/control/**': ['./assets/samples/*'], '/media/**': ['./assets/kitchens/**/*'] },
+  outputFileTracingIncludes: { '/libotech/control/**': ['./assets/samples/*'], '/media/**': ['./assets/kitchens/**/*'], '/libotech/media/**': ['./assets/kitchens/**/*'] },
   headers: async () => [
     {
       source: '/(.*)',

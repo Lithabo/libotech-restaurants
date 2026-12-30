@@ -54,9 +54,9 @@ export function DocketLines() {
   );
 }
 
-type Props = { delivery: boolean; collection: boolean; fromFee: number | null; openText: string; canOrder: boolean };
+type Props = { delivery: boolean; collection: boolean; fromFee: number | null; openText: string; canOrder: boolean; checkoutHref?: string };
 
-function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
+function Slip({ delivery, collection, fromFee, openText, canOrder, checkoutHref = '/checkout' }: Props) {
   const { subtotalCents, mode, lines } = useCart();
   return (
     <div className="slip">
@@ -70,7 +70,7 @@ function Slip({ delivery, collection, fromFee, openText, canOrder }: Props) {
       <div className="tab-nums flex flex-col gap-2 px-6 pt-3 pb-6 text-lg">
         {mode === 'DELIVERY' && fromFee !== null && <div className="flex justify-between"><span>Delivery</span><span>from {rand(fromFee)}</span></div>}
         <div className="flex items-baseline justify-between border-t border-line pt-3" aria-live="polite"><span className="text-lg font-semibold">Meals</span><span key={subtotalCents} className="tick title text-3xl">{rand(subtotalCents)}</span></div>
-        {lines.length && canOrder && !lines.some((l) => l.problem) ? <Link href="/checkout" className="btn btn-main mt-2 min-h-14 text-lg">Go to checkout</Link> : <button type="button" disabled className="btn btn-main mt-2 min-h-14 text-lg">{canOrder ? 'Go to checkout' : 'Orders are paused'}</button>}
+        {lines.length && canOrder && !lines.some((l) => l.problem) ? <Link href={checkoutHref} className="btn btn-main mt-2 min-h-14 text-lg">Go to checkout</Link> : <button type="button" disabled className="btn btn-main mt-2 min-h-14 text-lg">{canOrder ? 'Go to checkout' : 'Orders are paused'}</button>}
       </div>
     </div>
   );

@@ -44,6 +44,16 @@ Till PINs in the demo: Lindiwe `2580`, Sibusiso `1470`.
 Give someone at LiboTech access with `npm run admin:create -- --email you@example.com --name "Your name"`.
 Plans and prices are in `src/lib/plans.ts`. A plan without a price says "Ask us for a price". Kitchens are not billed automatically yet, and nothing switches off by itself when a trial ends.
 
+## The shared site
+
+`PLATFORM_HOST` shows every kitchen that is switched on: search, one page per kitchen, a basket, online payment and tracking. The pages are in `src/app/libotech/(market)`. The page that sells the system to kitchens is at `/sell`.
+
+- Each kitchen cooks, delivers and is paid by itself, so a basket with meals from two kitchens is two orders. LiboTech takes no share.
+- Orders from here have `viaMarket` set, so they can be counted apart from the kitchen's own website.
+- Owners can hide their kitchen under Settings, "Show my kitchen on Takeaway Pro".
+- Reading across kitchens goes through the functions in migration `0008_market`, which return only public details.
+- A preview build with `TEST_SITE=1` and `DEMO_MODE=1` erases and refills its database with practice kitchens. Give it a database of its own.
+
 ## Add a restaurant by hand
 
 ```sh

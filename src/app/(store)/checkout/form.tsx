@@ -8,16 +8,21 @@ import type { Card } from '@/lib/meal-card';
 import { freeMealValue, orderTotals } from '@/lib/pricing';
 import { checkout, tryVoucher } from '../actions';
 
+/** The shared Takeaway Pro site passes its own, tied to one kitchen. */
+export type Act = { checkout: typeof checkout; tryVoucher: typeof tryVoucher };
+
 type Time = { iso: string; day: string; time: string };
 type Props = {
   shop: { paused: boolean; delivery: boolean; collection: boolean; address: string; prep: number; pointValueCents: number; freeMealMaxCents: number; rewards: boolean; whatsapp: boolean; vatRateBp: number; minOrderCents: number; vat: boolean; openNow: boolean };
   zones: { id: string; name: string; feeCents: number; minutes: number; times: Time[] }[];
   collectTimes: Time[];
   me: { name: string; email: string; phone: string; points: number; card: Card | null; address: string; zone: string } | null;
+  act?: Act;
+  menuHref?: string;
 };
 const Row = ({ a, b }: { a: string; b: string }) => <div className="flex justify-between gap-4"><span>{a}</span><span>{b}</span></div>;
 
-export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
+export function CheckoutForm({ shop, zones, collectTimes, me, act = { checkout, tryVoucher }, menuHref = '/#menu' }: Props) {
   const cart = useCart();
   const delivery = cart.mode === 'DELIVERY';
   const [f, setF] = useState({ name: me?.name ?? '', phone: me?.phone ?? '', email: me?.email ?? '', address: me?.address ?? '', zone: me?.zone || (zones.length === 1 ? zones[0]!.id : ''), notes: '', when: shop.openNow ? '' : 'later', day: '', iso: '', code: '' });
@@ -49,7 +54,7 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
     setProblem(null);
     start(async () => {
       try {
-        const r = await checkout({
+        const r = await act.checkout({
           lines: cart.lines.map((l) => ({ itemId: l.itemId, optionIds: l.optionIds, qty: l.qty, note: l.note })), type: cart.mode,
           name: f.name, phone: f.phone, email: f.email, zoneId: delivery ? f.zone : undefined, address: delivery ? f.address : undefined, notes: f.notes,
           scheduledFor: f.when === 'later' && iso ? iso : undefined, voucherCode: voucher?.code, usePoints: opt.points, useFreeMeal: opt.meal && mealOff > 0, whatsappOptIn: opt.whatsapp, marketingOptIn: opt.marketing,
@@ -60,13 +65,13 @@ export function CheckoutForm({ shop, zones, collectTimes, me }: Props) {
     });
   };
   const applyVoucher = () => start(async () => {
-    const r = await tryVoucher(f.code, f.email, cart.subtotalCents);
+    const r = await act.tryVoucher(f.code, f.email, cart.subtotalCents);
     if ('error' in r) { setVoucher(null); setVoucherNote(r.error); } else { setVoucher(r); setVoucherNote(`${r.code} takes ${rand(r.discountCents)} off`); }
   });
   const invalid = (k: string) => ({ 'aria-invalid': problem?.field === k || undefined });
 
   if (cart.ready && !cart.lines.length)
-    return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><Link href="/#menu" className="btn btn-main self-start">Open the menu</Link></div>;
+    return <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col justify-center gap-4 p-6"><h1 className="title text-5xl">Your docket is empty</h1><p className="text-lg">Add a meal and come back to pay.</p><Link href={menuHref} className="btn btn-main self-start">Open the menu</Link></div>;
 
   return (
     <form onSubmit={submit}>

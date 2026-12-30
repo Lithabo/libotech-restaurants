@@ -19,7 +19,7 @@ async function control(browser: Browser, like: Page) {
 
 test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, browser }, info) => {
   const slug = `gogos-${info.project.name}`;
-  await page.goto(home);
+  await page.goto(`${home}/sell`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Run your kitchen from one screen');
   await fits(page); await clean(page); await shot(page, 'home', true);
   await page.getByRole('link', { name: /Start your 14 free days/ }).click();
