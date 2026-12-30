@@ -5,6 +5,8 @@ import { PhoneGone, sendPush } from './push';
 import type { Prisma } from '@/generated/prisma/client';
 import type { OrderStatus } from '@/generated/prisma/enums';
 
+export const GRAPH = 'https://graph.facebook.com/v27.0';
+
 type OrderRow = {
   id: string; tenantId: string; status: OrderStatus; type: 'DELIVERY' | 'COLLECTION'; number: number; token: string;
   name: string; phone: string; email: string; totalCents: number; whatsappOptIn: boolean; scheduledFor: Date | null;
@@ -35,7 +37,7 @@ const words: Record<string, (p: Payload, shop: string) => { subject: string; tex
 export const wording = (template: string, payload: Payload, shop: string) => words[template]!(payload, shop);
 
 async function sendWhatsApp(phoneId: string, tokenEnc: string, to: string, template: string, params: string[]) {
-  const res = await fetch(`https://graph.facebook.com/v23.0/${phoneId}/messages`, {
+  const res = await fetch(`${GRAPH}/${phoneId}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${decrypt(tokenEnc)}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({

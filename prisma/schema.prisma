@@ -95,6 +95,7 @@ model Tenant {
   summaryAt         Int?
   summaryEmail      String       @default("")
   summarySent       String       @default("")
+  whatsappBot       Boolean      @default(false)
   address           String
   phone             String
   email             String
@@ -131,6 +132,7 @@ model TenantSecret {
   paystackWebhookEnc String?
   whatsappPhoneId    String?
   whatsappTokenEnc   String?
+  whatsappSecretEnc  String?
 }
 
 model OpeningHours {
@@ -472,6 +474,19 @@ model Notification {
   createdAt DateTime   @default(now())
 
   @@index([tenantId, status, nextAt])
+}
+
+/// One customer's order in progress in a WhatsApp chat. "id" is a hash, so nobody's number is kept.
+model WaChat {
+  id         String    @id
+  tenantId   String
+  code       String    @unique
+  data       Json
+  seen       String[]  @default([])
+  sentAt     DateTime?
+  updatedAt  DateTime  @default(now())
+
+  @@index([tenantId, updatedAt])
 }
 
 /// A phone that asked for alerts, about one order or, for staff, the day's sales.

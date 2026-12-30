@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/admin';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime } from '@/lib/format';
-import { changePassword, removePerson, saveAbout, saveKeys, savePerson, saveShop } from '../../actions';
+import { changePassword, removePerson, saveAbout, savePerson, saveShop } from '../../actions';
 
 export const metadata = { title: 'Settings' };
 const F = ({ label, name, value, ...p }: { label: string; name: string; value?: string } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="label">{label}<input name={name} defaultValue={value} className="field" {...p} /></label>;
@@ -15,8 +15,7 @@ export default async function Settings() {
     <section className="flex flex-col gap-4 card p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><F label="Current password" name="now" type="password" required autoComplete="current-password" /><F label="New password" name="next" type="password" required minLength={12} autoComplete="new-password" /></ActionForm></section>
   );
   if (staff.role !== 'OWNER') return <div className="mx-auto flex max-w-lg flex-col gap-6"><h1 className="title text-4xl">Settings</h1>{password}</div>;
-  const d = await withTenant(t.id, async (tx) => ({ owners: await tx.person.findMany({ orderBy: [{ sort: 'asc' }, { name: 'asc' }] }), meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), s: await tx.tenantSecret.findUnique({ where: { tenantId: t.id } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));
-  const state = (on: unknown) => (on ? 'Saved. Paste a new one to replace it.' : 'Not connected yet');
+  const d = await withTenant(t.id, async (tx) => ({ owners: await tx.person.findMany({ orderBy: [{ sort: 'asc' }, { name: 'asc' }] }), meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
       <section className="flex flex-col gap-4 card p-6">
@@ -51,10 +50,7 @@ export default async function Settings() {
           <ActionForm action={savePerson} button="Save photo" reset><p>Use an existing name to change its photo or role.</p><div className="grid gap-4 sm:grid-cols-2"><F label="Name or caption" name="name" required maxLength={60} /><F label="Role, if it is a person" name="role" placeholder="Owner" maxLength={60} /></div><label className="label">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="field" /></label></ActionForm>
         </section>
         <section className="flex flex-col gap-4 card p-6">
-          <h2 className="text-2xl font-extrabold">WhatsApp messages</h2><p>For sending order updates by WhatsApp. Keys are encrypted and never shown again. To take card payments, go to <Link href="/admin/payments" className="font-bold underline underline-offset-4">Payments</Link>.</p>
-          <ActionForm action={saveKeys} button="Save keys" reset>
-            <F label="WhatsApp phone number ID" name="phoneId" autoComplete="off" placeholder={d.s?.whatsappPhoneId ?? 'Not connected yet'} /><F label="WhatsApp access token" name="whatsapp" type="password" autoComplete="off" placeholder={state(d.s?.whatsappTokenEnc)} />
-          </ActionForm>
+          <h2 className="text-2xl font-extrabold">Connections</h2><p>To take orders and send updates by WhatsApp, go to <Link href="/admin/whatsapp" className="font-bold underline underline-offset-4">WhatsApp</Link>. To take card payments, go to <Link href="/admin/payments" className="font-bold underline underline-offset-4">Payments</Link>.</p>
           {d.msgs.length > 0 && <p>Messages so far: {d.msgs.map((m) => `${m._count} ${m.channel} ${m.status.toLowerCase()}`).join(', ')}.</p>}
         </section>
         {password}
