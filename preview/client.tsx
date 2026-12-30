@@ -23,7 +23,7 @@ function tenant(c: Client): Tenant {
   return {
     id: 'client', slug: `preview-${c.name}`, name: c.name, theme: c.look, heroTitle, heroText, heroImageId: hero && `${hero}.webp`, logoImageId: c.logo || null,
     promoTitle: menu.special, promoText: menu.specialText, promoImageId: `${menu.specialPhoto}.webp`, promoItemId: menu.special, aboutText: '', aboutImageId: null, whatsapp: '', instagram: '', wordmarkImageId: null, menuNote: '', cateringEnabled: false, cateringText: '', cateringImageId: null, lat: null, lng: null, freeMealEvery: 0, freeMealMaxCents: 10000, freeMealFrom: null, address: c.address, phone: c.phone, email: '', vatNumber: null, vatRateBp: 1500, paused: s.paused,
-    deliveryEnabled: true, collectionEnabled: true, prepMinutes: 20, minOrderCents: 0, pointValueCents: 5, nextOrder: 1, createdAt: new Date(), state: 'ACTIVE', plan: 'one', kind: c.kind, trialEndsAt: null, groupId: null,
+    deliveryEnabled: true, collectionEnabled: true, payAtCounter: true, payAtDoor: true, prepMinutes: 20, minOrderCents: 0, pointValueCents: 5, nextOrder: 1, createdAt: new Date(), state: 'ACTIVE', plan: 'one', kind: c.kind, trialEndsAt: null, groupId: null,
   };
 }
 
@@ -59,7 +59,7 @@ export function ClientViews({ at }: { at: string }) {
         <nav aria-label="Preview screens" className="-mx-2 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">{tabs.map(([id, name]) => { const on = id === at || (id === 'shop' && shop); return <a key={id} href={`#${id}`} aria-current={on ? 'page' : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold ${on ? 'bg-[#fcd95b] text-[#0f2620]' : 'hover:bg-white/10'}`}>{name}{id === 'board' && s.orders.some((o) => o.status === 'RECEIVED') && <span className="ml-2 grid min-w-6 place-items-center rounded-full bg-[#c43c1b] px-1.5 text-sm leading-6 text-white">{s.orders.filter((o) => o.status === 'RECEIVED').length}</span>}</a>; })}</nav>
       </div></div>
       {shop ? <div data-theme={c.look} className="min-h-dvh bg-page font-body text-ink"><StoreFrame t={t} menu={menu} now={now} fee={zones[0]!.feeCents} about={false} signedIn={false} accounts>
-        {at === 'checkout' ? <CheckoutForm shop={{ paused: s.paused, delivery: true, collection: true, address: t.address, prep: t.prepMinutes, pointValueCents: 5, freeMealMaxCents: 10000, rewards: true, whatsapp: true, vatRateBp: 1500, minOrderCents: 0, vat: false, openNow: true }} zones={zones.map((z) => ({ ...z, times: times(z.minutes) }))} collectTimes={times(0)} me={null} />
+        {at === 'checkout' ? <CheckoutForm shop={{ online: true, payAtCounter: true, payAtDoor: true, paused: s.paused, delivery: true, collection: true, address: t.address, prep: t.prepMinutes, pointValueCents: 5, freeMealMaxCents: 10000, rewards: true, whatsapp: true, vatRateBp: 1500, minOrderCents: 0, vat: false, openNow: true }} zones={zones.map((z) => ({ ...z, times: times(z.minutes) }))} collectTimes={times(0)} me={null} />
           : at === 'track' && s.placed ? <Track o={s.placed} />
           : <StoreHome t={t} menu={menu} now={now} zones={zones.map((z) => ({ ...z, lat: null, lng: null }))} top={[menu[0]!.items[0]!.id, samples[sampleFor(c.kind)].special]} shots={[]} signedIn={false} accounts />}
       </StoreFrame><Reveal /></div>

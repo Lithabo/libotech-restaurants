@@ -29,6 +29,7 @@ const Order = z.object({
   voucherCode: z.string().max(30).optional(),
   usePoints: z.boolean().optional(),
   useFreeMeal: z.boolean().optional(),
+  payOnSite: z.boolean().optional(),
   whatsappOptIn: z.boolean(),
   marketingOptIn: z.boolean().optional(),
 });
@@ -42,9 +43,10 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   if (!(await allow(`checkout:${t.id}:${await visitorIp()}`, 60, 600))) return { error: 'Too many tries. Wait a few minutes and try again.' };
   try {
     const keys = await paystackKeys(t.id);
-    if (!keys && !demoMode()) return { error: `Online payment is not set up yet. Call ${t.phone} to order.` };
+    if (!parsed.data.payOnSite && !keys && !demoMode()) return { error: `Online payment is not set up yet. Call ${t.phone} to order.` };
     const customer = await currentCustomer();
     const o = await placeOrder(t.id, { ...parsed.data, signedInCustomerId: customer?.id });
+    if (o.onSite) { sendSoon(t.id); return { url: `/track/${o.token}` }; }
     const site = await siteUrl();
     if (o.totalCents === 0) {
       await confirmPayment(t.id, { reference: o.reference, amount: 0, currency: 'ZAR', eventKey: `free:${o.reference}` });

@@ -6,7 +6,7 @@ import { sendSoon } from '@/lib/after-order';
 import { withTenant } from '@/lib/db';
 import { clock, dayAndTime, orderNo, rand } from '@/lib/format';
 import { paystackKeys } from '@/lib/keys';
-import { confirmPayment } from '@/lib/orders';
+import { confirmPayment, owesOnSite } from '@/lib/orders';
 import { lookUpPayment } from '@/lib/paystack';
 import { getTenant } from '@/lib/tenant';
 import type { OrderStatus } from '@/generated/prisma/enums';
@@ -35,20 +35,24 @@ export default async function Track({ params, searchParams }: { params: Promise<
     } catch (e) { console.error(e); }
   }
   const steps: [OrderStatus, string][] = [['RECEIVED', 'Order received'], ['ACCEPTED', 'Accepted and cooking'], ['READY', o.type === 'DELIVERY' ? 'Packed and ready' : 'Ready to collect'], ...(o.type === 'DELIVERY' ? [['ON_THE_ROAD', 'Out for delivery'] as [OrderStatus, string]] : []), ['COMPLETED', o.type === 'DELIVERY' ? 'Delivered' : 'Collected']];
+  const owes = owesOnSite(o.payment);
   const at = steps.findIndex(([s]) => s === o.status);
   const over = ['COMPLETED', 'DECLINED', 'CANCELLED'].includes(o.status);
   return (
     <div className="mx-auto max-w-lg px-4 pt-8 pb-16 lg:pt-12">
-      {o.paidAt && <ClearCart />}
+      {(o.paidAt || owes) && <ClearCart />}
       {!over && <Live url={`/api/live?order=${o.token}`} offlineText="You are offline. This page updates when you are back." />}
       <article className="slip flex flex-col gap-4 px-6 py-6">
         <div className="flex items-start justify-between gap-4">
           <div><h1 className="title tab-nums text-4xl">No. {orderNo(o.number)}</h1><p className="pt-2 text-lg">{o.type === 'DELIVERY' ? `Delivery to ${o.address}, ${o.zoneName}` : `Collect from ${t.address}`}</p></div>
           {o.paidAt && <p className="shrink-0 rounded-full bg-[#cfe8d6] px-4 py-1.5 font-bold text-[#0e4b3a]">{o.status === 'DECLINED' ? (o.payment?.status === 'REFUNDED' ? 'Refunded' : 'Refund due') : 'Paid'}</p>}
+          {owes && <p className="shrink-0 rounded-full bg-[#fdeba6] px-4 py-1.5 font-bold text-[#17110f]">Not paid yet</p>}
         </div>
         <p role="status" className="text-2xl leading-tight font-extrabold [font-stretch:100%]"><span key={o.status} className="tick inline-block">{headline[o.status]}</span></p>
         {o.status === 'PENDING_PAYMENT' && <p className="text-lg">{o.payment?.status === 'MISMATCH' ? `Your payment needs a person to check it. Please call ${t.phone}.` : 'This page updates by itself once Paystack confirms. It usually takes a few seconds.'}</p>}
-        {o.status === 'DECLINED' && <p className="text-lg">Your {rand(o.totalCents)} goes back to the way you paid. Banks can take a few days to show it.</p>}
+        {owes && <p className="text-lg">Pay {rand(o.totalCents)} {o.type === 'DELIVERY' ? 'when the driver arrives' : 'when you collect'}, by cash or card.</p>}
+        {o.status === 'DECLINED' && !o.paidAt && <p className="text-lg">You have not paid anything.</p>}
+        {o.status === 'DECLINED' && o.paidAt && <p className="text-lg">Your {rand(o.totalCents)} goes back to the way you paid. Banks can take a few days to show it.</p>}
         {o.scheduledFor && !over && <p className="text-lg font-bold">Scheduled for {dayAndTime(o.scheduledFor)}</p>}
         {at >= 0 && (
           <ol className="text-lg">

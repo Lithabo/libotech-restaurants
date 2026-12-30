@@ -158,3 +158,51 @@ it('limits repeated attempts', async () => {
   for (let i = 0; i < 4; i++) r.push(await allow('t', 3, 60));
   expect(r).toEqual([true, true, true, false]);
 });
+
+describe('paying on site', () => {
+  const site = (id: string, data: { payAtCounter?: boolean; payAtDoor?: boolean }) => withTenant(id, (tx) => tx.tenant.update({ where: { id }, data }));
+  const row = (id: string, orderId: string) => withTenant(id, (tx) => tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { payment: true } }));
+  const door = { type: 'DELIVERY' as const, zoneId: 'one-zone', address: '1 Road', payOnSite: true };
+
+  it('is off until the kitchen allows it, separately for the counter and the door', async () => {
+    await expect(placeOrder('one', order('one', { payOnSite: true }))).rejects.toThrow(/pay online/);
+    await site('one', { payAtCounter: true });
+    await placeOrder('one', order('one', { payOnSite: true }));
+    await expect(placeOrder('one', order('one', door))).rejects.toThrow(/pay online/);
+  });
+  it('reaches the kitchen unpaid, is never released, and counts as a sale only once the money is taken', async () => {
+    const o = await placeOrder('one', order('one', { payOnSite: true }));
+    expect(await row('one', o.orderId)).toMatchObject({ status: 'RECEIVED', paidAt: null, payment: { provider: 'onsite', status: 'PENDING' } });
+    await releaseUnpaid('one', new Date(Date.now() + 3 * 3600_000));
+    expect(await status('one', o.orderId)).toBe('RECEIVED');
+    await advanceOrder('one', o.orderId, 'RECEIVED', 'Sam');
+    await advanceOrder('one', o.orderId, 'ACCEPTED', 'Sam');
+    await expect(advanceOrder('one', o.orderId, 'READY', 'Sam')).rejects.toThrow(/Take the money first/);
+    expect(await status('one', o.orderId)).toBe('READY');
+    const both = await Promise.all([advanceOrder('one', o.orderId, 'READY', 'Sam', new Date(), 'cash'), advanceOrder('one', o.orderId, 'READY', 'Sam', new Date(), 'cash')]);
+    expect(both.sort()).toEqual([false, true]);
+    const done = await row('one', o.orderId);
+    expect(done).toMatchObject({ status: 'COMPLETED', payment: { provider: 'cash', status: 'PAID' } });
+    expect(done.paidAt).not.toBeNull();
+  });
+  it('declines without a refund, even when the driver finds nobody home', async () => {
+    await site('one', { payAtDoor: true });
+    const o = await placeOrder('one', order('one', door));
+    for (const s of ['RECEIVED', 'ACCEPTED', 'READY'] as const) await advanceOrder('one', o.orderId, s, 'Sam');
+    expect((await declineOrder('one', o.orderId, 'Nobody home', 'Sam')).status).toBe('FAILED');
+    const paid = await placeOrder('one', order('one', { ...door, payOnSite: false }));
+    await pay('one', paid);
+    for (const s of ['RECEIVED', 'ACCEPTED', 'READY'] as const) await advanceOrder('one', paid.orderId, s, 'Sam');
+    await expect(declineOrder('one', paid.orderId, 'x', 'Sam')).rejects.toThrow(/no longer be declined/);
+  });
+  it('puts counter money in the one open till, and door money in none', async () => {
+    await withTenant('one', async (tx) => { const p = await tx.staffUser.create({ data: { tenantId: 'one', name: 'Till', role: 'CASHIER', email: 'till@one.test' } }); await tx.shift.create({ data: { id: 'one-shift', tenantId: 'one', staffId: p.id, floatCents: 0 } }); });
+    const c = await placeOrder('one', order('one', { payOnSite: true })), d = await placeOrder('one', order('one', door));
+    for (const s of ['RECEIVED', 'ACCEPTED'] as const) for (const x of [c, d]) await advanceOrder('one', x.orderId, s, 'Sam');
+    await advanceOrder('one', c.orderId, 'READY', 'Sam', new Date(), 'cash');
+    await advanceOrder('one', d.orderId, 'READY', 'Sam');
+    await advanceOrder('one', d.orderId, 'ON_THE_ROAD', 'Sam', new Date(), 'card');
+    expect((await row('one', c.orderId)).shiftId).toBe('one-shift');
+    expect(await row('one', d.orderId)).toMatchObject({ shiftId: null, status: 'COMPLETED', payment: { provider: 'card', status: 'PAID' } });
+  });
+});

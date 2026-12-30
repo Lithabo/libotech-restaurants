@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { visitorIp } from '@/lib/auth';
 import { checkPassword, hashPassword } from '@/lib/crypto';
-import { allow, db, forgive } from '@/lib/db';
+import { allow, db, forgive, withTenant } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
 import { kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
 import { kitchenFields } from '@/lib/kitchen-fields';
@@ -24,6 +24,9 @@ export async function apply(_: Result, f: FormData): Promise<Result> {
     if (!(await allow(`apply:${await visitorIp()}`, 12, 3600))) throw new UserError('Too many tries. Wait an hour, or contact LiboTech.');
     try {
       await db.$queryRaw`SELECT kitchen_apply(${slug}, ${`${slug}.${kitchenBase()}`}, ${p.name}, ${p.kind}, ${p.plan}, ${isLook(text(f, 'theme')) ? text(f, 'theme') : 'docket'}, ${p.address}, ${p.phone}, ${p.email}, ${p.owner}, ${await hashPassword(p.password)})`;
+      const made = await db.tenant.findUniqueOrThrow({ where: { slug }, select: { id: true } });
+      const own = text(f, 'ownDelivery') !== 'no', site = text(f, 'payOnSite') === 'yes';
+      await withTenant(made.id, (tx) => tx.tenant.update({ where: { id: made.id }, data: { deliveryEnabled: own, payAtCounter: site, payAtDoor: site && own } }));
     } catch (e) { if (taken(e)) throw new UserError(`${slug}.${kitchenBase()} is taken. Choose another web address.`); throw e; }
     return '';
   });

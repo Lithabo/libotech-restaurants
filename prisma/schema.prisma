@@ -100,6 +100,8 @@ model Tenant {
   paused            Boolean      @default(false)
   deliveryEnabled   Boolean      @default(true)
   collectionEnabled Boolean      @default(true)
+  payAtCounter      Boolean      @default(false)
+  payAtDoor         Boolean      @default(false)
   prepMinutes       Int          @default(20)
   minOrderCents     Int          @default(0)
   pointValueCents   Int          @default(5)

@@ -37,7 +37,7 @@ export const s = {
   orders: [
     { id: 'a', number: '0401', status: 'ACCEPTED', type: 'COLLECTION', till: true, table: 'Table 2', how: 'by card', name: 'Walk-in', phone: '', address: '', notes: '', total: 'R137', due: '', paid: '', waited: 6, lines: [{ id: '1', text: '1 Double smash', extra: 'Beef, Bacon' }] },
     { id: 'b', number: '0402', status: 'RECEIVED', type: 'DELIVERY', till: false, table: '', how: 'online', name: 'Naledi', phone: '000 000 0000', address: '1 Example Road, Northside', notes: 'Please ring the bell', total: 'R303', due: '', paid: '', waited: 2, lines: [{ id: '1', text: '1 Wings for the table', extra: 'Peri-peri, Smoky barbecue' }] },
-    { id: 'c', number: '0403', status: 'RECEIVED', type: 'COLLECTION', till: false, table: '', how: 'online', name: 'Kabelo', phone: '000 000 0000', address: '', notes: '', total: 'R151', due: '', paid: '', waited: 1, lines: [{ id: '1', text: '1 Single smash', extra: 'Chicken, No pickles' }, { id: '2', text: '1 Loaded fries', extra: '' }] },
+    { id: 'c', number: '0403', status: 'RECEIVED', type: 'COLLECTION', till: false, table: '', how: 'online', owes: true, name: 'Kabelo', phone: '000 000 0000', address: '', notes: '', total: 'R151', due: '', paid: '', waited: 1, lines: [{ id: '1', text: '1 Single smash', extra: 'Chicken, No pickles' }, { id: '2', text: '1 Loaded fries', extra: '' }] },
   ] as BoardOrder[],
   mine: [
     { id: 'grill', name: 'Halfpast Grill', host: '', state: 'ACTIVE', paused: false, orders: 14, cents: 412300, till: 6, waiting: 3, low: 2, meals: 8, here: true },
