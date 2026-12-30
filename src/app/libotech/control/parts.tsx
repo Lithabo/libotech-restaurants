@@ -41,7 +41,7 @@ export function Row({ k }: { k: KitchenLine }) {
 /** The sign-in details are shown once, so sending them on is one tap. */
 export function LoginCard({ login }: { login: Login }) {
   const [copied, setCopied] = useState('');
-  const words = `Hi ${login.owner.split(' ')[0]}, ${login.kitchen} is ready on LiboTech Kitchens.\n\nYour website: ${login.site}\nRun your kitchen: ${login.site}/admin\nEmail: ${login.email}\nPassword: ${login.password}`;
+  const words = `Hi ${login.owner.split(' ')[0]}, ${login.kitchen} is ready on Takeaway Pro.\n\nYour website: ${login.site}\nRun your kitchen: ${login.site}/admin\nEmail: ${login.email}\nPassword: ${login.password}`;
   return (
     <section aria-label="Sign-in details" className="flex flex-col gap-4 rounded-[26px] bg-[#fcd95b] p-6">
       <div><h2 className="text-2xl font-extrabold">Sign-in for {login.owner}</h2><p>The password is shown only this once. Send it now.</p></div>

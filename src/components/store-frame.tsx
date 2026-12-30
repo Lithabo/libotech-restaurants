@@ -54,7 +54,7 @@ export function StoreFrame({ t, menu, now, fee, about, signedIn, accounts, child
             <nav aria-label="Your account" className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">You</h2>{accounts && <Link href="/account" className={foot}>{account}</Link>}<Link href="/checkout" className={foot}>Your docket</Link><Link href="/admin" className={foot} prefetch={false}>Staff</Link></nav>
             <div className="flex flex-col items-start"><h2 className="title pb-2 text-lg text-accent">Find us</h2><p className="py-2 text-lg">{t.address}</p>{t.phone && <a href={tel} className={foot}>{t.phone}</a>}<Social t={t} className={foot} /><Link href="/#visit" className={foot}>Hours and directions</Link></div>
           </div>
-          <p className="border-t border-onfoot/25 pt-6">© 2017 Lithabo Holdings. Developed by LiboTech.</p>
+          <p className="border-t border-onfoot/25 pt-6">© 2017 Lithabo Holdings. Built by Takeaway Pro.</p>
         </div>
       </footer>
     </CartProvider>

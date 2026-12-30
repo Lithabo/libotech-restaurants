@@ -4,7 +4,7 @@ import Link from 'next/link';
 export function Top({ children }: { children?: React.ReactNode }) {
   return (
     <header className="sticky top-3 z-20 -mb-20 h-20 px-3 sm:top-4 sm:px-6"><div className="mx-auto flex min-h-16 max-w-[1320px] items-center justify-between gap-x-3 rounded-full bg-surface py-2 pr-2 pl-5 text-ink shadow-[0_1px_2px_rgb(12_53_41/0.12),0_18px_40px_-20px_rgb(12_53_41/0.55)] sm:pl-7">
-      <Link href="/" className="title text-base leading-tight sm:text-xl sm:whitespace-nowrap">LiboTech Kitchens</Link>
+      <Link href="/" className="title text-base leading-tight sm:text-xl sm:whitespace-nowrap">Takeaway Pro</Link>
       {children}
     </div></header>
   );

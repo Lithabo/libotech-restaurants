@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await findTenant();
   // The picture people see when the link is shared, for example on WhatsApp.
   const share = t?.heroImageId ? [{ url: `/media/${t.heroImageId}?share`, width: 1200, height: 630 }] : [];
-  return t ? { metadataBase: new URL(await siteUrl()), title: { default: `${t.name}: ${t.state === 'ACTIVE' ? 'order online' : 'menu and directions'}`, template: `%s, ${t.name}` }, description: t.heroText, openGraph: { title: t.name, description: t.heroText, siteName: t.name, locale: 'en_ZA', type: 'website', images: share } } : { title: (await onPlatform()) ? 'LiboTech Kitchens' : 'Restaurant not found' };
+  return t ? { metadataBase: new URL(await siteUrl()), title: { default: `${t.name}: ${t.state === 'ACTIVE' ? 'order online' : 'menu and directions'}`, template: `%s, ${t.name}` }, description: t.heroText, openGraph: { title: t.name, description: t.heroText, siteName: t.name, locale: 'en_ZA', type: 'website', images: share } } : { title: (await onPlatform()) ? 'Takeaway Pro' : 'Restaurant not found' };
 }
 
 export async function generateViewport(): Promise<Viewport> {
