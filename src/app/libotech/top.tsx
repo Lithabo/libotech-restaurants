@@ -10,5 +10,5 @@ export function Top({ children }: { children?: React.ReactNode }) {
   );
 }
 export function Foot() {
-  return <footer className="bg-page text-ink"><div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-9 sm:px-8"><p>© 2017 Lithabo Holdings. Developed by LiboTech.</p><nav aria-label="More" className="flex gap-6 font-semibold"><a className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href="https://libotech.ai">libotech.ai</a><Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href="/control" prefetch={false}>LiboTech staff</Link></nav></div></footer>;
+  return <footer className="bg-page text-ink"><div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-9 sm:px-8"><p>© 2017 Lithabo Holdings. Developed by the Takeaway Pro Team.</p><nav aria-label="More" className="flex gap-6 font-semibold"><Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href="/control" prefetch={false}>Takeaway Pro staff</Link></nav></div></footer>;
 }

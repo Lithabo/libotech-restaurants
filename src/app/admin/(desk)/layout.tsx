@@ -25,9 +25,9 @@ export default async function Desk({ children }: { children: React.ReactNode }) 
   links.push(['/admin/settings', 'Settings']);
   const left = tenant.trialEndsAt ? Math.ceil((tenant.trialEndsAt.getTime() - Date.now()) / 86_400_000) : null;
   const notice = practice ? 'This is a practice kitchen. The customers, orders and sales are made up, so try anything.'
-    : tenant.state === 'PENDING' ? 'LiboTech is checking your kitchen. Set up your menu, people and stock now. Orders switch on once it is approved.'
-    : tenant.state === 'SUSPENDED' ? 'LiboTech has switched this kitchen off, so it cannot take orders. Contact LiboTech to switch it back on.'
-    : staff.role === 'OWNER' && left !== null && left <= 5 ? (left > 0 ? `Your free trial ends in ${left} ${left === 1 ? 'day' : 'days'}. LiboTech will contact you about your plan.` : 'Your free trial has ended. Contact LiboTech to choose your plan.') : '';
+    : tenant.state === 'PENDING' ? 'The Takeaway Pro team is checking your kitchen. Set up your menu, people and stock now. Orders switch on once it is approved.'
+    : tenant.state === 'SUSPENDED' ? 'The Takeaway Pro team has switched this kitchen off, so it cannot take orders. Contact the Takeaway Pro team to switch it back on.'
+    : staff.role === 'OWNER' && left !== null && left <= 5 ? (left > 0 ? `Your free trial ends in ${left} ${left === 1 ? 'day' : 'days'}. The Takeaway Pro team will contact you about your plan.` : 'Your free trial has ended. Contact the Takeaway Pro team to choose your plan.') : '';
   return (
     <div data-theme="desk" data-brand={tenant.theme} className="desk min-h-dvh font-body text-ink">
       <header className="site-header desk-bar">

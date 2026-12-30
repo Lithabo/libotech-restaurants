@@ -233,7 +233,7 @@ export async function saveFreeMeal(_: Result, f: FormData): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
     const start = on(f, 'on');
-    if (start && !canSignIn()) throw new UserError('Customers cannot sign in yet, so we cannot count their orders. Ask LiboTech to connect email first.');
+    if (start && !canSignIn()) throw new UserError('Customers cannot sign in yet, so we cannot count their orders. Ask the Takeaway Pro team to connect email first.');
     const every = z.coerce.number('Enter which order is free.').int().min(3, 'Make it the 3rd order or later.').max(30, 'Make it the 30th order or sooner.').parse(text(f, 'every')), max = money(f, 'max', 'The most you give');
     if (!max) throw new UserError('The free meal must be worth more than zero.');
     const was = tenant.freeMealEvery > 1;

@@ -1,33 +1,53 @@
 'use server';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { visitorIp } from '@/lib/auth';
 import { checkPassword, hashPassword } from '@/lib/crypto';
 import { allow, db, forgive } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
-import { kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
+import { addressOf, kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
 import { kitchenFields } from '@/lib/kitchen-fields';
 import { plans } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
+import { alertTeam } from '@/lib/signup-alert';
 
 const DUMMY = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
 export async function apply(_: Result, f: FormData): Promise<Result> {
-  let slug = '';
+  let slug = '', plan = '';
   const r = await form(async () => {
     const p = z.object({
       ...kitchenFields, password: z.string().min(12, 'Use at least 12 characters for the password. Three random words work well.').max(200),
     }).parse({ ...Object.fromEntries(['name', 'kind', 'plan', 'address', 'owner', 'phone', 'email'].map((k) => [k, text(f, k)])), password: String(f.get('password') ?? '') });
-    slug = makeSlug(text(f, 'slug') || p.name);
+    slug = makeSlug(text(f, 'slug') || p.name); plan = p.plan;
     const bad = slugProblem(slug); if (bad) throw new UserError(bad);
-    if (!(await allow(`apply:${await visitorIp()}`, 12, 3600))) throw new UserError('Too many tries. Wait an hour, or contact LiboTech.');
+    if (!(await allow(`apply:${await visitorIp()}`, 12, 3600))) throw new UserError('Too many tries. Wait an hour, or contact the Takeaway Pro team.');
     try {
       await db.$queryRaw`SELECT kitchen_apply(${slug}, ${`${slug}.${kitchenBase()}`}, ${p.name}, ${p.kind}, ${p.plan}, ${isLook(text(f, 'theme')) ? text(f, 'theme') : 'docket'}, ${p.address}, ${p.phone}, ${p.email}, ${p.owner}, ${await hashPassword(p.password)})`;
     } catch (e) { if (taken(e)) throw new UserError(`${slug}.${kitchenBase()} is taken. Choose another web address.`); throw e; }
+    after(() => alertTeam(p).catch((e) => console.error('The sign-up alert was not sent', e)));
     return '';
   });
-  if (!r.error) redirect(`/start?done=${slug}`);
+  if (!r.error) redirect(`/start?done=${slug}&plan=${plan}`);
+  return r;
+}
+
+/** Takes a team to its own sign-in page from the web address or kitchen name they typed. */
+export async function findKitchen(_: Result, f: FormData): Promise<Result> {
+  let host = '';
+  const r = await form(async () => {
+    const typed = text(f, 'kitchen').toLowerCase().slice(0, 200);
+    if (!typed) throw new UserError('Type your kitchen\'s web address or name.');
+    if (!(await allow(`find-kitchen:${await visitorIp()}`, 30, 900))) throw new UserError('Too many tries. Wait 15 minutes and try again.');
+    const address = typed.replace(/^https?:\/\//, '').split(/[/:?#]/)[0]!.trim();
+    const found = await db.domain.findFirst({ where: { host: { in: [address, address.replace(/^www\./, ''), `${makeSlug(typed)}.${kitchenBase()}`] } } });
+    if (!found) throw new UserError('We can\'t find that kitchen. Check the web address your customers use. If you are new, tap Start free.');
+    host = found.host;
+    return '';
+  }, false);
+  if (!r.error) redirect(`${await addressOf(host)}/admin`);
   return r;
 }
 

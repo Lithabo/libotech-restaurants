@@ -5,10 +5,10 @@ import '@fontsource/bowlby-one/latin-400.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { findTenant, siteUrl } from '@/lib/tenant';
-import { platformHost } from '@/lib/platform';
+import { isPlatform } from '@/lib/platform-host';
 import { headers } from 'next/headers';
 
-const onPlatform = async () => ((await headers()).get('host') ?? '').split(':')[0]!.toLowerCase() === platformHost();
+const onPlatform = async () => isPlatform((await headers()).get('host') ?? '');
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await findTenant();
