@@ -28,7 +28,7 @@ test('a kitchen joins, LiboTech approves it, and it trades', async ({ page, brow
   await expect(chat).toBeInViewport();
   await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/27764746836\?text=Hi%20LiboTech/);
   await page.getByText('What does it cost?').click();
-  await expect(page.getByText('so 2 kitchens cost R1\u00a0578 a month')).toBeVisible();
+  await expect(page.getByText('Quick Bite is R299 a month. Full Plate is R599 a month for up to 5 kitchens.')).toBeVisible();
   await page.getByText('What do I need for WhatsApp ordering?').click();
   await expect(page.getByText("comes with the Family Feast plan. You can take that plan with any number of kitchens, even one.")).toBeVisible();
   await expect(page.getByText('your own Meta business account')).toBeVisible();
