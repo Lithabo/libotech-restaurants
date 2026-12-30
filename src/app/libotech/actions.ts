@@ -1,4 +1,5 @@
 'use server';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
@@ -9,6 +10,10 @@ import { form, text, type Result } from '@/lib/form';
 import { addressOf, kitchenBase, makeSlug, requireAdmin, signInAdmin, signOutAdmin, slugProblem, taken } from '@/lib/platform';
 import { kitchenFields } from '@/lib/kitchen-fields';
 import { plans } from '@/lib/plans';
+import { isPlatform, platformHost } from '@/lib/platform-host';
+import { canEmailReset, emailReset, resetCode } from '@/lib/reset';
+import { findAdminReset } from '@/lib/staff-reset';
+import { demoMode } from '@/lib/tenant';
 import { UserError } from '@/lib/pricing';
 import { isLook } from '@/lib/samples';
 import { alertTeam } from '@/lib/signup-alert';
@@ -54,12 +59,38 @@ export async function findKitchen(_: Result, f: FormData): Promise<Result> {
 export async function adminLogin(_: Result, f: FormData): Promise<Result> {
   const email = text(f, 'email').toLowerCase();
   const limits = [`libotech:${email}`, `libotech-ip:${await visitorIp()}`] as const;
-  if (!(await allow(limits[0], 6, 900)) || !(await allow(limits[1], 20, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
+  if (!(await allow(limits[0], 6, 900)) || !(await allow(limits[1], 20, 900))) return { error: 'Too many wrong tries, so sign-in is paused. Wait 15 minutes and try again.' };
   const a = await db.platformAdmin.findUnique({ where: { email } });
-  if (!(await checkPassword(String(f.get('password') ?? ''), a?.passwordHash ?? DUMMY)) || !a) return { error: 'That email and password do not match.' };
+  if (!(await checkPassword(String(f.get('password') ?? ''), a?.passwordHash ?? DUMMY)) || !a) return { error: 'That email or password is not right. Tap Show to check what you typed.', link: { href: '/control/forgot', name: 'Forgot password?' } };
   await forgive(...limits);
-  await signInAdmin(a.id);
+  await signInAdmin(a.id, f.get('stay') === 'on');
   redirect('/control');
+}
+
+export async function adminForgot(_: Result, f: FormData): Promise<Result> {
+  const email = text(f, 'email').toLowerCase();
+  if (!canEmailReset() && !demoMode()) return { error: 'We cannot send emails right now. Please try again later.' };
+  if (!(await allow(`libotech-forgot:${email}`, 4, 3600)) || !(await allow(`forgot-ip:${await visitorIp()}`, 20, 3600))) return { error: 'Too many tries. Wait an hour and try again.' };
+  const a = await db.platformAdmin.findUnique({ where: { email } });
+  // The link opens on the address they are using, as long as it is one of ours.
+  const here = ((await headers()).get('host') ?? '').split(':')[0]!.toLowerCase();
+  const url = a && `${await addressOf(isPlatform(here) ? here : platformHost())}/control/reset?code=${resetCode('platform', a)}`;
+  if (url && !demoMode()) after(() => emailReset(email, a.name, 'Takeaway Pro staff', url).catch((e) => console.error('The password email was not sent', e)));
+  return { ok: 'If that email is used to sign in here, a link is on its way. Check your spam folder too.', ...(url && demoMode() && { link: { href: url, name: 'Practice site: open the link' } }) };
+}
+export async function adminReset(_: Result, f: FormData): Promise<Result> {
+  const r = await form(async () => {
+    if (!(await allow(`reset-ip:${await visitorIp()}`, 20, 900))) throw new UserError('Too many tries. Wait 15 minutes and try again.');
+    const a = await findAdminReset(text(f, 'code'));
+    if (!a) throw new UserError('This link has been used already or is older than an hour. Ask for a new one.');
+    const hash = await hashPassword(z.string().min(12, 'Use at least 12 characters. Three random words work well.').max(200).parse(String(f.get('next') ?? '')));
+    // The database only lets a signed-in person change a password, and signs out everywhere else.
+    await db.$executeRaw`SELECT platform_set_password(${await signInAdmin(a.id)}, ${hash})`;
+    await forgive(`libotech:${a.email}`);
+    return '';
+  }, false);
+  if (!r.error) redirect('/control');
+  return r;
 }
 export async function changeAdminPassword(_: Result, f: FormData): Promise<Result> {
   const { session, id, passwordHash } = await requireAdmin();

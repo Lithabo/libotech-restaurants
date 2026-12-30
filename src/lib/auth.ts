@@ -8,19 +8,26 @@ import { getTenant } from './tenant';
 import type { StaffRole } from '@/generated/prisma/enums';
 
 const DAY = 86_400_000;
-const opts = (days: number) => ({ httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' && process.env.DEMO_MODE !== '1', path: '/', maxAge: days * 86_400 });
+const opts = (days?: number) => ({ httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' && process.env.DEMO_MODE !== '1', path: '/', maxAge: days && days * 86_400 });
+/** "Stay signed in" lasts 30 days. Without it, a sign-in ends when the browser closes, or after a day. */
+export const STAY = 30;
 
 export async function visitorIp() {
   return (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
 }
 
-export async function signInStaff(tenantId: string, staffId: string) {
+export async function signInStaff(tenantId: string, staffId: string, stay = false) {
   const t = token(32);
   await withTenant(tenantId, async (tx) => {
     await tx.staffSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-    await tx.staffSession.create({ data: { id: sha256(t), tenantId, staffId, expiresAt: new Date(Date.now() + 14 * DAY) } });
+    await tx.staffSession.create({ data: { id: sha256(t), tenantId, staffId, expiresAt: new Date(Date.now() + (stay ? STAY : 1) * DAY) } });
   });
-  (await cookies()).set('staff', t, opts(14));
+  (await cookies()).set('staff', t, opts(stay ? STAY : undefined));
+}
+/** Whether this person asked to stay signed in here. */
+export async function staysIn(tenantId: string) {
+  const s = await withTenant(tenantId, async (tx) => tx.staffSession.findUnique({ where: { id: sha256((await cookies()).get('staff')?.value ?? '') } }));
+  return !!s && s.expiresAt.getTime() > Date.now() + DAY;
 }
 
 export const currentStaff = cache(async () => {

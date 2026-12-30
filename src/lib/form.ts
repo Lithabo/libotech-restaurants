@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { UserError } from './pricing';
 
-export type Result = { ok?: string; error?: string };
+export type Result = { ok?: string; error?: string; link?: { href: string; name: string } };
 export const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 /** Turns expected problems into a message on the form; anything else is logged. */
 export async function form(fn: () => Promise<string>, refresh = true): Promise<Result> {

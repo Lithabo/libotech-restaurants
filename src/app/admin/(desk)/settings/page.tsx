@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { looks } from '@/lib/samples';
 import { ActionForm } from '@/components/admin';
+import { PasswordField } from '@/components/password';
+import { NEW_PASSWORD } from '@/components/sign-in';
 import { requireStaff } from '@/lib/auth';
 import { withTenant } from '@/lib/db';
 import { dayAndTime } from '@/lib/format';
@@ -12,7 +14,7 @@ const F = ({ label, name, value, ...p }: { label: string; name: string; value?: 
 export default async function Settings() {
   const { tenant: t, staff } = await requireStaff();
   const password = (
-    <section className="flex flex-col gap-4 card p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><F label="Current password" name="now" type="password" required autoComplete="current-password" /><F label="New password" name="next" type="password" required minLength={12} autoComplete="new-password" /></ActionForm></section>
+    <section className="flex flex-col gap-4 card p-6"><h2 className="text-2xl font-extrabold">Your password</h2><ActionForm action={changePassword} button="Change password" reset><PasswordField label="Current password" name="now" autoComplete="current-password" /><PasswordField label="New password" name="next" minLength={12} autoComplete="new-password" hint={NEW_PASSWORD} /></ActionForm></section>
   );
   if (staff.role !== 'OWNER') return <div className="mx-auto flex max-w-lg flex-col gap-6"><h1 className="title text-4xl">Settings</h1>{password}</div>;
   const d = await withTenant(t.id, async (tx) => ({ owners: await tx.person.findMany({ orderBy: [{ sort: 'asc' }, { name: 'asc' }] }), meals: await tx.menuItem.findMany({ where: { archived: false }, orderBy: { name: 'asc' }, select: { id: true, name: true } }), log: await tx.auditLog.findMany({ orderBy: { at: 'desc' }, take: 20 }), msgs: await tx.notification.groupBy({ by: ['channel', 'status'], _count: true }) }));

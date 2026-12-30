@@ -2,7 +2,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { requireStaff } from '@/lib/auth';
+import { requireStaff, staysIn } from '@/lib/auth';
 import { sha256, token } from '@/lib/crypto';
 import { allow, audit, db, withTenant } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
@@ -25,10 +25,10 @@ export async function addKitchen(_: Result, f: FormData): Promise<Result> {
 }
 
 export async function enterKitchen(id: string) {
-  await requireStaff('OWNER');
+  const { tenant } = await requireStaff('OWNER');
   const pass = token(32);
   const [r] = await db.$queryRaw<{ host: string }[]>`SELECT group_enter(${await session()}, ${id}, ${sha256(pass)}) AS host`;
-  redirect(`${await addressOf(r!.host)}/admin/enter?pass=${pass}`);
+  redirect(`${await addressOf(r!.host)}/admin/enter?pass=${pass}${(await staysIn(tenant.id)) ? '&stay=1' : ''}`);
 }
 
 /** Copies the menu, choices and photos of this kitchen into an empty one with the same owner. */

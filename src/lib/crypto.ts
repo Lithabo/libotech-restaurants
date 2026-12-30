@@ -22,6 +22,8 @@ export function decrypt(blob: string): string {
 
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const hmac512 = (secret: string, body: string) => createHmac('sha512', secret).update(body).digest('hex');
+/** Signs text with the site's own key, so a link can prove we made it. */
+export const sign = (text: string) => createHmac('sha256', key()).update(text).digest('base64url');
 export const token = (bytes = 24) => randomBytes(bytes).toString('base64url');
 export const sixDigits = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 

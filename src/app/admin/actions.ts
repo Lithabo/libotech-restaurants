@@ -1,10 +1,12 @@
 'use server';
 import { looks } from '@/lib/samples';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import sharp from 'sharp';
 import { z } from 'zod';
-import { requireStaff, signInStaff, signOut, visitorIp } from '@/lib/auth';
+import { requireStaff, signInStaff, signOut, staysIn, visitorIp } from '@/lib/auth';
 import { checkPassword, encrypt, hashPassword } from '@/lib/crypto';
 import { allow, audit, forgive, withTenant } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
@@ -13,6 +15,9 @@ import { paystackKeys } from '@/lib/keys';
 import { advanceOrder, declineOrder } from '@/lib/orders';
 import { keyMode, refundPayment, testKey } from '@/lib/paystack';
 import { UserError } from '@/lib/pricing';
+import { addressOf } from '@/lib/platform';
+import { canEmailReset, emailReset, resetCode } from '@/lib/reset';
+import { findReset } from '@/lib/staff-reset';
 import { sendSoon } from '@/lib/after-order';
 import { instagramName, isWhatsapp } from '@/lib/social';
 import { findPlace } from '@/lib/places';
@@ -30,14 +35,49 @@ export async function login(_: Result, f: FormData): Promise<Result> {
   const t = await getTenant();
   const email = text(f, 'email').toLowerCase();
   const limits = [`login:${t.id}:${email}`, `login-ip:${await visitorIp()}`] as const;
-  if (!(await allow(limits[0], 8, 900)) || !(await allow(limits[1], 40, 900))) return { error: 'Too many tries. Wait 15 minutes and try again.' };
+  if (!(await allow(limits[0], 8, 900)) || !(await allow(limits[1], 40, 900))) return { error: 'Too many wrong tries, so sign-in is paused. Wait 15 minutes and try again.' };
   const staff = await withTenant(t.id, (tx) => tx.staffUser.findFirst({ where: { email } }));
   // Checking a dummy hash keeps the timing the same for unknown emails.
   const ok = await checkPassword(String(f.get('password') ?? ''), staff?.passwordHash ?? DUMMY);
-  if (!staff || !ok || !staff.active) return { error: 'That email and password do not match.' };
+  if (!staff || !ok || !staff.active) return { error: 'That email or password is not right. Tap Show to check what you typed.', link: { href: '/admin/forgot', name: 'Forgot password?' } };
   await forgive(...limits);
-  await signInStaff(t.id, staff.id);
+  await signInStaff(t.id, staff.id, on(f, 'stay'));
   redirect('/admin');
+}
+
+export async function forgot(_: Result, f: FormData): Promise<Result> {
+  const t = await getTenant();
+  const email = text(f, 'email').toLowerCase();
+  if (!canEmailReset() && !demoMode()) return { error: 'We cannot send emails right now. Ask the Takeaway Pro team to help you.' };
+  if (!(await allow(`forgot:${t.id}:${email}`, 4, 3600)) || !(await allow(`forgot-ip:${await visitorIp()}`, 20, 3600))) return { error: 'Too many tries. Wait an hour and try again.' };
+  const staff = await withTenant(t.id, (tx) => tx.staffUser.findFirst({ where: { email, active: true } }));
+  // getTenant only accepts addresses we know, so this link can only lead to the kitchen's own site.
+  const url = staff && `${await addressOf(((await headers()).get('host') ?? '').split(':')[0]!.toLowerCase())}/admin/reset?code=${resetCode(t.id, staff)}`;
+  if (url && !demoMode()) after(() => emailReset(email, staff.name, t.name, url).catch((e) => console.error('The password email was not sent', e)));
+  // The answer is the same for unknown emails, so nobody can find out who works here.
+  return { ok: 'If that email is used to sign in here, a link is on its way. Check your spam folder too.', ...(url && demoMode() && { link: { href: url, name: 'Practice site: open the link' } }) };
+}
+export async function reset(_: Result, f: FormData): Promise<Result> {
+  const t = await getTenant();
+  const r = await form(async () => {
+    if (!(await allow(`reset-ip:${await visitorIp()}`, 20, 900))) throw new UserError('Too many tries. Wait 15 minutes and try again.');
+    const staff = await findReset(t.id, text(f, 'code'));
+    if (!staff) throw new UserError('This link has been used already or is older than an hour. Ask for a new one.');
+    const next = z.string().min(12, 'Use at least 12 characters. Three random words work well.').max(200).parse(String(f.get('next') ?? ''));
+    const passwordHash = await hashPassword(next);
+    await withTenant(t.id, async (tx) => {
+      // Matching the old password too means a link that is sent twice only works once.
+      const { count } = await tx.staffUser.updateMany({ where: { id: staff.id, active: true, passwordHash: staff.passwordHash }, data: { passwordHash } });
+      if (!count) throw new UserError('This link has been used already. Ask for a new one.');
+      await tx.staffSession.deleteMany({ where: { staffId: staff.id } });
+      await audit(tx, t.id, staff.name, 'Chose a new password from an email link');
+    });
+    await forgive(`login:${t.id}:${staff.email}`);
+    await signInStaff(t.id, staff.id);
+    return '';
+  }, false);
+  if (!r.error) redirect('/admin');
+  return r;
 }
 export async function logout() { await signOut('staff'); redirect('/admin/login'); }
 
@@ -390,8 +430,9 @@ export async function changePassword(_: Result, f: FormData): Promise<Result> {
     const next = String(f.get('next') ?? '');
     if (next.length < 12) throw new UserError('Use at least 12 characters. Three random words work well.');
     const passwordHash = await hashPassword(next);
+    const stay = await staysIn(tenant.id);
     await withTenant(tenant.id, async (tx) => { await tx.staffUser.update({ where: { id: staff.id }, data: { passwordHash } }); await tx.staffSession.deleteMany({ where: { staffId: staff.id } }); });
-    await signInStaff(tenant.id, staff.id);
+    await signInStaff(tenant.id, staff.id, stay);
     return 'Password changed. Other devices are signed out.';
   });
 }

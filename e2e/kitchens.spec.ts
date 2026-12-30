@@ -139,7 +139,7 @@ test('LiboTech adds a kitchen for a client, changes it and gives the owner a new
   await page.goto(`${shop(slug)}/admin`);
   await expect(page).toHaveURL(/login/);
   await signIn(first);
-  await expect(page.getByText('That email and password do not match.')).toBeVisible();
+  await expect(page.getByText('That email or password is not right.')).toBeVisible();
   await signIn(second);
   await expect(page.getByRole('heading', { name: /on the pass/ })).toBeVisible();
   await page.goto(shop(slug));

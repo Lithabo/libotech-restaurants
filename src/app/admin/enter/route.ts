@@ -15,6 +15,6 @@ export async function GET(req: Request) {
     if (who) await audit(tx, t.id, who.name, 'Came in from another kitchen');
     return who;
   });
-  if (staff) await signInStaff(t.id, staff.id);
+  if (staff) await signInStaff(t.id, staff.id, new URL(req.url).searchParams.get('stay') === '1');
   redirect(staff ? '/admin' : '/admin/login');
 }

@@ -41,7 +41,7 @@ export function ActionForm({ action, button, reset, className = '', children }: 
   return (
     <form key={n} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); start(() => act(f)); }} className={`flex flex-col gap-4 ${className}`}>
       {children}
-      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{!busy && (s.error ?? s.ok) && <span className="note">{s.error ?? s.ok}</span>}</p></div>
+      <div className="flex flex-wrap items-center gap-4"><button disabled={busy} className="btn btn-main">{button}</button><p role={s.error ? 'alert' : 'status'} className={`font-bold ${s.error ? 'text-alert' : ''}`}>{!busy && (s.error ?? s.ok) && <span className="note">{s.error ?? s.ok}{s.link && <> <Link href={s.link.href} className="underline underline-offset-4">{s.link.name}</Link></>}</span>}</p></div>
     </form>
   );
 }

@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { STAY } from './auth';
 import { sha256, token } from './crypto';
 import { db } from './db';
 
@@ -25,11 +26,12 @@ export function slugProblem(slug: string) {
 export const taken = (e: unknown) => /23505|unique constraint/i.test(`${(e as Error).message} ${JSON.stringify((e as { meta?: unknown }).meta ?? '')}`);
 
 const COOKIE = 'libotech';
-export async function signInAdmin(adminId: string) {
+export async function signInAdmin(adminId: string, stay = false) {
   const t = token(32);
   await db.platformSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-  await db.platformSession.create({ data: { id: sha256(t), adminId, expiresAt: new Date(Date.now() + 7 * 86_400_000) } });
-  (await cookies()).set(COOKIE, t, { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' && process.env.DEMO_MODE !== '1', path: '/', maxAge: 7 * 86_400 });
+  await db.platformSession.create({ data: { id: sha256(t), adminId, expiresAt: new Date(Date.now() + (stay ? STAY : 1) * 86_400_000) } });
+  (await cookies()).set(COOKIE, t, { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' && process.env.DEMO_MODE !== '1', path: '/', maxAge: stay ? STAY * 86_400 : undefined });
+  return sha256(t);
 }
 export const currentAdmin = cache(async () => {
   const t = (await cookies()).get(COOKIE)?.value;

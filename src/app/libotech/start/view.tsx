@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ActionForm } from '@/components/admin';
+import { PasswordField } from '@/components/password';
 import { kinds, plans } from '@/lib/plans';
 import { looks } from '@/lib/samples';
 import { apply } from '../actions';
@@ -22,7 +23,7 @@ export function StartForm({ base, plan }: { base: string; plan: string }) {
       <fieldset className="flex flex-col gap-4 border-t border-line pt-7"><legend className="title float-left mb-4 w-full text-3xl">You</legend>
         <label className="label">Your name<input name="owner" required maxLength={60} autoComplete="name" className="field" /></label>
         <div className="grid gap-4 sm:grid-cols-2"><label className="label">Phone<input name="phone" required type="tel" autoComplete="tel" className="field" /></label><label className="label">Email<input name="email" required type="email" autoComplete="email" className="field" /></label></div>
-        <label className="label">Choose a password<input name="password" required type="password" minLength={12} autoComplete="new-password" className="field" /><span className="font-normal text-muted">At least 12 characters. Three random words work well.</span></label>
+        <PasswordField label="Choose a password" minLength={12} autoComplete="new-password" hint="At least 12 characters. Three random words work well." />
       </fieldset>
       <p className="text-muted">The Takeaway Pro team uses these details to check and set up your kitchen, and to contact you about it.</p>
     </ActionForm>
