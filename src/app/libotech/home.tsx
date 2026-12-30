@@ -4,7 +4,7 @@ import { Foot, Top } from './top';
 import { Counter, Kitchens, PassScreen, Stock } from './screens';
 import { rand } from '@/lib/format';
 import { GRACE_DAYS } from '@/lib/billing';
-import { plans, TRIAL_DAYS } from '@/lib/plans';
+import { plans, TRIAL_DAYS, whatsappPlan } from '@/lib/plans';
 
 const wide = 'mx-auto max-w-[1320px] px-5 sm:px-8';
 const parts: { title: string; text: string; list: string[] }[] = [
@@ -21,7 +21,7 @@ const questions: [string, string][] = [
   ['What happens if I pay late?', `We remind you before your payment is due and on the day. Your website then stays on for ${GRACE_DAYS} more days. After that it pauses, and customers see that you are taking a short break. Nothing is deleted, and it comes back when you pay.`],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
   ['Can customers pay me online?', 'Yes, once you connect your own Paystack account. Until then you can sell at the counter and show your menu online.'],
-  ['What do I need for WhatsApp ordering?', "Your ordering website works without it. To let customers order in a WhatsApp chat that replies by itself, your kitchen needs three things: a phone number that isn't already on WhatsApp, such as a new SIM card, your own Meta business account, and a way to pay Meta, because it may charge for messages. Meta's charges are separate from your plan."],
+  ['What do I need for WhatsApp ordering?', `Your ordering website works without it. A WhatsApp chat that takes orders and replies by itself comes with the ${whatsappPlan.name} plan. You can take that plan with any number of kitchens, even one.${whatsappPlan.monthly === null ? ' Ask us for the price.' : ''} You also need three things of your own: a phone number that isn't already on WhatsApp, such as a new SIM card, your own Meta business account, and a way to pay Meta, because it may charge for messages. Meta's charges are separate from your plan.`],
   ['Can I change my menu myself?', 'Yes. You change your meals, prices, photos and opening hours whenever you want.'],
 ];
 
@@ -65,9 +65,9 @@ export function Home() {
           <div className="flex flex-col gap-4 px-3 pb-11 sm:px-0"><h2 className="shout text-[clamp(38px,5vw,72px)]">Pick your size</h2><p className="max-w-[52ch] text-lg leading-relaxed text-muted sm:text-xl">Every plan starts with {TRIAL_DAYS} free days, from the day the Takeaway Pro team switches your kitchen on. After that you pay each month by bank transfer.</p></div>
           <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">{plans.map((p, i) => (
             <article key={p.id} className={`flex flex-col gap-7 rounded-[28px] p-7 xl:p-9 ${i ? 'bg-surface' : 'bg-hero text-onhero'}`}>
-              <div className="lg:min-h-32"><h3 className="title text-3xl">{p.name}</h3><p className="pt-1 text-lg font-bold">{p.size}</p><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}</p></div>
+              <div className="lg:min-h-32"><h3 className="title text-3xl">{p.name}</h3><p className="pt-1 text-lg font-bold">{p.size}</p><p className={`pt-2 leading-relaxed ${i ? 'text-muted' : ''}`}>{p.for}{p === whatsappPlan && '. Also for a smaller kitchen that wants WhatsApp ordering'}</p></div>
               <p className="flex min-h-14 flex-wrap items-baseline gap-x-2">{p.monthly === null ? <strong className="title text-2xl">Ask us for a price</strong> : <><strong className="title tab-nums text-5xl">R{p.monthly}</strong> {p.per}</>}</p>
-              <ul className="flex flex-1 flex-col gap-3">{p.points.map((x) => <li key={x} className="flex gap-3"><Tick />{x}</li>)}</ul>
+              <ul className="flex flex-1 flex-col gap-3">{[...p.points, ...(p === whatsappPlan ? ['Customers order in a WhatsApp chat that replies by itself'] : [])].map((x) => <li key={x} className="flex gap-3"><Tick />{x}</li>)}</ul>
               <Link href={`/start?plan=${p.id}`} className={`btn min-h-14 text-lg ${i ? 'btn-line' : 'bg-accent text-onaccent hover:brightness-105'}`}>Choose {p.name}</Link>
             </article>
           ))}</div>
@@ -83,7 +83,7 @@ export function Home() {
           <div className="flex flex-col gap-5 rounded-[28px] bg-soft p-7 xl:p-9"><h2 className="title text-3xl">I have a kitchen</h2><FindKitchen /></div>
         </div></section>
       </main>
-      <Foot />
+      <Foot floatChat />
     </>
   );
 }

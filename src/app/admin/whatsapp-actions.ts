@@ -3,6 +3,7 @@ import { requireStaff } from '@/lib/auth';
 import { decrypt, encrypt, sha256 } from '@/lib/crypto';
 import { allow, audit, withTenant } from '@/lib/db';
 import { form, text, type Result } from '@/lib/form';
+import { hasWhatsapp, whatsappPlan } from '@/lib/plans';
 import { UserError } from '@/lib/pricing';
 import { siteUrl } from '@/lib/tenant';
 import { talk, whichNumber } from '@/lib/whatsapp';
@@ -41,6 +42,7 @@ export async function saveWhatsapp(_: Result, f: FormData): Promise<Result> {
 export async function switchBot(on: boolean): Promise<Result> {
   const { tenant, staff } = await requireStaff('OWNER');
   return form(async () => {
+    if (on && !hasWhatsapp(tenant.plan)) throw new UserError(`WhatsApp ordering comes with the ${whatsappPlan.name} plan.`);
     const s = await withTenant(tenant.id, (tx) => tx.tenantSecret.findUnique({ where: { tenantId: tenant.id } }));
     if (on && !(s?.whatsappPhoneId && s.whatsappTokenEnc && s.whatsappSecretEnc)) throw new UserError('Connect your WhatsApp number first.');
     await withTenant(tenant.id, async (tx) => { await tx.tenant.update({ where: { id: tenant.id }, data: { whatsappBot: on } }); await audit(tx, tenant.id, staff.name, on ? 'Switched on WhatsApp ordering' : 'Switched off WhatsApp ordering', ''); });

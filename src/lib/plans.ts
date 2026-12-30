@@ -8,6 +8,13 @@ export const plans: { id: 'one' | 'few' | 'many'; name: string; size: string; fo
   { id: 'few', name: 'Main Course', size: '2 to 5 kitchens', for: 'Owners with more than one branch or brand', monthly: 789, per: 'a month for each kitchen', points: ['Everything in Starter', 'All your kitchens on one screen', 'Step into any kitchen without signing in again', 'Copy a menu to a new kitchen'] },
   { id: 'many', name: 'Chef\'s Special', size: '6 or more kitchens', for: 'Franchises, caterers and food groups', monthly: null, per: '', points: ['Everything in Main Course', 'Setup done with your team', 'A plan built around your kitchens'] },
 ];
+/**
+ * The first plan with automatic WhatsApp ordering. Bigger plans have it too. To move it, change only this line:
+ * the prices, questions, sign-up page and the software all follow it.
+ */
+const WHATSAPP_FROM: (typeof plans)[number]['id'] = 'many';
+export const whatsappPlan = plans.find((p) => p.id === WHATSAPP_FROM)!;
+export const hasWhatsapp = (plan: string) => plans.findIndex((p) => p.id === plan) >= plans.indexOf(whatsappPlan);
 export const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
 /** What one kitchen pays a month, or null when the price is agreed with the owner. */
 export const monthlyCents = (id: string) => { const m = plans.find((p) => p.id === id)?.monthly; return m ? m * 100 : null; };
