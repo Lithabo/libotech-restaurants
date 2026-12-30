@@ -13,9 +13,9 @@ const parts: { title: string; text: string; list: string[] }[] = [
   { title: 'Run every kitchen and every person', text: 'Each kitchen keeps its own menu, people, stock and money. Owners see them all on one screen.', list: ['Cashiers, cooks, drivers and managers each see only their own work', 'Step between your kitchens with one sign-in', 'Copy a menu to a new kitchen', 'A record of who changed what'] },
 ];
 
-const one = plans[0]!, few = plans[1]!;
+const one = plans[0]!;
 const questions: [string, string][] = [
-  ['What does it cost?', `One kitchen is R${one.monthly} ${one.per}. With 2 to 5 kitchens it is R${few.monthly} ${few.per}, so 2 kitchens cost ${rand(few.monthly! * 200)} a month. For 6 or more, ask us for a price.`],
+  ['What does it cost?', `${plans.map((p) => `${p.name} is ${p.monthly === null ? 'priced when you ask us' : `${rand(p.monthly * 100)} ${p.per}`}`).join('. ')}. It is one price for the whole plan, not a price for each kitchen. For more than 10 kitchens, talk to us.`],
   ['Do I need a bank card to start?', `No. You fill in the form and use your ${TRIAL_DAYS} free days. They start when the Takeaway Pro team switches your kitchen on, not when you sign up.`],
   ['How do I pay?', 'By bank transfer, on an invoice we send you. If you want to buy straight away, tap "I want to buy now" after you sign up and we will send the invoice.'],
   ['Do I need special equipment?', 'No. It works in the web browser on a phone, tablet or computer. You can keep using the card machine you have.'],
